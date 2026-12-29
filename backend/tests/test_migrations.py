@@ -89,7 +89,13 @@ def audit(workspace_id: UUID | None, action: str = "workspace.created") -> Audit
         action=action,
         resource_type="workspace",
         outcome="SUCCESS",
-        provenance={"produced_by": "test"},
+        provenance={
+            "produced_by": "test",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [],
+            "parent_ids": [],
+            "notes": None,
+        },
     )
 
 
@@ -122,6 +128,9 @@ class TestMigrations:
         check_database(engine)
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version", "users", "workspaces", "workspace_members", "audit_events",
+            "auth_sessions", "oidc_login_attempts", "workspace_creations",
+            "cases", "case_creations", "case_creation_responses", "case_members", "workspace_invitations",
+            "artifacts",
         }  # fmt: skip
 
     def test_wrong_revision_is_not_ready(self, engine: Engine) -> None:
@@ -194,13 +203,18 @@ class TestRowLevelSecurity:
     def test_no_context_sees_nothing(self, engine: Engine, tenants: dict[str, UUID]) -> None:
         with engine.connect() as c:
             c.execute(text("SET LOCAL ROLE vaidya_app"))
-            for model in (WorkspaceMember, AuditEvent):
+            for model in (Workspace, WorkspaceMember, AuditEvent):
                 assert c.scalar(select(func.count()).select_from(model)) == 0
 
     def test_only_the_current_workspace_is_visible(self, as_app, tenants) -> None:
         c = as_app("user_a", "ws_a")
+        assert list(c.scalars(select(Workspace.id))) == [tenants["ws_a"]]
         for model in (WorkspaceMember, AuditEvent):
             assert set(c.scalars(select(model.workspace_id))) == {tenants["ws_a"]}
+
+    def test_workspace_root_is_invisible_to_a_nonmember(self, as_app, tenants) -> None:
+        c = as_app("user_a", "ws_b")
+        assert c.scalar(select(Workspace.name).where(Workspace.id == tenants["ws_b"])) is None
 
     def test_user_finds_own_memberships_before_choosing_a_workspace(self, as_app, tenants) -> None:
         c = as_app("user_b", None)

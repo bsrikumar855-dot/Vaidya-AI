@@ -4,9 +4,9 @@ Owner: Codex (platform). The operation list lives only in [openapi.yaml](openapi
 
 ## What exists today
 
-`x-implementation-status: IMPLEMENTED` marks real endpoints. In Phase 0 these are liveness, readiness and capabilities. Every other path answers 404 `NOT_FOUND`. A contract test compares this marking with the application's routes, so implementing an endpoint means changing its status in the same pull request.
+`x-implementation-status: IMPLEMENTED` marks registered endpoints. The Phase 1 checkpoint includes health and capabilities, OIDC and sessions, workspace management and invitations, core case management and access lists, and the workspace audit query. Unregistered paths return 404 `NOT_FOUND`. A contract test compares these markers with actual routes.
 
-Everything below except correlation ids and the error envelope is **PLANNED** behaviour that implementations must follow.
+The rules below apply to implemented operations. Asynchronous jobs and clinical review remain planned.
 
 ## Versioning
 
@@ -36,6 +36,16 @@ The workspace is always in the path. The caller's roles come from the database, 
 | Can see the resource, but the role forbids the action | 403 |
 
 404 is used wherever 403 would reveal that something exists. Every denial is audited (SAFE-09), whichever status is returned.
+
+### Membership and invitations
+
+Owners and administrators manage membership through the workspace members endpoints. Only an owner may grant ownership or modify an owner. Removing or demoting the last active owner returns 409. Readers with the clinician reviewer or researcher role see active members. Pending invitations appear only to owners and administrators.
+
+Invitation creation returns a member-shaped response with status `INVITED`. In that state `user_id` is the invitation handle for editing roles or revoking the invitation. The user ID identifies the actual user once the membership is active. Invitations are accepted in onboarding after signing in with the matching verified email and OIDC issuer. Email domain matching is case-insensitive. The local part is matched exactly. Pending invitations expire after seven days. Delivery is in-app.
+
+### Restricted cases
+
+The case access endpoints use the case ETag. A restricted case is visible to named active workspace members with the required role permission. Owners and administrators can override the access list, with an audit event on access. Researchers can manage access to their own visible cases and must retain their access when restricting them. Removal from a workspace also removes its case grants. The 404 behavior applies to reads, edits, archive attempts and retried case creations.
 
 ## Asynchronous work
 
@@ -70,7 +80,11 @@ Reports, reviews and audit events are immutable. A correction creates a new vers
 
 ## Files
 
-Uploads are `multipart/form-data`, one file per request. The initial limits are 50 MB for documents and 200 MB for imaging (proposed, to be confirmed with real samples). The media type is detected from content; the client's declaration is ignored. A new artifact is `PENDING` and cannot be analysed or downloaded until it is `ACCEPTED` (SEC-04). Downloads are streamed through the API with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`; storage URLs are never exposed.
+Uploads accept one multipart file. The current allowlist is PDF up to 50 MiB and PNG or JPEG up to 200 MiB. The API checks file signatures, matching artifact fields and size, sanitizes the filename, and stores a SHA-256 digest. The uploaded MIME header is unused.
+
+The upload stays in private quarantine until a clean ClamAV result and an eligible declaration permit acceptance. Unclassified files and scanner outages leave the artifact pending. A malware rejection is terminal. Repeating the same upload with its original idempotency key can retry a pending scan within 24 hours. The content endpoint returns 409 for pending or rejected items.
+
+The list, metadata, upload and download operations enforce current parent-case access. Downloads stream as `application/octet-stream` with a sanitized `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Responses include an opaque artifact storage reference. The backend resolves it to the private bucket.
 
 ## Limits
 

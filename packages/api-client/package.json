@@ -9,7 +9,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vaidya/shared-contracts": "1.0.0"
+    "@vaidya/shared-contracts": "1.0.0",
+    "openapi-fetch": "0.15.0"
   },
   "devDependencies": {
     "typescript": "~6.0.0",

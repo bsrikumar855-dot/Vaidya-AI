@@ -1,7 +1,5 @@
+import { StatePanel } from "@/components/ui/state-panel";
+
 export default function Loading() {
-  return (
-    <p role="status" className="text-muted">
-      Checking platform status…
-    </p>
-  );
+  return <StatePanel state="loading" title="Checking platform status…" />;
 }
