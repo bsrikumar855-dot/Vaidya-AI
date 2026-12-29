@@ -133,7 +133,7 @@ PostgreSQL, Redis, Qdrant, SeaweedFS, backend and frontend, with optional identi
 
 ### FOUNDATION-008 — CI and developer commands
 
-**UNVERIFIED** · owner codex · priority P0 · V1 · complexity M
+**WORKING** · owner codex · priority P0 · V1 · complexity M
 
 Make targets, a cross-platform script and pull request workflows.
 
