@@ -1,0 +1,49 @@
+# PROPOSED. Not downloaded, not evaluated, not available. null = not verified.
+schema_version: 1.0.0
+model_id: clinical-ner
+family: medspaCy or biomedical transformer (undecided)
+version: null
+engine_ids:
+- E04
+modalities:
+- CLINICAL_TEXT
+tasks:
+- clinical_ner
+- assertion_status
+intended_use: Extract entity mentions with assertion status from English clinical text.
+unsupported_uses:
+- Any clinical decision
+- Languages other than English
+checkpoint_source: null
+license:
+  code: MIT (medspaCy library)
+  weights: null
+  training_data: null
+  verified: false
+checksum_sha256: null
+input_format: null
+preprocessing: []
+output_schema: ClinicalEntity
+hardware:
+  accelerator: PENDING
+  min_memory_gb: null
+evaluation_datasets: []
+evaluation_result_ids: []
+known_limitations:
+- No model selected
+- Many public clinical NER models are trained on restricted-access notes
+readiness_conditions:
+- License, checkpoint source and checksum verified by the owner
+- Evaluation recorded as an EvaluationResult
+- Preprocessing parity test passes
+- Model selected by benchmark
+release: V1
+implementation_status: NOT_STARTED
+availability: UNAVAILABLE
+pending_validation:
+- version
+- checkpoint_source
+- license
+- checksum_sha256
+- input_format
+- hardware
