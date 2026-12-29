@@ -1,0 +1,114 @@
+# Canonical requirement register. Every other document refers to these IDs instead of restating them.
+# release: V1 = first usable product, V2/V3 = later. kind: functional | quality | safety | security | foundation
+modules:
+  M01: Authentication and Workspace Management
+  M02: Clinical Command Center
+  M03: Clinical Case Management
+  M04: Medical Document Intelligence Studio
+  M05: Medical Imaging Studio
+  M06: Clinical Claim Verification Studio
+  M07: Medical Research Copilot
+  M08: Multimodal Intelligence Workspace
+  M09: Longitudinal Case Intelligence
+  M10: Evidence Graph Explorer
+  M11: AI Execution Observatory
+  M12: Clinical Review and Report Studio
+
+requirements:
+  # M01
+  FR-0101: {module: M01, release: V1, text: "Users sign in and out through an OIDC provider; sessions expire and can be revoked."}
+  FR-0102: {module: M01, release: V1, text: "Users create workspaces and invite members with a role (owner, admin, clinician_reviewer, researcher, viewer)."}
+  FR-0103: {module: M01, release: V1, text: "Every record belongs to exactly one workspace and is invisible outside it."}
+  FR-0104: {module: M01, release: V1, text: "Authorized administrators manage members, policies and model/provider availability."}
+  # M02
+  FR-0201: {module: M02, release: V1, text: "The command center shows recent cases, running jobs, pending reviews and capability availability from real records only."}
+  # M03
+  FR-0301: {module: M03, release: V1, text: "Users create, view, update, close and archive cases using pseudonymous subjects."}
+  FR-0302: {module: M03, release: V1, text: "Users upload artifacts to a case and see validation, privacy and processing status."}
+  # M04
+  FR-0401: {module: M04, release: V1, text: "Digital and scanned PDFs are parsed into text, layout and tables with page coordinates."}
+  FR-0402: {module: M04, release: V1, text: "OCR output records readability; unreadable regions are marked rather than guessed."}
+  FR-0403: {module: M04, release: V1, text: "Clinical entities are extracted with negation, uncertainty and temporality."}
+  FR-0404: {module: M04, release: V1, text: "Laboratory measurements are extracted with value, unit, reference range and source span, and normalized to LOINC/UCUM where unambiguous."}
+  FR-0405: {module: M04, release: V1, text: "The document viewer highlights the exact source of every extracted value."}
+  # M05
+  FR-0501: {module: M05, release: V1, text: "Chest X-ray images are validated for modality and suitability before inference."}
+  FR-0502: {module: M05, release: V1, text: "A licensed, evaluated chest X-ray model produces observations with model provenance."}
+  FR-0503: {module: M05, release: V1, text: "Explainability maps are produced by a documented method and shown with their limitations."}
+  FR-0504: {module: M05, release: V1, text: "The imaging viewer displays DICOM and standard images with window/level, zoom and overlays."}
+  FR-0505: {module: M05, release: V2, text: "Task-specific CT and MRI analysis."}
+  FR-0506: {module: M05, release: V2, text: "Medical image segmentation, including evaluated MedSAM use."}
+  FR-0507: {module: M05, release: V3, text: "Dermatology, pathology and other advanced imaging models."}
+  # M06
+  FR-0601: {module: M06, release: V1, text: "Natural-language medical claims are decomposed into atomic, checkable claims."}
+  FR-0602: {module: M06, release: V1, text: "Each claim is assessed against retrieved evidence with supporting and contradicting citations."}
+  FR-0603: {module: M06, release: V1, text: "Verification is performed by a run independent of the run that generated the claim."}
+  # M07
+  FR-0701: {module: M07, release: V1, text: "Research questions retrieve passages from approved sources by hybrid dense and sparse search with fusion and reranking."}
+  FR-0702: {module: M07, release: V1, text: "Answers cite exact passages; statements without valid citations are withheld."}
+  FR-0703: {module: M07, release: V1, text: "Knowledge ingestion keeps identifiers, versions, retrieval time, licence and retraction status."}
+  # M08
+  FR-0801: {module: M08, release: V1, text: "Document, imaging and research observations are linked into cross-modal candidate findings with every source preserved."}
+  FR-0802: {module: M08, release: V2, text: "Fusion covers CT, MRI and segmentation outputs."}
+  # M09
+  FR-0901: {module: M09, release: V1, text: "Observations are ordered on a case timeline and compared across time only when units and codes are comparable."}
+  FR-0902: {module: M09, release: V2, text: "Longitudinal comparison of imaging studies."}
+  # M10
+  FR-1001: {module: M10, release: V1, text: "An evidence graph links artifacts, observations, claims, citations and contradictions and can be explored interactively."}
+  FR-1002: {module: M10, release: V1, text: "Contradictions between observations, modalities, time points and literature are detected and preserved."}
+  # M11
+  FR-1101: {module: M11, release: V1, text: "Every workflow, agent, engine and model run is inspectable with status, timing, cost, versions and errors."}
+  FR-1102: {module: M11, release: V1, text: "Job progress streams to the client through Server-Sent Events and jobs can be cancelled."}
+  # M12
+  FR-1201: {module: M12, release: V1, text: "Reviewers approve, reject or correct findings; decisions are append-only."}
+  FR-1202: {module: M12, release: V1, text: "Reports are versioned, carry citations, limitations and review status, and export to PDF and JSON."}
+  # Cross-module intelligence
+  FR-1301: {module: ALL, release: V1, text: "A supervisor plans and executes workflows across eight runtime agents within explicit budgets, with checkpoint and resume."}
+  FR-1302: {module: ALL, release: V1, text: "Model and provider routing is policy-driven, logged and never silently substitutes a model."}
+  FR-1303: {module: ALL, release: V1, text: "Uncertainty is reported from measured or calibrated sources, otherwise confidence is null."}
+  FR-1304: {module: ALL, release: V3, text: "Voice input and output."}
+  FR-1305: {module: ALL, release: V3, text: "Multilingual document and interface support."}
+  # Quality
+  NFR-01: {kind: quality, release: V1, text: "Non-streaming API reads respond within 500 ms at p95 under the documented reference load (target, unmeasured)."}
+  NFR-02: {kind: quality, release: V1, text: "Long-running work is asynchronous; submission returns 202 with a job id within 1 s at p95 (target, unmeasured)."}
+  NFR-03: {kind: quality, release: V1, text: "Interfaces meet WCAG 2.2 AA and honour reduced-motion preferences."}
+  NFR-04: {kind: quality, release: V1, text: "Jobs survive worker restart: they resume from a checkpoint or end in an explicit failed state."}
+  NFR-05: {kind: quality, release: V1, text: "Structured logs, traces and metrics share one correlation id and contain no clinical content."}
+  NFR-06: {kind: quality, release: V1, text: "Every AI capability has an evaluation with dataset, metric and threshold before it is enabled."}
+  NFR-07: {kind: quality, release: V1, text: "The platform runs on one developer machine without a GPU or paid API credentials."}
+  NFR-08: {kind: quality, release: V1, text: "Contract changes are versioned and compatibility-checked in CI."}
+  # Medical safety (deterministic rules; SafetyDecision.triggered_rules uses these ids)
+  SAFE-01: {kind: safety, release: V1, text: "Missing model checkpoint: explicit MODEL_UNAVAILABLE error, no fallback."}
+  SAFE-02: {kind: safety, release: V1, text: "Unsupported modality: input rejected with UNSUPPORTED_MODALITY."}
+  SAFE-03: {kind: safety, release: V1, text: "Unreadable OCR: value marked UNCERTAIN or UNREADABLE, never guessed."}
+  SAFE-04: {kind: safety, release: V1, text: "Empty evidence retrieval: abstain."}
+  SAFE-05: {kind: safety, release: V1, text: "Fabricated or non-verbatim citation: claim rejected with CITATION_INVALID."}
+  SAFE-06: {kind: safety, release: V1, text: "Contradictory evidence: disagreement preserved and shown."}
+  SAFE-07: {kind: safety, release: V1, text: "Unavailable verifier: verified status withheld."}
+  SAFE-08: {kind: safety, release: V1, text: "Uncalibrated confidence: null, or explicitly marked uncalibrated."}
+  SAFE-09: {kind: safety, release: V1, text: "Unauthorized access: denied and audited."}
+  SAFE-10: {kind: safety, release: V1, text: "Excessive execution cost: stop safely with BUDGET_EXCEEDED."}
+  SAFE-11: {kind: safety, release: V1, text: "Invalid model output: rejected with MODEL_OUTPUT_INVALID."}
+  SAFE-12: {kind: safety, release: V1, text: "Unreviewed findings are never presented as approved."}
+  # Security
+  SEC-01: {kind: security, release: V1, text: "Authentication through OIDC with server-side token validation."}
+  SEC-02: {kind: security, release: V1, text: "Role-based access control enforced in the API layer, deny by default."}
+  SEC-03: {kind: security, release: V1, text: "Workspace isolation enforced in every query and in PostgreSQL row-level security; case-level authorization on top."}
+  SEC-04: {kind: security, release: V1, text: "Uploads are size-limited, type-checked by content, hashed, malware-scanned and quarantined until accepted."}
+  SEC-05: {kind: security, release: V1, text: "Rate and request-size limits on all endpoints."}
+  SEC-06: {kind: security, release: V1, text: "Secrets come from the environment or a secret manager and are never committed or logged."}
+  SEC-07: {kind: security, release: V1, text: "Workers and model service have restricted egress; external providers receive only permitted data classes."}
+  SEC-08: {kind: security, release: V1, text: "Encryption in transit everywhere outside a developer machine and encryption at rest for database, objects and backups."}
+  SEC-09: {kind: security, release: V1, text: "Append-only audit log for access, analysis, review and administration."}
+  SEC-10: {kind: security, release: V1, text: "Data retention and deletion are defined per data class and enforced by jobs."}
+  SEC-11: {kind: security, release: V1, text: "Model artifacts are loaded only when the checksum matches the manifest."}
+  SEC-12: {kind: security, release: V1, text: "Retrieved and uploaded text is untrusted data and cannot trigger tools or change policy."}
+  SEC-13: {kind: security, release: V1, text: "Dependencies, images and commits are scanned for vulnerabilities and secrets in CI."}
+  # Phase 0
+  FND-01: {kind: foundation, release: V1, text: "Repository is the persistent source of truth: audit, context, architecture and handoff documents exist and links resolve."}
+  FND-02: {kind: foundation, release: V1, text: "Shared contracts are canonical JSON Schema with generated, tested Python and TypeScript types."}
+  FND-03: {kind: foundation, release: V1, text: "Frontend shell builds and shows real availability states for all 18 routes."}
+  FND-04: {kind: foundation, release: V1, text: "Backend starts and serves liveness, readiness and capabilities."}
+  FND-05: {kind: foundation, release: V1, text: "All 24 engines and eight agents are registered and answer explicitly as not implemented."}
+  FND-06: {kind: foundation, release: V1, text: "Development infrastructure runs from Docker Compose with health checks."}
+  FND-07: {kind: foundation, release: V1, text: "CI runs lint, types, tests, contracts, build, secret, dependency, compose and link checks."}
