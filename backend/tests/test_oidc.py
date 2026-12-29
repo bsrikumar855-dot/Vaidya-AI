@@ -135,9 +135,12 @@ def test_login_state_csrf_and_revocation_on_postgres(
     monkeypatch.setenv("DATABASE_URL", database_url)
     command.upgrade(Config(Path(__file__).parents[1] / "alembic.ini"), "head")
     app_url = make_url(database_url).update_query_dict({"options": "-c role=vaidya_app"})
+    redis_url = os.environ.get("TEST_REDIS_URL")
     app = create_app(
         Settings(
+            app_env="test",
             database_url=SecretStr(app_url.render_as_string(hide_password=False)),
+            redis_url=SecretStr(redis_url) if redis_url else None,
             oidc_issuer=ISSUER,
             oidc_client_id=CLIENT,
             oidc_redirect_uri="https://app.example.test/api/v1/auth/callback",

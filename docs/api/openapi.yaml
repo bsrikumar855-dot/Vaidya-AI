@@ -123,6 +123,7 @@ paths:
       x-requirements:
       - FR-0101
       - SEC-01
+      - SEC-05
       security: []
       parameters:
       - $ref: '#/components/parameters/CorrelationId'
@@ -136,6 +137,8 @@ paths:
               schema:
                 type: string
                 format: uri
+        '429':
+          $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
         '503':
@@ -150,6 +153,7 @@ paths:
       x-requirements:
       - FR-0101
       - SEC-01
+      - SEC-05
       security: []
       parameters:
       - $ref: '#/components/parameters/CorrelationId'
@@ -184,6 +188,8 @@ paths:
           $ref: '#/components/responses/E401'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
         '503':

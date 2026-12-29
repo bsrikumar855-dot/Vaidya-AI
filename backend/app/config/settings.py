@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Unset means "not configured" and is reported as such by readiness.
     database_url: SecretStr | None = None
     redis_url: SecretStr | None = None
+    login_requests_per_minute: int = Field(default=60, ge=1, le=10000)
+    user_requests_per_minute: int = Field(default=300, ge=1, le=100000)
+    workspace_requests_per_minute: int = Field(default=1800, ge=1, le=1000000)
     qdrant_url: str | None = None
     s3_endpoint_url: str | None = None
     s3_bucket: str = Field(

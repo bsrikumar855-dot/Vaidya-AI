@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import (
     SESSION_COOKIE,
     get_db_session,
+    limit_login,
     request_settings,
     require_csrf_session,
     require_session,
@@ -27,7 +28,13 @@ LOGIN_COOKIE = "vaidya_oidc_state"
 CALLBACK_PATH = "/api/v1/auth/callback"
 
 
-@router.get("/login", response_class=RedirectResponse, status_code=303, operation_id="startLogin")
+@router.get(
+    "/login",
+    response_class=RedirectResponse,
+    status_code=303,
+    operation_id="startLogin",
+    dependencies=[Depends(limit_login)],
+)
 def start_login(
     db: Annotated[Session, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(request_settings)],
@@ -48,7 +55,11 @@ def start_login(
 
 
 @router.get(
-    "/callback", response_class=RedirectResponse, status_code=303, operation_id="completeLogin"
+    "/callback",
+    response_class=RedirectResponse,
+    status_code=303,
+    operation_id="completeLogin",
+    dependencies=[Depends(limit_login)],
 )
 def complete_login(
     request: Request,
