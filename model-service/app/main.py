@@ -39,7 +39,12 @@ def _error(request: Request, status: int, code: ErrorCode, message: str) -> JSON
         correlation_id = str(uuid.UUID(request.headers.get("x-correlation-id", "")))
     except ValueError:
         correlation_id = str(uuid.uuid4())
-    body: dict[str, object] = {"code": code.value, "message": message, "correlation_id": correlation_id, "details": {}}
+    body: dict[str, object] = {
+        "code": code.value,
+        "message": message,
+        "correlation_id": correlation_id,
+        "details": {},
+    }
     return JSONResponse({"error": body}, status_code=status)
 
 
