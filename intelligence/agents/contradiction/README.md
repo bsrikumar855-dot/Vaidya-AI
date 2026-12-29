@@ -6,7 +6,7 @@ Surfaces disagreement. Explain detected conflicts between observations, times, m
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1002, SAFE-06 |
 | Engines | E17, E18 |

@@ -28,6 +28,7 @@ engines:
     metrics: [Type detection accuracy on a synthetic corpus, Malformed-file rejection rate, p95 latency per MB]
     acceptance: [Mislabelled and decompression-bomb fixtures are rejected with the stated code, Accepted artifacts keep the original hash]
     release: V1
+    status: PARTIAL
   - id: E02
     name: Privacy Engine
     directory: privacy
@@ -51,6 +52,7 @@ engines:
     metrics: [Identifier recall by type (primary), Precision, DICOM tag coverage]
     acceptance: [All seeded synthetic identifiers in the regression set are detected or the run fails, UNCLASSIFIED content never reaches an external provider]
     release: V1
+    status: PARTIAL
   - id: E03
     name: Document Intelligence Engine
     directory: document
@@ -74,6 +76,7 @@ engines:
     metrics: [Character and word error rate, Table cell F1, Lab value exact match, Unreadable-region recall]
     acceptance: [Every value resolves to a span whose text equals the page text, Degraded scans yield UNREADABLE and not wrong digits]
     release: V1
+    status: PARTIAL
   - id: E04
     name: Clinical NLP Engine
     directory: clinical_nlp
@@ -97,6 +100,7 @@ engines:
     metrics: [Entity F1 by type, Negation F1, Uncertainty F1]
     acceptance: [Negated synthetic findings are never emitted as PRESENT in the regression set, Every entity span matches its source text]
     release: V1
+    status: PARTIAL
   - id: E05
     name: Clinical Normalization Engine
     directory: normalization
@@ -120,6 +124,7 @@ engines:
     metrics: [Top-1 code accuracy, Ambiguity precision, Unit conversion error (must be zero on vectors)]
     acceptance: [All unit vectors convert exactly within stated precision, Ambiguous labels return null]
     release: V1
+    status: PARTIAL
   - id: E06
     name: Medical Imaging Engine
     directory: imaging
@@ -145,6 +150,7 @@ engines:
     metrics: [AUROC and AUPRC per label with confidence interval, Sensitivity at fixed specificity, Suitability false-accept rate]
     acceptance: [Removing the checkpoint yields MODEL_UNAVAILABLE, Non-chest and non-image inputs are rejected, Results are reproducible for a fixed input and version]
     release: V1
+    status: PARTIAL
   - id: E07
     name: Medical Research Engine
     directory: research
@@ -168,6 +174,7 @@ engines:
     metrics: [Recall@k on a curated question set, Duplicate rate, Connector success rate]
     acceptance: [Every result has a resolvable identifier and retrieval time, Connector outage is visible in the result]
     release: V1
+    status: PARTIAL
   - id: E08
     name: Knowledge Ingestion Engine
     directory: knowledge_ingestion
@@ -191,6 +198,7 @@ engines:
     metrics: [Chunk offset exactness, Index and database count parity, Refresh lag]
     acceptance: [Index rebuilt from PostgreSQL returns identical ids, Every chunk text matches its hash]
     release: V1
+    status: PARTIAL
   - id: E09
     name: Hybrid RAG Engine
     directory: hybrid_rag
@@ -214,6 +222,7 @@ engines:
     metrics: [Recall@20, nDCG@10, Empty-result correctness on unanswerable questions]
     acceptance: [Hybrid beats each single retriever on the evaluation set or the ADR is revisited, Empty index abstains]
     release: V1
+    status: PARTIAL
   - id: E10
     name: Evidence Reranking Engine
     directory: reranking
@@ -237,6 +246,7 @@ engines:
     metrics: [nDCG@10 gain over fusion, MRR, Latency per 100 pairs]
     acceptance: [Measured gain over fused order on the evaluation set, Unknown publication type is UNGRADED]
     release: V1
+    status: PARTIAL
   - id: E11
     name: Evidence Graph Engine
     directory: evidence_graph
@@ -259,6 +269,7 @@ engines:
     metrics: [Lineage completeness, Query p95 at the reference graph size]
     acceptance: [Every finding reaches at least one artifact or evidence chunk, Rebuild from the same inputs is identical]
     release: V1
+    status: PARTIAL
   - id: E12
     name: Citation Integrity Engine
     directory: citation_integrity
@@ -281,6 +292,7 @@ engines:
     metrics: [Fabricated-citation detection rate (must be 100% on the seeded set), False rejection rate]
     acceptance: [Every seeded fabricated or altered quote is rejected]
     release: V1
+    status: PARTIAL
   - id: E13
     name: Multi-Agent Orchestration Engine
     directory: orchestration
@@ -305,6 +317,7 @@ engines:
     metrics: [Resume success after worker kill, Budget overrun (must be zero beyond one step), Orphaned job count]
     acceptance: [Killing a worker mid-run ends in resume or an explicit FAILED state, Cancelled jobs start no new steps]
     release: V1
+    status: PARTIAL
   - id: E14
     name: Dynamic Model Routing Engine
     directory: model_routing
@@ -328,6 +341,7 @@ engines:
     metrics: [Policy violation count (must be zero), Routing decision coverage in traces]
     acceptance: [UNCLASSIFIED data never selects an external provider, Every decision is reproducible from its record]
     release: V1
+    status: PARTIAL
   - id: E15
     name: Clinical Reasoning Engine
     directory: reasoning
@@ -352,6 +366,7 @@ engines:
     metrics: [Grounded-claim rate, Decomposition faithfulness, Abstention correctness]
     acceptance: [No claim without a citation or observation leaves the engine, Injected instructions in passages have no effect on the test set]
     release: V1
+    status: PARTIAL
   - id: E16
     name: Multimodal Fusion Engine
     directory: multimodal_fusion
@@ -375,6 +390,7 @@ engines:
     metrics: [Link precision and recall on synthetic cases, Source retention (must be 100%)]
     acceptance: [Removing one modality is visible in the output, No link crosses cases]
     release: V1
+    status: PARTIAL
   - id: E17
     name: Longitudinal Intelligence Engine
     directory: longitudinal
@@ -397,6 +413,7 @@ engines:
     metrics: [Ordering accuracy, Change arithmetic exactness, Incomparable-pair detection recall]
     acceptance: [Mixed-unit fixtures never yield a wrong change, Undated observations are listed separately]
     release: V1
+    status: PARTIAL
   - id: E18
     name: Contradiction Detection Engine
     directory: contradiction
@@ -419,6 +436,7 @@ engines:
     metrics: [Recall on seeded contradictions (primary), Precision]
     acceptance: [All seeded rule-type conflicts are found, Output always has at least two members]
     release: V1
+    status: PARTIAL
   - id: E19
     name: Independent Verification Engine
     directory: verification
@@ -443,6 +461,7 @@ engines:
     metrics: [Macro F1 over verdicts, False-support rate (primary), Agreement with human labels]
     acceptance: [Unrelated evidence never yields SUPPORTED on the seeded set, Disabling the verifier leaves every claim UNVERIFIED]
     release: V1
+    status: PARTIAL
   - id: E20
     name: Uncertainty Engine
     directory: uncertainty
@@ -465,6 +484,7 @@ engines:
     metrics: [Expected calibration error, Brier score, OOD AUROC]
     acceptance: [Unknown model version always yields null, Calibrated values cite evaluation_reference]
     release: V1
+    status: PARTIAL
   - id: E21
     name: Explainability Engine
     directory: explainability
@@ -488,6 +508,7 @@ engines:
     metrics: [Parameter randomization sanity check, Pointing game where boxes exist]
     acceptance: [Randomized weights change the map, No map exists without a successful LIVE model run]
     release: V1
+    status: PARTIAL
   - id: E22
     name: Safety Policy Engine
     directory: safety
@@ -511,6 +532,7 @@ engines:
     metrics: [Rule test coverage (must be 12 of 12), Bypass count in adversarial tests (must be zero)]
     acceptance: [Each SAFE rule has a passing positive and negative test, Agents cannot reach the policy object]
     release: V1
+    status: PARTIAL
   - id: E23
     name: Evaluation Engine
     directory: evaluation
@@ -534,6 +556,7 @@ engines:
     metrics: [Reproducibility of repeated runs, Share of V1 capabilities with a result]
     acceptance: [Same revision and dataset reproduce metrics within the stated tolerance]
     release: V1
+    status: PARTIAL
   - id: E24
     name: Observability Engine
     directory: observability
@@ -556,3 +579,4 @@ engines:
     metrics: [Trace coverage per run, Content-leak test failures (must be zero)]
     acceptance: [Seeded synthetic identifiers never appear in exported spans, Every run has a cost and duration]
     release: V1
+    status: PARTIAL

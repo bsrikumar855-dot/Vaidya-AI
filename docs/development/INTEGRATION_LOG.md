@@ -2,6 +2,13 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Claude Code — Intelligence engines and facade
+
+- Branch `feature/claude-intelligence`. Shared contracts unchanged. Entry point and platform requests: [integration guide](../handoff/INTELLIGENCE_INTEGRATION_GUIDE.md).
+- `uv.lock` and the root `pyproject.toml` changed (new intelligence dependencies, all permissive licences as published; PyMuPDF not used). Codex: merge the lockfile by regenerating it.
+- Codex-owned `.github/workflows/ci.yml`: `pip-audit` now ignores `CVE-2026-137940` only (owner approved). Remove it once a fixed Pillow exists.
+- Agent registry: A02, A03 and A05 may now call the engines their workflows use (E01, E02 or E05).
+
 ## 2026-12-29 — Repository owner — History of `main` and `develop` rewritten
 
 - The owner asked for the Phase 0 commits to carry their name. Authors and commit messages changed; every commit kept its files. Commit ids after `f53645d` changed: the foundation merge `156a9f1` is now `8f90422`.

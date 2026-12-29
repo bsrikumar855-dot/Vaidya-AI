@@ -6,7 +6,7 @@ Finds relevant scientific evidence. Plan and run retrieval over approved sources
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701, SAFE-04 |
 | Engines | E07, E09, E10 |

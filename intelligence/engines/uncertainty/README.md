@@ -6,7 +6,7 @@ Report measured uncertainty where calibration exists and null everywhere else.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1303, SAFE-08 |
 | Input | `EngineRequest` referring to `ModelRun`, `ClinicalObservation` |

@@ -1,0 +1,300 @@
+"""E02: cue-and-pattern detection of direct identifiers, redaction and provider eligibility."""
+
+import hashlib
+import io
+import re
+from typing import Any
+
+from intelligence.contracts.base import BaseEngine, EngineFailure, Operation, Outcome, unavailable
+from intelligence.contracts.build import dump, limitation, record, stable_id
+from intelligence.contracts.engine import InputValidationError
+from intelligence.engines.document.reading import MIN_READABLE_SCORE, UNREADABLE, read_pages
+from intelligence.engines.ingestion.engine import load_artifact, sniff
+from vaidya_contracts.models import Artifact, EngineRequest, ErrorCode, Limitation
+
+DATE = r"(?:[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2,8},? \d{4}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}[ \-]?[A-Z][a-z]{2,8}[ \-,]*\d{4})"
+NAME_WORD = r"[A-Z](?:[a-z'\-]+|[A-Z'\-]+|\.)"
+NAME = rf"{NAME_WORD}(?:[ \t]?{NAME_WORD}){{0,3}}"
+# (type, pattern); group 1, when present, is the identifier itself.
+PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (kind, re.compile(pattern))
+    for kind, pattern in (
+        ("EMAIL", r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+"),
+        ("URL", r"https?://\S+"),
+        ("IP_ADDRESS", r"\b(?:\d{1,3}\.){3}\d{1,3}\b"),
+        ("SSN", r"\b\d{3}-\d{2}-\d{4}\b"),
+        ("NATIONAL_ID", r"\b\d{4} \d{4} \d{4}\b"),
+        (
+            "NATIONAL_ID",
+            r"(?i:\b(?:aadhaar|aadhar)(?:\s*(?:no\.?|number))?)\s*[:#\-]?\s*(\d{4}[ \-]?\d{4}[ \-]?\d{4})",
+        ),
+        (
+            "MRN",
+            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital)(?:\s*(?:no\.?|number))?)\s*[:#\-]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
+        ),
+        (
+            "DATE_OF_BIRTH",
+            rf"(?i:\b(?:DOB|D\.O\.B\.?|date\s*of\s*birth|born(?:\s*on)?))\s*[:\-]?\s*({DATE})",
+        ),
+        (
+            "PHONE",
+            r"(?<![\w.])(?:\+\d{1,3}[ \-]?)?(?:\(\d{3}\)[ \-]?|\d{3}[\-.])\d{3}[\-.]\d{4}(?![\w.])",
+        ),
+        ("PHONE", r"(?<![\w.])(?:\+91[ \-]?)?[6-9]\d{4}[ \-]?\d{5}(?![\w.])"),
+        (
+            "PHONE",
+            r"(?i:\b(?:phone|tel|mobile|contact)(?:\s*(?:no\.?|number))?)\s*[:#]\s*(\+?\d[\d ()\-.]{5,}\d)",
+        ),
+        (
+            "ADDRESS",
+            r"(?i:\baddress)\s*[:\-]\s*([^\n]+(?:\n(?![^\n:]{2,30}:)[^\n]*(?:,|\b\d{5,6}\b)[^\n]*)*)",
+        ),
+        (
+            "NAME",
+            r"(?i:\b(?:patient\s*name|name|pt))\s*[:\-][ \t]*((?=[A-Za-z])(?:(?![ \t]{2})[^\n,;|:]){2,60})",
+        ),
+        (
+            "NAME",
+            rf"(?i:\b(?:patient\s*name|name|patient|guardian|next\s*of\s*kin))\s*:\s*({NAME})",
+        ),
+        (
+            "NAME",
+            rf"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?[ \t]+({NAME_WORD}(?:[ \t]{{1,3}}{NAME_WORD}){{0,3}})",
+        ),
+    )
+)
+DICOM_TAGS = (
+    "PatientName",
+    "PatientID",
+    "PatientBirthDate",
+    "PatientAddress",
+    "PatientTelephoneNumbers",
+    "OtherPatientIDs",
+    "AccessionNumber",
+    "ReferringPhysicianName",
+    "PerformingPhysicianName",
+    "InstitutionName",
+    "InstitutionAddress",
+    "OperatorsName",
+)
+
+
+CUE = re.compile(
+    r"(?i)\b(?:patient\s*name|name|dob|date\s*of\s*birth|uhid|mrn|aadhaar|aadhar)\b(?:\s*(?:no\.?|number))?\s*[:#\-]"
+)
+
+
+def unparsed_cues(text: str) -> int:
+    """Identifier labels with no detected value on their line. Any one fails eligibility closed."""
+    spans = find_identifiers(text)
+    missed = 0
+    for cue in CUE.finditer(text):
+        end = text.find("\n", cue.end())
+        end = len(text) if end < 0 else end
+        if text[cue.end() : end].strip() and not any(
+            cue.start() < e and s < end for s, e, _ in spans
+        ):
+            missed += 1
+    return missed
+
+
+def find_identifiers(text: str) -> list[tuple[int, int, str]]:
+    """Non-overlapping (start, end, type) spans. A found name is also matched elsewhere in the text."""
+    spans: list[tuple[int, int, str]] = []
+    for kind, pattern in PATTERNS:
+        for match in pattern.finditer(text):
+            group = 1 if pattern.groups else 0
+            spans.append((match.start(group), match.end(group), kind))
+    words = {
+        w for s, e, k in spans if k == "NAME" for w in re.findall(r"[A-Za-z'\-]{3,}", text[s:e])
+    }
+    for word in words:
+        spans += [
+            (m.start(), m.end(), "NAME") for m in re.finditer(rf"\b{re.escape(word)}\b", text)
+        ]
+    merged: list[tuple[int, int, str]] = []
+    for start, end, kind in sorted(spans, key=lambda s: (s[0], -s[1])):
+        if merged and start < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]), merged[-1][2])
+        else:
+            merged.append((start, end, kind))
+    return merged
+
+
+def redact_text(text: str) -> str:
+    for start, end, kind in reversed(find_identifiers(text)):
+        text = f"{text[:start]}[{kind}]{text[end:]}"
+    return text
+
+
+class PrivacyEngine(BaseEngine):
+    engine_id = "E02"
+    version = "0.1.0-rules"
+
+    def operations(self) -> dict[str, Operation]:
+        return {"scan_identifiers": self._scan, "redact": self._redact, "classify": self._classify}
+
+    def _limitations(self) -> list[Limitation]:
+        return [
+            limitation(
+                "RULE_BASED_DETECTION",
+                "Cue and pattern rules only, no NER model. Names without a label or title, unusual formats and other-language text are missed.",
+            ),
+            limitation("NOT_DEIDENTIFICATION", "No claim of complete de-identification."),
+            limitation(
+                "BURNED_IN_NOT_CHECKED", "Burned-in annotations in image pixels are not checked."
+            ),
+        ]
+
+    def _input(
+        self, request: EngineRequest
+    ) -> tuple[Artifact | None, list[tuple[int | None, str]], list[dict[str, Any]], bool]:
+        """(artifact, [(page, text)], DICOM identifiers, fully_read)."""
+        if "text" in request.payload:
+            text = request.payload["text"]
+            if not isinstance(text, str) or request.artifact_ids:
+                raise InputValidationError("give either payload.text (a string) or one artifact")
+            return None, [(None, text)], [], True
+        artifact, data = load_artifact(self.services, request)
+        if sniff(data) == "application/dicom":
+            return artifact, [], _dicom_identifiers(data), False  # pixels are never inspected
+        reading = read_pages(data, self.services.cancelled)
+        if reading.ocr_missing:
+            raise unavailable(
+                ErrorCode.ENGINE_UNAVAILABLE,
+                "OCR is unavailable, so the artifact cannot be scanned.",
+            )
+        texts: list[tuple[int | None, str]] = [(p["page"], p["text"]) for p in reading.pages]
+        # A weakly read cue ("MRN:") would hide its identifier, so low OCR scores also count as unscanned.
+        complete = all(
+            p["source"] != "unreadable"
+            and UNREADABLE not in p["text"]
+            and all((b["ocr_confidence"] or 1.0) >= MIN_READABLE_SCORE for b in p["blocks"])
+            for p in reading.pages
+        )
+        return artifact, texts, [], complete
+
+    def _identifiers(self, texts: list[tuple[int | None, str]]) -> list[dict[str, Any]]:
+        # Never the matched text: only type and position.
+        return [
+            {"type": k, "start": s, "end": e, "page": page}
+            for page, t in texts
+            for s, e, k in find_identifiers(t)
+        ]
+
+    def _scan(self, request: EngineRequest) -> Outcome:
+        _, texts, dicom, complete = self._input(request)
+        found = dicom + self._identifiers(texts)
+        outcome = Outcome(
+            output={"identifiers": found, "count": len(found)}, limitations=self._limitations()
+        )
+        if not complete:
+            outcome.partial = True
+            outcome.errors.append(
+                (ErrorCode.OCR_UNREADABLE, "Some content could not be read reliably.")
+            )
+        return outcome
+
+    def _redact(self, request: EngineRequest) -> Outcome:
+        artifact, texts, _, complete = self._input(request)
+        if artifact is not None and not texts:
+            raise unavailable(ErrorCode.NOT_IMPLEMENTED, "DICOM redaction is not implemented.")
+        if not complete:
+            raise EngineFailure(
+                ErrorCode.SAFETY_BLOCKED,
+                "Unreadable or weakly read content cannot be redacted reliably.",
+            )
+        if any(unparsed_cues(t) for _, t in texts):
+            raise EngineFailure(
+                ErrorCode.SAFETY_BLOCKED,
+                "An identifier label has a value that was not recognised; nothing was redacted.",
+            )
+        redacted = "\f".join(redact_text(t) for _, t in texts)
+        if find_identifiers(redacted):
+            raise EngineFailure(ErrorCode.SAFETY_BLOCKED, "Identifiers remain after redaction.")
+        outcome = Outcome(output={"redacted_text": redacted}, limitations=self._limitations())
+        if artifact is not None:
+            assert self.services.artifacts is not None and outcome.output is not None  # noqa: S101
+            outcome.output["artifact"] = dump(
+                self._store(request, artifact, redacted.encode("utf-8"))
+            )
+            outcome.limitations.append(
+                limitation(
+                    "TEXT_ONLY_DERIVATIVE",
+                    "The derivative is redacted plain text; layout and images are not carried over.",
+                )
+            )
+        return outcome
+
+    def _store(self, request: EngineRequest, source: Artifact, content: bytes) -> Artifact:
+        if not content:
+            raise InputValidationError("there is no text to redact")
+        new_id = stable_id("E02", source.id, hashlib.sha256(content).hexdigest())
+        derived = record(
+            Artifact,
+            request,
+            self.engine_id,
+            self.version,
+            id=new_id,
+            parents=[source.id],
+            kind="CLINICAL_DOCUMENT",
+            modality="CLINICAL_TEXT",
+            filename="redacted.txt",
+            media_type="text/plain",
+            size_bytes=len(content),
+            sha256=hashlib.sha256(content).hexdigest(),
+            storage_key=f"derived/{request.workspace_id}/{new_id}",
+            data_classification="UNCLASSIFIED",
+            validation_status="PENDING",
+            rejection_error=None,
+        )
+        assert self.services.artifacts is not None  # noqa: S101 - load_artifact already required it
+        self.services.artifacts.put_derived(derived, content)
+        return derived
+
+    def _classify(self, request: EngineRequest) -> Outcome:
+        artifact, texts, dicom, complete = self._input(request)
+        found = dicom + self._identifiers(texts)
+        declared = artifact.data_classification.value if artifact else "UNCLASSIFIED"
+        reasons = []
+        if declared == "UNCLASSIFIED":
+            reasons.append(
+                "No SYNTHETIC or DEIDENTIFIED declaration exists; a clean scan cannot grant one."
+            )
+        if found:
+            reasons.append(f"{len(found)} possible direct identifiers detected.")
+        if not complete:
+            reasons.append("Some content could not be read reliably.")
+        if missed := sum(unparsed_cues(t) for _, t in texts):
+            reasons.append(f"{missed} identifier label(s) have a value that was not recognised.")
+        if artifact and artifact.media_type.startswith(("image/", "application/dicom")):
+            reasons.append("Image pixels are not checked for burned-in identifiers.")
+        eligible = not reasons
+        return Outcome(
+            output={
+                "data_classification": declared if eligible else "UNCLASSIFIED",
+                "external_provider_eligible": eligible,
+                "reasons": reasons,
+            },
+            limitations=self._limitations(),
+        )
+
+
+def _dicom_identifiers(data: bytes) -> list[dict[str, Any]]:
+    import pydicom
+
+    try:
+        header = pydicom.dcmread(io.BytesIO(data), stop_before_pixels=True)
+    except Exception:  # pydicom raises many types on malformed input
+        raise EngineFailure(ErrorCode.VALIDATION_FAILED, "The DICOM file is corrupt.") from None
+    return [
+        {
+            "type": "DICOM_TAG",
+            "tag": tag,
+            "start": 0,
+            "end": len(str(header.get(tag))),
+            "page": None,
+        }
+        for tag in DICOM_TAGS
+        if str(header.get(tag) or "")
+    ]

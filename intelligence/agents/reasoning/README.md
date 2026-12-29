@@ -6,10 +6,10 @@ Generates candidate findings. Propose atomic claims supported by observations an
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0601, FR-0801, FR-0702 |
-| Engines | E15, E16, E17 |
+| Engines | E05, E15, E16, E17 |
 | Input / output | `ClinicalObservation`, `EvidenceChunk` / `ClinicalClaim` |
 | Allowed tools | `read_observations`, `read_passages`, `read_timeline` |
 | Timeout, retries (proposed) | 120 s, 1 |

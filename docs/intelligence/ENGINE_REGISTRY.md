@@ -8,11 +8,11 @@ The 24 logical intelligence engines. They are modules of one package, not 24 ser
 
 | ID | Engine | Release | Status |
 | --- | --- | --- | --- |
-| [E01](#e01-ingestion-engine) | Ingestion Engine | V1 | `SCAFFOLDED` |
-| [E02](#e02-privacy-engine) | Privacy Engine | V1 | `SCAFFOLDED` |
-| [E03](#e03-document-intelligence-engine) | Document Intelligence Engine | V1 | `SCAFFOLDED` |
-| [E04](#e04-clinical-nlp-engine) | Clinical NLP Engine | V1 | `SCAFFOLDED` |
-| [E05](#e05-clinical-normalization-engine) | Clinical Normalization Engine | V1 | `SCAFFOLDED` |
+| [E01](#e01-ingestion-engine) | Ingestion Engine | V1 | `PARTIAL` |
+| [E02](#e02-privacy-engine) | Privacy Engine | V1 | `PARTIAL` |
+| [E03](#e03-document-intelligence-engine) | Document Intelligence Engine | V1 | `PARTIAL` |
+| [E04](#e04-clinical-nlp-engine) | Clinical NLP Engine | V1 | `PARTIAL` |
+| [E05](#e05-clinical-normalization-engine) | Clinical Normalization Engine | V1 | `PARTIAL` |
 
 ### E01 Ingestion Engine
 
@@ -20,7 +20,7 @@ Turn an accepted upload into a trusted, hashed, typed artifact that downstream e
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0302, FR-0501, SEC-04, SAFE-02 |
 | Input | `EngineRequest` referring to `Artifact` |
@@ -93,7 +93,7 @@ Detect and remove direct identifiers before content reaches models, indexes or e
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0302, SEC-07, SEC-10, NFR-05 |
 | Input | `EngineRequest` referring to `Artifact` |
@@ -167,7 +167,7 @@ Convert digital and scanned medical PDFs into text, layout and tables with exact
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0401, FR-0402, FR-0404, FR-0405, SAFE-03 |
 | Input | `EngineRequest` referring to `Artifact` |
@@ -241,7 +241,7 @@ Extract clinical entities and their assertion status from document text.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0403 |
 | Input | `EngineRequest` referring to `Artifact`, `ClinicalObservation` |
@@ -310,7 +310,7 @@ Map names and units to standard codes so that observations can be compared.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0404, FR-0901 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalEntity` |
@@ -379,13 +379,13 @@ Map names and units to standard codes so that observations can be compared.
 
 | ID | Engine | Release | Status |
 | --- | --- | --- | --- |
-| [E06](#e06-medical-imaging-engine) | Medical Imaging Engine | V1 | `SCAFFOLDED` |
-| [E07](#e07-medical-research-engine) | Medical Research Engine | V1 | `SCAFFOLDED` |
-| [E08](#e08-knowledge-ingestion-engine) | Knowledge Ingestion Engine | V1 | `SCAFFOLDED` |
-| [E09](#e09-hybrid-rag-engine) | Hybrid RAG Engine | V1 | `SCAFFOLDED` |
-| [E10](#e10-evidence-reranking-engine) | Evidence Reranking Engine | V1 | `SCAFFOLDED` |
-| [E11](#e11-evidence-graph-engine) | Evidence Graph Engine | V1 | `SCAFFOLDED` |
-| [E12](#e12-citation-integrity-engine) | Citation Integrity Engine | V1 | `SCAFFOLDED` |
+| [E06](#e06-medical-imaging-engine) | Medical Imaging Engine | V1 | `PARTIAL` |
+| [E07](#e07-medical-research-engine) | Medical Research Engine | V1 | `PARTIAL` |
+| [E08](#e08-knowledge-ingestion-engine) | Knowledge Ingestion Engine | V1 | `PARTIAL` |
+| [E09](#e09-hybrid-rag-engine) | Hybrid RAG Engine | V1 | `PARTIAL` |
+| [E10](#e10-evidence-reranking-engine) | Evidence Reranking Engine | V1 | `PARTIAL` |
+| [E11](#e11-evidence-graph-engine) | Evidence Graph Engine | V1 | `PARTIAL` |
+| [E12](#e12-citation-integrity-engine) | Citation Integrity Engine | V1 | `PARTIAL` |
 
 ### E06 Medical Imaging Engine
 
@@ -393,7 +393,7 @@ Run registered, task-specific imaging models and return their outputs as reviewa
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0501, FR-0502, FR-0505, FR-0506, FR-0507, SAFE-01, SAFE-02, SEC-11 |
 | Input | `EngineRequest` referring to `Artifact`, `ModelManifest` |
@@ -472,7 +472,7 @@ Query approved literature and reference sources and return source records with p
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701, FR-0703 |
 | Input | `EngineRequest` referring to `AnalysisRequest` |
@@ -543,7 +543,7 @@ Convert permitted source content into versioned chunks and retrieval indexes.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0703, SEC-12 |
 | Input | `EngineRequest` referring to `EvidenceSource` |
@@ -616,7 +616,7 @@ Retrieve candidate evidence with dense and sparse search and fuse the rankings.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701, FR-0702, SAFE-04 |
 | Input | `EngineRequest` referring to `ClinicalClaim`, `AnalysisRequest` |
@@ -688,7 +688,7 @@ Reorder candidate passages by relevance and grade evidence type.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701 |
 | Input | `EngineRequest` referring to `EvidenceChunk` |
@@ -754,7 +754,7 @@ Build and query the graph that links artifacts, observations, claims, citations 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1001 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalClaim`, `Citation`, `Contradiction` |
@@ -820,7 +820,7 @@ Prove deterministically that each citation points to a real passage containing t
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0702, SAFE-05 |
 | Input | `EngineRequest` referring to `Citation`, `EvidenceChunk` |
@@ -883,12 +883,12 @@ Prove deterministically that each citation points to a real passage containing t
 
 | ID | Engine | Release | Status |
 | --- | --- | --- | --- |
-| [E13](#e13-multi-agent-orchestration-engine) | Multi-Agent Orchestration Engine | V1 | `SCAFFOLDED` |
-| [E14](#e14-dynamic-model-routing-engine) | Dynamic Model Routing Engine | V1 | `SCAFFOLDED` |
-| [E15](#e15-clinical-reasoning-engine) | Clinical Reasoning Engine | V1 | `SCAFFOLDED` |
-| [E16](#e16-multimodal-fusion-engine) | Multimodal Fusion Engine | V1 | `SCAFFOLDED` |
-| [E17](#e17-longitudinal-intelligence-engine) | Longitudinal Intelligence Engine | V1 | `SCAFFOLDED` |
-| [E18](#e18-contradiction-detection-engine) | Contradiction Detection Engine | V1 | `SCAFFOLDED` |
+| [E13](#e13-multi-agent-orchestration-engine) | Multi-Agent Orchestration Engine | V1 | `PARTIAL` |
+| [E14](#e14-dynamic-model-routing-engine) | Dynamic Model Routing Engine | V1 | `PARTIAL` |
+| [E15](#e15-clinical-reasoning-engine) | Clinical Reasoning Engine | V1 | `PARTIAL` |
+| [E16](#e16-multimodal-fusion-engine) | Multimodal Fusion Engine | V1 | `PARTIAL` |
+| [E17](#e17-longitudinal-intelligence-engine) | Longitudinal Intelligence Engine | V1 | `PARTIAL` |
+| [E18](#e18-contradiction-detection-engine) | Contradiction Detection Engine | V1 | `PARTIAL` |
 
 ### E13 Multi-Agent Orchestration Engine
 
@@ -896,7 +896,7 @@ Execute workflow graphs across engines and agents with checkpoints, budgets and 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1301, FR-1102, NFR-04, SAFE-10 |
 | Input | `EngineRequest` referring to `AnalysisRequest`, `WorkflowState` |
@@ -971,7 +971,7 @@ Select a permitted model or provider for a task and record why.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1302, SEC-07, SAFE-01 |
 | Input | `EngineRequest` referring to `EngineRequest`, `ModelManifest` |
@@ -1040,7 +1040,7 @@ Generate candidate claims that are fully grounded in observations and retrieved 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0601, FR-0801, FR-0702 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `EvidenceChunk` |
@@ -1113,7 +1113,7 @@ Link observations from documents, images and research that refer to the same cli
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0801, FR-0802 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalEntity` |
@@ -1180,7 +1180,7 @@ Order observations in time and compare those that are truly comparable.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0901, FR-0902 |
 | Input | `EngineRequest` referring to `ClinicalObservation` |
@@ -1249,7 +1249,7 @@ Find and preserve disagreements between observations, modalities, time points an
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1002, SAFE-06 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalClaim`, `EvidenceChunk` |
@@ -1314,12 +1314,12 @@ Find and preserve disagreements between observations, modalities, time points an
 
 | ID | Engine | Release | Status |
 | --- | --- | --- | --- |
-| [E19](#e19-independent-verification-engine) | Independent Verification Engine | V1 | `SCAFFOLDED` |
-| [E20](#e20-uncertainty-engine) | Uncertainty Engine | V1 | `SCAFFOLDED` |
-| [E21](#e21-explainability-engine) | Explainability Engine | V1 | `SCAFFOLDED` |
-| [E22](#e22-safety-policy-engine) | Safety Policy Engine | V1 | `SCAFFOLDED` |
-| [E23](#e23-evaluation-engine) | Evaluation Engine | V1 | `SCAFFOLDED` |
-| [E24](#e24-observability-engine) | Observability Engine | V1 | `SCAFFOLDED` |
+| [E19](#e19-independent-verification-engine) | Independent Verification Engine | V1 | `PARTIAL` |
+| [E20](#e20-uncertainty-engine) | Uncertainty Engine | V1 | `PARTIAL` |
+| [E21](#e21-explainability-engine) | Explainability Engine | V1 | `PARTIAL` |
+| [E22](#e22-safety-policy-engine) | Safety Policy Engine | V1 | `PARTIAL` |
+| [E23](#e23-evaluation-engine) | Evaluation Engine | V1 | `PARTIAL` |
+| [E24](#e24-observability-engine) | Observability Engine | V1 | `PARTIAL` |
 
 ### E19 Independent Verification Engine
 
@@ -1327,7 +1327,7 @@ Assess each candidate claim against its evidence without access to the generator
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0602, FR-0603, SAFE-07 |
 | Input | `EngineRequest` referring to `ClinicalClaim`, `EvidenceChunk` |
@@ -1396,7 +1396,7 @@ Report measured uncertainty where calibration exists and null everywhere else.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1303, SAFE-08 |
 | Input | `EngineRequest` referring to `ModelRun`, `ClinicalObservation` |
@@ -1461,7 +1461,7 @@ Produce documented explanation artifacts for model outputs and evidence chains.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0503, FR-0405 |
 | Input | `EngineRequest` referring to `ModelRun`, `Artifact` |
@@ -1527,7 +1527,7 @@ Apply the deterministic SAFE rules to every result before a person sees it.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | SAFE-01, SAFE-02, SAFE-03, SAFE-04, SAFE-05, SAFE-06, SAFE-07, SAFE-08, SAFE-09, SAFE-10, SAFE-11, SAFE-12 |
 | Input | `EngineRequest` referring to `ClinicalClaim`, `ClinicalObservation`, `VerificationResult`, `Contradiction` |
@@ -1595,7 +1595,7 @@ Run reproducible evaluations and record results that gate capability release.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | NFR-06 |
 | Input | `EngineRequest` referring to `ModelManifest`, `EngineRequest` |
@@ -1663,7 +1663,7 @@ Record traces, cost and version provenance of every AI step without clinical con
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1101, NFR-05 |
 | Input | `EngineRequest` referring to `ModelRun`, `AgentRun`, `WorkflowRun` |

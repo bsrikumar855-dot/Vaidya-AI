@@ -6,7 +6,7 @@ Execute workflow graphs across engines and agents with checkpoints, budgets and 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1301, FR-1102, NFR-04, SAFE-10 |
 | Input | `EngineRequest` referring to `AnalysisRequest`, `WorkflowState` |

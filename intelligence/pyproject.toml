@@ -8,14 +8,54 @@ name = "vaidya-intelligence"
 version = "0.1.0"
 description = "Vaidya AI intelligence division: engines, runtime agents and orchestration contracts"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.14,<3", "pyyaml>=6.0.2,<7", "vaidya-contracts"]
+dependencies = ["jsonschema>=4.23,<5", "pydantic>=2.14,<3", "pyyaml>=6.0.2,<7", "vaidya-contracts"]
+
+[project.optional-dependencies]
+documents = ["pypdfium2>=4.30,<6", "rapidocr-onnxruntime>=1.4,<2", "pillow>=13,<14", "numpy>=2,<3", "pydicom>=3,<4"]
+literature = ["defusedxml>=0.7,<1", "httpx>=0.28,<1"]
+orchestration = ["langgraph>=1,<2"]
+embeddings = ["fastembed>=0.7,<1"]
 
 [tool.setuptools]
 packages = [
   "intelligence",
+  "intelligence.agents",
   "intelligence.contracts",
+  "intelligence.engines",
+  "intelligence.engines.citation_integrity",
+  "intelligence.engines.clinical_nlp",
+  "intelligence.engines.contradiction",
+  "intelligence.engines.document",
+  "intelligence.engines.evaluation",
+  "intelligence.engines.evidence_graph",
+  "intelligence.engines.explainability",
+  "intelligence.engines.hybrid_rag",
+  "intelligence.engines.imaging",
+  "intelligence.engines.ingestion",
+  "intelligence.engines.knowledge_ingestion",
+  "intelligence.engines.longitudinal",
+  "intelligence.engines.model_routing",
+  "intelligence.engines.multimodal_fusion",
+  "intelligence.engines.normalization",
+  "intelligence.engines.observability",
+  "intelligence.engines.orchestration",
+  "intelligence.engines.privacy",
+  "intelligence.engines.reasoning",
+  "intelligence.engines.reranking",
+  "intelligence.engines.research",
+  "intelligence.engines.safety",
+  "intelligence.engines.uncertainty",
+  "intelligence.engines.verification",
   "intelligence.orchestration",
+  "intelligence.orchestration.graph",
   "intelligence.orchestration.state",
+  "intelligence.orchestration.workflows",
+  "intelligence.prompts",
+  "intelligence.providers",
+  "intelligence.providers.embeddings",
+  "intelligence.providers.literature",
+  "intelligence.providers.llm",
+  "intelligence.providers.storage",
   "intelligence.registry",
 ]
 
@@ -24,3 +64,4 @@ intelligence = "."
 
 [tool.setuptools.package-data]
 "intelligence.registry" = ["*.yaml"]
+"intelligence.prompts" = ["*.md"]
