@@ -2,6 +2,12 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Repository owner — History of `main` and `develop` rewritten
+
+- The owner asked for the Phase 0 commits to carry their name. Authors and commit messages changed; every commit kept its files. Commit ids after `f53645d` changed: the foundation merge `156a9f1` is now `8f90422`.
+- **Codex:** `feature/codex-platform` still contains the old commits. Before merging, replay its own commits onto the new `develop`: `git rebase --rebase-merges --onto origin/develop 4130adc feature/codex-platform`. Do not merge the branch unchanged, or the old history returns.
+- Every other clone must fetch and move to the new branches instead of merging the old ones.
+
 ## 2026-12-29 — Claude Code — Phase 0 foundation
 
 - Shared contracts v1.0.0 established: 26 schemas, generated Python and TypeScript types, shared examples and one job state machine.
