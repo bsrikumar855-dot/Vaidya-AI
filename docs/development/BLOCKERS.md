@@ -25,6 +25,7 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-19 | GitGuardian reports five "Generic Password" hits on commit `b22ec57`. All are the text `${…PASSWORD:?run make setup}` in `docker-compose.yml`; no secret was committed | That check on the pull request | Owner marks the incident as a false positive | The check stays red; history is not rewritten |
 | B-20 | Docker is unavailable in the platform verification environment | Compose, live Keycloak sign-in, full-stack service probes | CI or Docker-capable host with a synthetic Keycloak user | PostgreSQL, fixture OIDC and frontend checks run independently |
 | B-21 | [ADR-0021](../decisions/ADR-0021-durable-execution-records.md) awaits review | `BACKEND-020`, `BACKEND-009`, durable execution integration | Repository owner and intelligence division | Continue independent platform work. Execution tables remain pending |
+| B-22 | Production ClamAV service and signatures are unverified | Production artifact acceptance and `SECURITY-002` | A private deployment with maintained signatures and matching stream limits | Unavailable scanning leaves files quarantined. Native ClamAV coverage uses a benign fixture signature |
 
 ## Closed
 

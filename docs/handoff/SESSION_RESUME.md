@@ -6,7 +6,7 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 - **State:** Platform core is on `feature/codex-platform`, based on the approved foundation at `4130adc`. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
 - **Waiting for:** a Docker-capable environment for live OIDC and Compose checks, and a decision on [ADR-0021](../decisions/ADR-0021-durable-execution-records.md).
-- **Next:** verify the local identity profile with a synthetic account. Implement artifact ingestion with authenticated object-storage probes and restricted-case permissions, then durable jobs. Coordinate execution persistence with the intelligence division.
+- **Next:** provision and verify a real scanner and live identity environment. Implement artifact retention and reconciliation, then durable jobs. Keep case-access and validation checks on every worker read. Coordinate execution persistence with the intelligence division.
 - **Integration:** the owner-approved branch and platform branch require reviewed integration into the common development baseline.
 
 ## Resuming

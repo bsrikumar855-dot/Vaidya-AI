@@ -366,7 +366,7 @@ tasks:
     title: Artifact upload and retrieval
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -383,8 +383,10 @@ tasks:
     tests:
       - upload tests
       - storage integration test
-    blockers: []
-    evidence: []
+    blockers:
+      - "DICOM, artifact deletion, orphan reconciliation and production deployment verification remain."
+    evidence:
+      - "backend/tests/test_artifacts.py exercises upload, retried quarantine, authorized streaming, restricted-case revocation and real authenticated SeaweedFS storage."
 
   - id: BACKEND-007
     title: Asynchronous job system
@@ -508,7 +510,7 @@ tasks:
     title: Malware scanning and quarantine
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: codex
@@ -524,8 +526,10 @@ tasks:
       - Scanner outage leaves files quarantined
     tests:
       - tests/security upload suite
-    blockers: []
-    evidence: []
+    blockers:
+      - "Production ClamAV provisioning and signature updates, a background scanner worker, and quarantine cleanup remain."
+    evidence:
+      - "A local ClamAV daemon with a benign fixture signature verified clean and rejected uploads. Scanner outage and unclassified inputs remain quarantined."
 
   - id: INTEGRATION-001
     title: Generated API client
@@ -619,9 +623,9 @@ tasks:
     tests:
       - Playwright case flow
     blockers:
-      - "Artifact upload and processing status remain."
+      - "Asynchronous processing events and job status remain."
     evidence:
-      - "Vitest verifies case detail, versioned access changes and gateway requests. PostgreSQL tests verify the corresponding reads and writes."
+      - "The case page streams multipart uploads through the same-origin gateway and exposes attachments only after acceptance. Browser tests cover access revocation."
 
   - id: FRONTEND-004
     title: Settings and administration

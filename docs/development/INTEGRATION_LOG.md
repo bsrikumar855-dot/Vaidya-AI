@@ -2,6 +2,11 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Private artifact transport
+
+- Existing Artifact v1 types are unchanged. Artifact IDs resolve to private storage through the platform; future workers need current case authorization and accepted validation status before reading bytes. The E02 privacy engine and DICOM remain separate. [Artifact API rules](../api/API_CONTRACTS.md)
+- Signed SeaweedFS and native ClamAV fixture tests passed locally. Production scanner provisioning and reconciliation remain open. [Platform audit](../audits/PLATFORM_AUDIT_REPORT.md)
+
 ## 2026-12-29 — Codex — Workspace and case access checkpoint
 
 - Migration `0005` adds workspace invitations and restricted cases. Future artifact, job and result APIs must enforce parent case visibility, including on retry paths. No shared versioned clinical contract changed. [Authorization matrix](../security/AUTHORIZATION_MATRIX.md) · [Database schema](../database/DATABASE_SCHEMA.md)

@@ -248,7 +248,7 @@ Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 
 ### BACKEND-006 — Artifact upload and retrieval
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Streamed upload to quarantine, hashing, content-type detection and short-lived downloads.
 
@@ -260,7 +260,7 @@ Streamed upload to quarantine, hashing, content-type detection and short-lived d
 - Deliverable: Artifact endpoints
 - Acceptance: Oversized and mismatched files are rejected; Storage keys are never public URLs
 - Tests: upload tests; storage integration test
-- Blockers: None
+- Blockers: DICOM, artifact deletion, orphan reconciliation and production deployment verification remain.
 
 ### BACKEND-007 — Asynchronous job system
 
@@ -344,7 +344,7 @@ Per-user and per-workspace limits in Redis with fail-closed login limits.
 
 ### SECURITY-002 — Malware scanning and quarantine
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
+**PARTIAL** · owner codex · priority P0 · V1 · complexity M
 
 Scan uploads before they leave quarantine.
 
@@ -356,7 +356,7 @@ Scan uploads before they leave quarantine.
 - Deliverable: Scanner worker
 - Acceptance: EICAR file is rejected; Scanner outage leaves files quarantined
 - Tests: tests/security upload suite
-- Blockers: None
+- Blockers: Production ClamAV provisioning and signature updates, a background scanner worker, and quarantine cleanup remain.
 
 ### INTEGRATION-001 — Generated API client
 
@@ -420,7 +420,7 @@ Case list, case detail and artifact upload with live processing status.
 - Deliverable: Case routes
 - Acceptance: Upload rejection shows the reason; Status updates without reload
 - Tests: Playwright case flow
-- Blockers: Artifact upload and processing status remain.
+- Blockers: Asynchronous processing events and job status remain.
 
 ### FRONTEND-004 — Settings and administration
 

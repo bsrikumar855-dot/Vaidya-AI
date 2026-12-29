@@ -12,7 +12,8 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 | Engines E01–E24, agents A01–A08 | SCAFFOLDED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
 | Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
-| Artifact uploads and jobs | NOT_STARTED | Documented interfaces |
+| Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL |
+| Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
 
