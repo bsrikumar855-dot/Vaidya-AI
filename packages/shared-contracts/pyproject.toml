@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vaidya-contracts"
+version = "1.0.0"
+description = "Vaidya AI shared contracts: generated Pydantic models and JSON Schema validation"
+requires-python = ">=3.11"
+dependencies = ["jsonschema[format-nongpl]>=4.26,<5", "pydantic>=2.14,<3"]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.setuptools.package-data]
+vaidya_contracts = ["contracts.bundle.json", "job-state.json", "py.typed"]

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/workflow-state.schema.json",
+  "title": "WorkflowState",
+  "description": "Checkpointed, resumable orchestration state. Holds references, not clinical payloads.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "workflow_run_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "state": {
+      "$ref": "common.schema.json#/$defs/JobState"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component": {
+            "type": "string",
+            "description": "Engine or agent id.",
+            "pattern": "^(E(0[1-9]|1[0-9]|2[0-4])|A0[1-8])$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "SUCCEEDED",
+              "SKIPPED",
+              "ABSTAINED",
+              "FAILED",
+              "UNAVAILABLE"
+            ]
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "step_id",
+          "component",
+          "status",
+          "run_id",
+          "attempts"
+        ]
+      }
+    },
+    "checkpoint_seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "budget_remaining": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cost_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wall_time_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent_steps": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cost_usd",
+        "wall_time_ms",
+        "agent_steps"
+      ]
+    },
+    "observation_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "claim_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "contradiction_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "safety_decision_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "$ref": "engine-error.schema.json"
+      }
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "workflow_run_id",
+    "state",
+    "steps",
+    "checkpoint_seq",
+    "budget_remaining",
+    "observation_ids",
+    "claim_ids",
+    "contradiction_ids",
+    "safety_decision_id",
+    "errors",
+    "execution_mode"
+  ]
+}

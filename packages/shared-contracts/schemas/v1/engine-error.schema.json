@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/engine-error.schema.json",
+  "title": "EngineError",
+  "description": "Explicit, structured failure. Messages must not contain clinical content or secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "$ref": "common.schema.json#/$defs/ErrorCode"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "component": {
+      "type": "string",
+      "description": "E01-E24, A01-A08, api or worker.",
+      "minLength": 1
+    },
+    "details": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "occurred_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "required": [
+    "code",
+    "message",
+    "retryable",
+    "component",
+    "details",
+    "occurred_at"
+  ]
+}

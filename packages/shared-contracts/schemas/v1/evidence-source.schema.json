@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/evidence-source.schema.json",
+  "title": "EvidenceSource",
+  "description": "Publication or reference document from an approved knowledge source.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "source_system": {
+      "type": "string",
+      "enum": [
+        "PUBMED",
+        "PMC_OA",
+        "EUROPE_PMC",
+        "WHO",
+        "NICE",
+        "DAILYMED",
+        "CLINICALTRIALS_GOV",
+        "MEDLINEPLUS",
+        "LOINC",
+        "UCUM"
+      ]
+    },
+    "external_id": {
+      "type": "string",
+      "description": "PMID, PMCID, NCT number, set id or equivalent.",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "published_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ISO 8601 date; may be partial (YYYY or YYYY-MM).",
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "source_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "license": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Null means unknown; passages must then not be redistributed."
+    },
+    "retracted": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Null means retraction status is unknown."
+    },
+    "retrieved_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "source_system",
+    "external_id",
+    "title",
+    "url",
+    "published_at",
+    "source_version",
+    "license",
+    "retracted",
+    "retrieved_at",
+    "content_sha256"
+  ]
+}
