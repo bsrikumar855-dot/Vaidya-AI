@@ -2,7 +2,7 @@
 
 Target PostgreSQL 17 schema. PostgreSQL is authoritative ([ADR index](../decisions/README.md)); Qdrant holds only rebuildable indexes and object storage only bytes.
 
-Migrations `0001`–`0005` implement users, workspaces, memberships, invitations, audit events, OIDC attempts, sessions, cases, case access lists and creation retry records. Intelligence, file, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
+Migrations `0001`–`0006` implement users, workspaces, memberships, invitations, audit events, OIDC attempts, sessions, cases, case access lists, creation retry records and uploaded artifacts. Intelligence, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
 
 ## Conventions
 
@@ -127,11 +127,12 @@ Envelope; `case_id` →T cases. Contract: Artifact.
 | filename, media_type | varchar(255), text | |
 | size_bytes | bigint | > 0 |
 | sha256 | char(64) | hex; index `(workspace_id, sha256)` for duplicates |
-| storage_key | text | unique, opaque |
+| storage_key | derived from artifact UUID | The backend maps the opaque reference to the quarantine or accepted prefix |
 | rejection_error | jsonb NULL | required when `REJECTED` |
-| uploaded_by | uuid NULL | →T workspace_members; NULL when generated |
+| uploaded_by | uuid | →T workspace_members. Generated artifacts are planned |
+| idempotency_key | varchar(128) NULL | Unique per workspace, case and uploader while it is retained |
 
-Only `validation_status` and `rejection_error` may change, and only from `PENDING`. Processing requires `ACCEPTED` (SEC-04). Audit: `artifact.uploaded`, `artifact.accepted`, `artifact.rejected`, `artifact.downloaded`.
+Revision `0006` scopes artifact rows through the parent-case RLS policy. Status moves from `PENDING` to `ACCEPTED` or `REJECTED`. The key can be cleared after its replay window. Downloads require `ACCEPTED` (SEC-04). Audit events include upload, acceptance, rejection, download and access denial. Downgrade is refused while artifact records exist so object metadata is preserved.
 
 ### observations
 Envelope + AI. Contract: ClinicalObservation. Append-only: a correction is a review record plus a new row.
@@ -375,7 +376,7 @@ Global, no workspace: evaluation never uses workspace data. Contract: Evaluation
 ## Transaction boundaries
 
 - **Case or membership change:** business row and its audit event commit together. If the audit insert fails, the change fails.
-- **Upload:** (1) insert `PENDING` artifact, (2) write the object, (3) validate, (4) set `ACCEPTED` or `REJECTED`. No transaction is held during object I/O; a sweeper reconciles leftovers.
+- **Upload:** validate the size and file signature, reserve a pending row, write to quarantine, scan, and finalize after rechecking case access. An advisory lock prevents the same uploader and key from processing twice concurrently. PostgreSQL has no open transaction during storage I/O or scanning. Pending and orphan reconciliation still needs a maintenance job.
 - **Job submission:** insert `analysis_jobs` and commit, then enqueue. The sweeper re-enqueues `QUEUED` rows that were never picked up, so a crash between the two loses nothing.
 - **Workflow step:** results and the new checkpoint commit together. Model and provider calls run outside any transaction.
 - **Verification:** verification result, citations and claim status commit together.

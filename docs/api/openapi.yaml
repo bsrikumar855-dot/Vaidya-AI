@@ -1036,7 +1036,7 @@ paths:
       tags:
       - Artifacts
       summary: List case artifacts
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       x-roles:
@@ -1091,6 +1091,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -1100,9 +1102,10 @@ paths:
       tags:
       - Artifacts
       summary: Upload one file into quarantine
-      description: Returns validation_status PENDING. The file cannot be analysed
-        until validation and malware scanning accept it.
-      x-implementation-status: PLANNED
+      description: Stores one PDF, PNG or JPEG in private quarantine. A clean scan and eligible
+        classification permit acceptance. Missing scanner service leaves the artifact pending.
+        Retrying the same body and idempotency key resumes a pending upload.
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       - SEC-04
@@ -1169,7 +1172,7 @@ paths:
       tags:
       - Artifacts
       summary: Read artifact metadata
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       x-roles:
@@ -1268,7 +1271,7 @@ paths:
       description: Streamed through the API after authorization, sent as an attachment
         with nosniff. Storage URLs are never exposed. 409 while the artifact is not
         ACCEPTED.
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0405
       - FR-0504
@@ -1298,6 +1301,12 @@ paths:
           headers:
             X-Correlation-ID:
               $ref: '#/components/headers/CorrelationId'
+            Content-Disposition:
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
           content:
             application/octet-stream:
               schema:
@@ -1315,6 +1324,8 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/documents:
     post:
       operationId: analyzeDocuments

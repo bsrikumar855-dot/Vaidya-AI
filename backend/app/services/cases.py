@@ -50,7 +50,7 @@ def _view(case: CaseRecord) -> ClinicalCase:
     return parse(ClinicalCase, payload)
 
 
-def _scope(db: Session, user_id: UUID, workspace_id: UUID) -> set[str]:
+def scope_case_workspace(db: Session, user_id: UUID, workspace_id: UUID) -> set[str]:
     workspace, _ = workspaces.get_workspace(db, user_id, workspace_id)
     workspace_repository.scope(db, user_id, workspace_id)
     return set(workspace.my_roles)
@@ -75,14 +75,16 @@ def _deny(
     return AppError(403, ErrorCode.FORBIDDEN, "Your role cannot perform this case action.")
 
 
-def _get(db: Session, user_id: UUID, workspace_id: UUID, case_id: UUID) -> CaseRecord:
+def require_visible_case(
+    db: Session, user_id: UUID, workspace_id: UUID, case_id: UUID
+) -> CaseRecord:
     case = repository.get_case(db, workspace_id, case_id)
     if case is None:
         raise _deny(db, user_id, workspace_id, case_id, missing=True)
     return case
 
 
-def _record_overrides(
+def record_access_overrides(
     db: Session, user_id: UUID, workspace_id: UUID, cases: list[CaseRecord]
 ) -> bool:
     restricted = [case.id for case in cases if case.restricted]
@@ -127,7 +129,7 @@ def list_cases(
     include_archived: bool,
 ) -> CasePage:
     lock_workspace_access(db, workspace_id, shared=True)
-    roles = _scope(db, identity.user_id, workspace_id)
+    roles = scope_case_workspace(db, identity.user_id, workspace_id)
     cursor_scope = b"cases:" + workspace_id.bytes + (b":all" if include_archived else b":active")
     records = repository.list_cases(
         db,
@@ -142,7 +144,7 @@ def list_cases(
         next_cursor = encode_cursor(identity.cursor_key, cursor_scope, (last.created_at, last.id))
     visible = records[:limit]
     result = CasePage(items=[_view(case) for case in visible], next_cursor=next_cursor)
-    if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+    if CASE_ADMINISTRATORS.intersection(roles) and record_access_overrides(
         db, identity.user_id, workspace_id, visible
     ):
         db.commit()
@@ -151,10 +153,10 @@ def list_cases(
 
 def get_case(db: Session, user_id: UUID, workspace_id: UUID, case_id: UUID) -> ClinicalCase:
     lock_workspace_access(db, workspace_id, shared=True)
-    roles = _scope(db, user_id, workspace_id)
-    case = _get(db, user_id, workspace_id, case_id)
+    roles = scope_case_workspace(db, user_id, workspace_id)
+    case = require_visible_case(db, user_id, workspace_id, case_id)
     result = _view(case)
-    if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+    if CASE_ADMINISTRATORS.intersection(roles) and record_access_overrides(
         db, user_id, workspace_id, [case]
     ):
         db.commit()
@@ -166,7 +168,7 @@ def create_case(
 ) -> ClinicalCase:
     lock_creation(db, f"case-create:{workspace_id}:{user_id}", key)
     lock_workspace_access(db, workspace_id)
-    roles = _scope(db, user_id, workspace_id)
+    roles = scope_case_workspace(db, user_id, workspace_id)
     if not roles.intersection(EDITORS):
         raise _deny(db, user_id, workspace_id, None)
     digest = sha256(body.model_dump_json().encode()).hexdigest()
@@ -180,8 +182,8 @@ def create_case(
         )
     if saved is not None:
         replay = parse(ClinicalCase, saved)
-        replayed_case = _get(db, user_id, workspace_id, replay.id)
-        if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+        replayed_case = require_visible_case(db, user_id, workspace_id, replay.id)
+        if CASE_ADMINISTRATORS.intersection(roles) and record_access_overrides(
             db, user_id, workspace_id, [replayed_case]
         ):
             db.commit()
@@ -219,8 +221,8 @@ def edit_case(
     body: CaseUpdate | None = None,
 ) -> ClinicalCase:
     lock_workspace_access(db, workspace_id)
-    roles = _scope(db, user_id, workspace_id)
-    case = _get(db, user_id, workspace_id, case_id)
+    roles = scope_case_workspace(db, user_id, workspace_id)
+    case = require_visible_case(db, user_id, workspace_id, case_id)
     archiving = body is None
     allowed = (
         _can_manage_case(roles, case, user_id) if archiving else bool(roles.intersection(EDITORS))
@@ -228,7 +230,7 @@ def edit_case(
     if not allowed:
         raise _deny(db, user_id, workspace_id, case_id)
     _check_version(case, if_match)
-    override = bool(CASE_ADMINISTRATORS.intersection(roles)) and _record_overrides(
+    override = bool(CASE_ADMINISTRATORS.intersection(roles)) and record_access_overrides(
         db, user_id, workspace_id, [case]
     )
     if case.status == "ARCHIVED":
@@ -266,15 +268,15 @@ def read_case_access(
     case_id: UUID,
 ) -> tuple[CaseAccess, int]:
     lock_workspace_access(db, workspace_id, shared=True)
-    roles = _scope(db, user_id, workspace_id)
-    case = _get(db, user_id, workspace_id, case_id)
+    roles = scope_case_workspace(db, user_id, workspace_id)
+    case = require_visible_case(db, user_id, workspace_id, case_id)
     if not _can_manage_case(roles, case, user_id):
         raise _deny(db, user_id, workspace_id, case_id)
     result = CaseAccess(
         restricted=case.restricted, user_ids=repository.access_members(db, workspace_id, case_id)
     )
     version = case.version
-    if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+    if CASE_ADMINISTRATORS.intersection(roles) and record_access_overrides(
         db, user_id, workspace_id, [case]
     ):
         db.commit()
@@ -290,8 +292,8 @@ def change_case_access(
     body: CaseAccess,
 ) -> tuple[CaseAccess, int]:
     lock_workspace_access(db, workspace_id)
-    roles = _scope(db, user_id, workspace_id)
-    case = _get(db, user_id, workspace_id, case_id)
+    roles = scope_case_workspace(db, user_id, workspace_id)
+    case = require_visible_case(db, user_id, workspace_id, case_id)
     if not _can_manage_case(roles, case, user_id):
         raise _deny(db, user_id, workspace_id, case_id)
     _check_version(case, if_match)
@@ -308,7 +310,7 @@ def change_case_access(
             422, ErrorCode.VALIDATION_FAILED, "Keep your own access when restricting this case."
         )
     if CASE_ADMINISTRATORS.intersection(roles):
-        _record_overrides(db, user_id, workspace_id, [case])
+        record_access_overrides(db, user_id, workspace_id, [case])
     repository.replace_access(db, case, body.restricted, body.user_ids)
     version = case.version
     record_event(

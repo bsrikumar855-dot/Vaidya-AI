@@ -1,5 +1,6 @@
 """PostgreSQL access: metadata, engine construction and schema verification."""
 
+from app.database.artifact_records import ArtifactRecord
 from app.database.case_records import CaseCreation, CaseMember, CaseRecord
 from app.database.engine import (
     SCHEMA_REVISION,
@@ -13,6 +14,7 @@ from app.database.workspace_records import WorkspaceCreation, WorkspaceInvitatio
 
 __all__ = [
     "SCHEMA_REVISION",
+    "ArtifactRecord",
     "AuditEvent",
     "Base",
     "CaseCreation",

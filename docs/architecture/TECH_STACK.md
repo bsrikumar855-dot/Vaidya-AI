@@ -27,6 +27,7 @@ For everything not installed, only registry metadata (version, Python requiremen
 | Quality | pytest 9.2.0, Ruff 0.17.8, mypy 2.5.0, Bandit 1.9.4, pip-audit 2.10.1, detect-secrets, Vitest 5.1.2, TypeScript 6.0.3 |
 | Frontend | See `frontend/package.json`. Baseline: Next.js 16.5.3, React 19, Tailwind CSS 4.3 |
 | Frontend accessibility tests | axe-core 4.14.1, MPL-2.0 |
+| Artifact transport | boto3 1.45.9, Apache-2.0. python-multipart 0.0.37, Apache-2.0 |
 | Containers | See `docker-compose.yml`: PostgreSQL 17, Redis 8, Qdrant, SeaweedFS, optional Keycloak |
 
 ## Selected, not installed
@@ -35,7 +36,6 @@ For everything not installed, only registry metadata (version, Python requiremen
 | --- | --- | --- |
 | Celery 5.7.0 | Python ≥3.10, BSD-3-Clause | Jobs ([ADR-0008](../decisions/ADR-0008-asynchronous-jobs.md)) |
 | qdrant-client 1.21.0 | Python ≥3.11, Apache-2.0 | E09. Client and server minor versions should match |
-| boto3 1.45.9 | Python ≥3.10, Apache-2.0 | S3-compatible storage |
 | pydicom 3.0.2 | Python ≥3.10, MIT | DICOM |
 | OpenTelemetry SDK 1.46.2 | Python ≥3.10, Apache-2.0 | E24 |
 | prometheus-client 0.27.0 | Python ≥3.10, Apache-2.0 and BSD-2-Clause | Metrics |

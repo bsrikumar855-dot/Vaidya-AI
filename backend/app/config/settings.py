@@ -27,6 +27,17 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     qdrant_url: str | None = None
     s3_endpoint_url: str | None = None
+    s3_bucket: str = Field(
+        default="vaidya-artifacts",
+        min_length=3,
+        max_length=63,
+        pattern=r"^[a-z0-9][a-z0-9-]+[a-z0-9]$",
+    )
+    s3_access_key_id: SecretStr | None = None
+    s3_secret_access_key: SecretStr | None = None
+    clamd_host: str | None = None
+    clamd_port: int = Field(default=3310, ge=1, le=65535)
+    clamd_timeout_seconds: int = Field(default=30, ge=1, le=90)
     model_service_url: str | None = None
 
     cors_allowed_origins: list[str] = ["http://localhost:3000"]
@@ -55,6 +66,20 @@ class Settings(BaseSettings):
         url = self.database_url.get_secret_value() if self.database_url else None
         if url and not url.startswith("postgresql+psycopg://"):
             raise ValueError("DATABASE_URL must start with postgresql+psycopg://")
+        if bool(self.s3_access_key_id) != bool(self.s3_secret_access_key):
+            raise ValueError("Configure both S3 credential settings together")
+        if self.s3_endpoint_url:
+            endpoint = urlsplit(self.s3_endpoint_url)
+            schemes = ("https",) if self.app_env is AppEnv.PRODUCTION else ("http", "https")
+            if (
+                endpoint.scheme not in schemes
+                or not endpoint.hostname
+                or endpoint.username is not None
+                or endpoint.query
+                or endpoint.fragment
+                or endpoint.path not in ("", "/")
+            ):
+                raise ValueError("S3_ENDPOINT_URL must be a trusted HTTP(S) origin")
         oidc_fields = (self.oidc_issuer, self.oidc_client_id, self.oidc_redirect_uri)
         if any(oidc_fields) and not all(oidc_fields):
             raise ValueError("OIDC requires issuer, client ID and redirect URI")

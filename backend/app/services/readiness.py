@@ -11,18 +11,18 @@ from sqlalchemy import Engine
 from app.config.settings import Settings
 from app.database import check_database
 from app.schemas.platform import DependencyCheck, Readiness
+from app.services.object_storage import ObjectStorage
 
 logger = logging.getLogger(__name__)
 Probe = Callable[[], Awaitable[None]]
 
 
-def _http_probe(url: str, *, any_status: bool = False) -> Probe:
+def _http_probe(url: str) -> Probe:
     async def probe() -> None:
         # trust_env=False: internal services must not be reached through a proxy.
         async with httpx.AsyncClient(trust_env=False) as client:
             response = await client.get(url)
-            if not any_status:
-                response.raise_for_status()
+            response.raise_for_status()
 
     return probe
 
@@ -43,8 +43,18 @@ def build_probes(settings: Settings, engine: Engine | None) -> list[tuple[str, b
 
         return probe
 
-    def http(base: str | None, path: str, *, any_status: bool = False) -> Probe | None:
-        return _http_probe(base.rstrip("/") + path, any_status=any_status) if base else None
+    def http(base: str | None, path: str) -> Probe | None:
+        return _http_probe(base.rstrip("/") + path) if base else None
+
+    def signed_bucket_probe() -> None:
+        storage = ObjectStorage(settings)
+        try:
+            storage.check()
+        finally:
+            storage.close()
+
+    async def object_storage() -> None:
+        await asyncio.to_thread(signed_bucket_probe)
 
     # Only what the current API needs is required. Promote the others when a feature uses them.
     return [
@@ -55,8 +65,11 @@ def build_probes(settings: Settings, engine: Engine | None) -> list[tuple[str, b
             redis_probe(settings.redis_url.get_secret_value()) if settings.redis_url else None,
         ),
         ("qdrant", False, http(settings.qdrant_url, "/readyz")),
-        # An unauthenticated S3 request is refused, which still proves the endpoint is up.
-        ("object_storage", False, http(settings.s3_endpoint_url, "/", any_status=True)),
+        (
+            "object_storage",
+            bool(settings.s3_endpoint_url),
+            object_storage if settings.s3_endpoint_url else None,
+        ),
         ("model_service", False, http(settings.model_service_url, "/health/live")),
     ]
 

@@ -6,7 +6,7 @@ Owner: Codex (platform). The operation list lives only in [openapi.yaml](openapi
 
 `x-implementation-status: IMPLEMENTED` marks registered endpoints. The Phase 1 checkpoint includes health and capabilities, OIDC and sessions, workspace management and invitations, core case management and access lists, and the workspace audit query. Unregistered paths return 404 `NOT_FOUND`. A contract test compares these markers with actual routes.
 
-The rules below apply to implemented operations. Asynchronous jobs, clinical review and artifact transport are planned.
+The rules below apply to implemented operations. Asynchronous jobs and clinical review remain planned.
 
 ## Versioning
 
@@ -80,7 +80,11 @@ Reports, reviews and audit events are immutable. A correction creates a new vers
 
 ## Files
 
-Uploads are `multipart/form-data`, one file per request. The initial limits are 50 MB for documents and 200 MB for imaging (proposed, to be confirmed with real samples). The media type is detected from content; the client's declaration is ignored. A new artifact is `PENDING` and cannot be analysed or downloaded until it is `ACCEPTED` (SEC-04). Downloads are streamed through the API with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`; storage URLs are never exposed.
+Uploads accept one multipart file. The current allowlist is PDF up to 50 MiB and PNG or JPEG up to 200 MiB. The API checks file signatures, matching artifact fields and size, sanitizes the filename, and stores a SHA-256 digest. The uploaded MIME header is unused.
+
+The upload stays in private quarantine until a clean ClamAV result and an eligible declaration permit acceptance. Unclassified files and scanner outages leave the artifact pending. A malware rejection is terminal. Repeating the same upload with its original idempotency key can retry a pending scan within 24 hours. The content endpoint returns 409 for pending or rejected items.
+
+The list, metadata, upload and download operations enforce current parent-case access. Downloads stream as `application/octet-stream` with a sanitized `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Responses include an opaque artifact storage reference. The backend resolves it to the private bucket.
 
 ## Limits
 
