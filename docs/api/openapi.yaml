@@ -1,0 +1,3445 @@
+# Canonical API contract. Update x-implementation-status in the same change that adds or removes a route;
+# tests/contract/test_openapi.py compares the IMPLEMENTED set with the running application.
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Vaidya AI API
+  version: 0.1.0
+  description: 'Target contract for /api/v1. Only operations marked x-implementation-status IMPLEMENTED exist; every
+    other operation answers 404 today.
+
+    Research and educational use only. Not a medical device.'
+  x-disclaimer: Research and educational use only. Not a diagnosis.
+servers:
+- url: http://localhost:8000
+  description: Local development
+tags:
+- name: Health
+- name: Authentication
+- name: Workspaces
+- name: Cases
+- name: Artifacts
+- name: Analysis
+- name: Results
+- name: Jobs
+- name: Execution traces
+- name: Models
+- name: Reviews
+- name: Reports
+- name: Administration
+paths:
+  /api/v1/health/live:
+    get:
+      operationId: getLiveness
+      tags:
+      - Health
+      summary: Process is running
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FND-04
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/health/ready:
+    get:
+      operationId: getReadiness
+      tags:
+      - Health
+      summary: Dependencies are reachable
+      description: Returns 503 with the same body when any required check is not ok.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FND-04
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          description: Not ready
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /api/v1/capabilities:
+    get:
+      operationId: getCapabilities
+      tags:
+      - Health
+      summary: What this deployment can actually do
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FND-04
+      - FND-05
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Capabilities'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/auth/login:
+    get:
+      operationId: startLogin
+      tags:
+      - Authentication
+      summary: Redirect to the identity provider
+      description: Authorization Code flow with PKCE. State and nonce are bound to a short-lived cookie.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0101
+      - SEC-01
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '303':
+          description: Redirect
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+                format: uri
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/auth/callback:
+    get:
+      operationId: completeLogin
+      tags:
+      - Authentication
+      summary: Exchange the authorization code and start a session
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0101
+      - SEC-01
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - name: code
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '303':
+          description: Redirect
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/auth/session:
+    get:
+      operationId: getSession
+      tags:
+      - Authentication
+      summary: Current user, memberships and CSRF token
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0101
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    delete:
+      operationId: endSession
+      tags:
+      - Authentication
+      summary: Sign out and revoke the session
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0101
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Done, no body
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces:
+    get:
+      operationId: listWorkspaces
+      tags:
+      - Workspaces
+      summary: Workspaces the user belongs to
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0102
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Workspace'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: createWorkspace
+      tags:
+      - Workspaces
+      summary: Create a workspace; the caller becomes owner
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0102
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}:
+    get:
+      operationId: getWorkspace
+      tags:
+      - Workspaces
+      summary: Read a workspace
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0102
+      - FR-0103
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/members:
+    get:
+      operationId: listMembers
+      tags:
+      - Workspaces
+      summary: List members
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0104
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Member'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: inviteMember
+      tags:
+      - Workspaces
+      summary: Invite a member with roles
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0102
+      - FR-0104
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberInvite'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/members/{user_id}:
+    patch:
+      operationId: updateMember
+      tags:
+      - Workspaces
+      summary: Replace the roles of a member
+      description: The last owner cannot be demoted; an admin cannot change an owner.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0104
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberUpdate'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    delete:
+      operationId: removeMember
+      tags:
+      - Workspaces
+      summary: Remove a member
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0104
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Done, no body
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases:
+    get:
+      operationId: listCases
+      tags:
+      - Cases
+      summary: List cases
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0301
+      - FR-0201
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClinicalCase'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: createCase
+      tags:
+      - Cases
+      summary: Create a case with a pseudonymous subject
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0301
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalCase'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}:
+    get:
+      operationId: getCase
+      tags:
+      - Cases
+      summary: Read a case
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0301
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+              description: Current case version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalCase'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    patch:
+      operationId: updateCase
+      tags:
+      - Cases
+      summary: Update, close or archive a case
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0301
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseUpdate'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+              description: Current case version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalCase'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '412':
+          $ref: '#/components/responses/E412'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '428':
+          $ref: '#/components/responses/E428'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/artifacts:
+    get:
+      operationId: listArtifacts
+      tags:
+      - Artifacts
+      summary: List case artifacts
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0302
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Artifact'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: uploadArtifact
+      tags:
+      - Artifacts
+      summary: Upload one file into quarantine
+      description: Returns validation_status PENDING. The file cannot be analysed until validation and malware scanning
+        accept it.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0302
+      - SEC-04
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArtifactUpload'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/artifacts/{artifact_id}:
+    get:
+      operationId: getArtifact
+      tags:
+      - Artifacts
+      summary: Read artifact metadata
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0302
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/artifacts/{artifact_id}/content:
+    get:
+      operationId: downloadArtifact
+      tags:
+      - Artifacts
+      summary: Stream an accepted artifact
+      description: Streamed through the API after authorization, sent as an attachment with nosniff. Storage URLs
+        are never exposed. 409 while the artifact is not ACCEPTED.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0405
+      - FR-0504
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/documents:
+    post:
+      operationId: analyzeDocuments
+      tags:
+      - Analysis
+      summary: Analyse documents
+      description: 501 or 503 when the capability is not implemented or not available; no job is created.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0401
+      - FR-0402
+      - FR-0403
+      - FR-0404
+      - NFR-02
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentAnalysis'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+              description: URL of the job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '501':
+          $ref: '#/components/responses/E501'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/images:
+    post:
+      operationId: analyzeImages
+      tags:
+      - Analysis
+      summary: Analyse medical images
+      description: 501 or 503 when the capability is not implemented or not available; no job is created.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0501
+      - FR-0502
+      - FR-0503
+      - SAFE-01
+      - SAFE-02
+      - NFR-02
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageAnalysis'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+              description: URL of the job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '501':
+          $ref: '#/components/responses/E501'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/multimodal:
+    post:
+      operationId: analyzeMultimodal
+      tags:
+      - Analysis
+      summary: Fuse observations across modalities
+      description: 501 or 503 when the capability is not implemented or not available; no job is created.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0801
+      - NFR-02
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MultimodalAnalysis'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+              description: URL of the job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '501':
+          $ref: '#/components/responses/E501'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/claims:
+    post:
+      operationId: verifyClaim
+      tags:
+      - Analysis
+      summary: Decompose and verify a claim
+      description: 501 or 503 when the capability is not implemented or not available; no job is created.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0601
+      - FR-0602
+      - FR-0603
+      - SAFE-04
+      - SAFE-07
+      - NFR-02
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimAnalysis'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+              description: URL of the job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '501':
+          $ref: '#/components/responses/E501'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/research:
+    post:
+      operationId: startResearch
+      tags:
+      - Analysis
+      summary: Answer a research question with citations
+      description: 501 or 503 when the capability is not implemented or not available; no job is created.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0701
+      - FR-0702
+      - SAFE-04
+      - SAFE-05
+      - NFR-02
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResearchAnalysis'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              schema:
+                type: string
+              description: URL of the job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '501':
+          $ref: '#/components/responses/E501'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/observations:
+    get:
+      operationId: listObservations
+      tags:
+      - Results
+      summary: Observations with source spans
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0403
+      - FR-0404
+      - FR-0502
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClinicalObservation'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/claims:
+    get:
+      operationId: listClaims
+      tags:
+      - Results
+      summary: Claims and their verification status
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0602
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClinicalClaim'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/claims/{claim_id}/verification:
+    get:
+      operationId: getVerification
+      tags:
+      - Results
+      summary: Latest verification result of a claim
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0603
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationResult'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/contradictions:
+    get:
+      operationId: listContradictions
+      tags:
+      - Results
+      summary: Preserved contradictions
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1002
+      - SAFE-06
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contradiction'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/timeline:
+    get:
+      operationId: getTimeline
+      tags:
+      - Results
+      summary: Observations ordered in time
+      description: Ordered by observed_at; undated observations come last and are never assigned a date.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0901
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Code'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClinicalObservation'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/graph:
+    get:
+      operationId: getEvidenceGraph
+      tags:
+      - Results
+      summary: Evidence graph of the case
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1001
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/GraphDepth'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceGraph'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/jobs:
+    get:
+      operationId: listJobs
+      tags:
+      - Jobs
+      summary: List jobs
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0201
+      - FR-1101
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JobStatus'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/jobs/{job_id}:
+    get:
+      operationId: getJob
+      tags:
+      - Jobs
+      summary: Read job status
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1102
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/jobs/{job_id}/events:
+    get:
+      operationId: streamJobEvents
+      tags:
+      - Jobs
+      summary: Stream progress as Server-Sent Events
+      description: Each data field is a JobEvent. See EVENT_CONTRACTS.md.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1102
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/LastEventId'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-event-data-schema:
+                $ref: '#/components/schemas/JobEvent'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/jobs/{job_id}/cancellation:
+    post:
+      operationId: cancelJob
+      tags:
+      - Jobs
+      summary: Request cancellation
+      description: 'Cooperative: the job stays in its state until the worker reaches a checkpoint. 409 INVALID_STATE_TRANSITION
+        if already terminal.'
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1102
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/jobs/{job_id}/trace:
+    get:
+      operationId: getExecutionTrace
+      tags:
+      - Execution traces
+      summary: Workflow, agent, engine and model runs of a job
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1101
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionTrace'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/models:
+    get:
+      operationId: listModels
+      tags:
+      - Models
+      summary: Registered model manifests
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1101
+      - FR-0502
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelManifest'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/models/{model_id}:
+    get:
+      operationId: getModel
+      tags:
+      - Models
+      summary: Read one model manifest
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1101
+      security:
+      - oidc: []
+      parameters:
+      - name: model_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelManifest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/reviews:
+    get:
+      operationId: listReviews
+      tags:
+      - Reviews
+      summary: List review decisions
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1201
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReviewRecord'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: createReview
+      tags:
+      - Reviews
+      summary: Record a review decision
+      description: 409 when subject_version is not the current version, so a reviewer cannot approve content they
+        have not seen.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1201
+      - SAFE-12
+      x-roles:
+      - clinician_reviewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewRecord'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/reports:
+    get:
+      operationId: listReports
+      tags:
+      - Reports
+      summary: List report versions
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1202
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClinicalReport'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: generateReport
+      tags:
+      - Reports
+      summary: Generate a new report version
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1202
+      - NFR-02
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreate'
+      responses:
+        '202':
+          description: Accepted; poll or stream the returned job
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '501':
+          $ref: '#/components/responses/E501'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/workspaces/{workspace_id}/reports/{report_id}:
+    get:
+      operationId: getReport
+      tags:
+      - Reports
+      summary: Read a report version
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1202
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalReport'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/reports/{report_id}/download:
+    get:
+      operationId: downloadReport
+      tags:
+      - Reports
+      summary: Download as PDF or JSON
+      description: Exports carry review status, limitations and disclaimer; unreviewed exports are marked as such
+        on every page.
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-1202
+      - SAFE-12
+      x-roles:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/ReportFormat'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalReport'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/admin/audit-events:
+    get:
+      operationId: listAuditEvents
+      tags:
+      - Administration
+      summary: Read the audit log
+      x-implementation-status: PLANNED
+      x-requirements:
+      - SEC-09
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEvent'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                    description: Opaque cursor; null on the last page.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/admin/policy:
+    get:
+      operationId: getPolicy
+      tags:
+      - Administration
+      summary: Read workspace processing policy
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0104
+      - SEC-07
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspacePolicy'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    put:
+      operationId: replacePolicy
+      tags:
+      - Administration
+      summary: Replace workspace processing policy
+      x-implementation-status: PLANNED
+      x-requirements:
+      - FR-0104
+      - FR-1302
+      - SEC-07
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspacePolicy'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspacePolicy'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '412':
+          $ref: '#/components/responses/E412'
+        '413':
+          $ref: '#/components/responses/E413'
+        '422':
+          $ref: '#/components/responses/E422'
+        '428':
+          $ref: '#/components/responses/E428'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+components:
+  securitySchemes:
+    oidc:
+      type: apiKey
+      in: cookie
+      name: vaidya_session
+      description: Opaque server-side session created by the OIDC login flow. State-changing requests also need
+        X-CSRF-Token. PLANNED.
+  headers:
+    CorrelationId:
+      description: Correlation id of this request.
+      schema:
+        $ref: '#/components/schemas/Uuid'
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Optional UUID. A missing or invalid value is replaced and the effective id is returned.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique per logical request; see API_CONTRACTS.md.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Value from GET /auth/session.
+      schema:
+        type: string
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read.
+      schema:
+        type: string
+    LastEventId:
+      name: Last-Event-ID
+      in: header
+      required: false
+      description: Resume after this event sequence number.
+      schema:
+        type: string
+        pattern: ^[0-9]+$
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from the previous page.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    Code:
+      name: code
+      in: query
+      required: false
+      description: Restrict to one normalized code.
+      schema:
+        type: string
+    GraphDepth:
+      name: depth
+      in: query
+      required: false
+      description: Traversal depth from the case root.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 4
+        default: 2
+    ReportFormat:
+      name: format
+      in: query
+      required: true
+      description: Export format.
+      schema:
+        type: string
+        enum:
+        - pdf
+        - json
+  responses:
+    E400:
+      description: Malformed request
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E401:
+      description: Unauthenticated
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E403:
+      description: Role or case policy forbids the action
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E404:
+      description: Not found, or not visible in this workspace
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E409:
+      description: Conflict
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E412:
+      description: If-Match does not match the current version
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E413:
+      description: Payload too large
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E415:
+      description: Unsupported media type
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E422:
+      description: VALIDATION_FAILED
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E428:
+      description: If-Match is required
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E429:
+      description: Rate limited
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E501:
+      description: Registered capability has no implementation (NOT_IMPLEMENTED)
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E503:
+      description: Capability or dependency unavailable
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    E500:
+      description: Internal error
+      headers:
+        X-Correlation-ID:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    Artifact:
+      $ref: ../../packages/shared-contracts/schemas/v1/artifact.schema.json
+    ClinicalCase:
+      $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json
+    ClinicalObservation:
+      $ref: ../../packages/shared-contracts/schemas/v1/clinical-observation.schema.json
+    ClinicalClaim:
+      $ref: ../../packages/shared-contracts/schemas/v1/clinical-claim.schema.json
+    VerificationResult:
+      $ref: ../../packages/shared-contracts/schemas/v1/verification-result.schema.json
+    Contradiction:
+      $ref: ../../packages/shared-contracts/schemas/v1/contradiction.schema.json
+    JobStatus:
+      $ref: ../../packages/shared-contracts/schemas/v1/job-status.schema.json
+    JobEvent:
+      $ref: ../../packages/shared-contracts/schemas/v1/job-event.schema.json
+    ModelManifest:
+      $ref: ../../packages/shared-contracts/schemas/v1/model-manifest.schema.json
+    ReviewRecord:
+      $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json
+    ClinicalReport:
+      $ref: ../../packages/shared-contracts/schemas/v1/clinical-report.schema.json
+    AuditEvent:
+      $ref: ../../packages/shared-contracts/schemas/v1/audit-event.schema.json
+    WorkflowRun:
+      $ref: ../../packages/shared-contracts/schemas/v1/workflow-run.schema.json
+    AgentRun:
+      $ref: ../../packages/shared-contracts/schemas/v1/agent-run.schema.json
+    EngineResult:
+      $ref: ../../packages/shared-contracts/schemas/v1/engine-result.schema.json
+    ModelRun:
+      $ref: ../../packages/shared-contracts/schemas/v1/model-run.schema.json
+    Uuid:
+      $ref: ../../packages/shared-contracts/schemas/v1/common.schema.json#/$defs/Uuid
+    Timestamp:
+      $ref: ../../packages/shared-contracts/schemas/v1/common.schema.json#/$defs/Timestamp
+    ErrorCode:
+      $ref: ../../packages/shared-contracts/schemas/v1/common.schema.json#/$defs/ErrorCode
+    ImplementationStatus:
+      $ref: ../../packages/shared-contracts/schemas/v1/common.schema.json#/$defs/ImplementationStatus
+    Role:
+      type: string
+      enum:
+      - owner
+      - admin
+      - clinician_reviewer
+      - researcher
+      - viewer
+    Roles:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        $ref: '#/components/schemas/Role'
+      description: Permissions are the union of all roles.
+    ApiError:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+          - code
+          - message
+          - correlation_id
+          - details
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+              description: Safe to show; never contains clinical content or internals.
+            correlation_id:
+              $ref: '#/components/schemas/Uuid'
+            details:
+              type: object
+              additionalProperties:
+                type:
+                - string
+                - number
+                - boolean
+                - 'null'
+    Liveness:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          const: ok
+    Readiness:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - checks
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - not_ready
+        checks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - status
+            - required
+            - detail
+            properties:
+              name:
+                type: string
+              status:
+                type: string
+                enum:
+                - ok
+                - failed
+                - not_configured
+              required:
+                type: boolean
+              detail:
+                type:
+                - string
+                - 'null'
+    Capability:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - kind
+      - status
+      - available
+      - release
+      - reason
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - module
+          - engine
+          - agent
+          - model
+        status:
+          $ref: '#/components/schemas/ImplementationStatus'
+        available:
+          type: boolean
+        release:
+          type: string
+        reason:
+          type:
+          - string
+          - 'null'
+          description: Why the capability is unavailable.
+    Capabilities:
+      type: object
+      additionalProperties: false
+      required:
+      - service
+      - version
+      - environment
+      - disclaimer
+      - contract_version
+      - capabilities
+      properties:
+        service:
+          type: string
+        version:
+          type: string
+        environment:
+          type: string
+        disclaimer:
+          type: string
+        contract_version:
+          type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+    Workspace:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - my_roles
+      - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        my_roles:
+          $ref: '#/components/schemas/Roles'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+    WorkspaceCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - display_name
+      - expires_at
+      - csrf_token
+      - memberships
+      properties:
+        user_id:
+          $ref: '#/components/schemas/Uuid'
+        display_name:
+          type: string
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+        csrf_token:
+          type: string
+        memberships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - workspace_id
+            - roles
+            properties:
+              workspace_id:
+                $ref: '#/components/schemas/Uuid'
+              roles:
+                $ref: '#/components/schemas/Roles'
+    Member:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - display_name
+      - roles
+      - status
+      properties:
+        user_id:
+          $ref: '#/components/schemas/Uuid'
+        display_name:
+          type: string
+        roles:
+          $ref: '#/components/schemas/Roles'
+        status:
+          type: string
+          enum:
+          - INVITED
+          - ACTIVE
+    MemberInvite:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - roles
+      properties:
+        email:
+          type: string
+          format: email
+        roles:
+          $ref: '#/components/schemas/Roles'
+    MemberUpdate:
+      type: object
+      additionalProperties: false
+      required:
+      - roles
+      properties:
+        roles:
+          $ref: '#/components/schemas/Roles'
+    CaseCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - subject_pseudonym
+      - data_classification
+      properties:
+        title:
+          $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/title
+        subject_pseudonym:
+          $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/subject_pseudonym
+        data_classification:
+          $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/data_classification
+    CaseUpdate:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        title:
+          $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/title
+        status:
+          $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/status
+      minProperties: 1
+    ArtifactUpload:
+      type: object
+      additionalProperties: false
+      required:
+      - file
+      - kind
+      - modality
+      - data_classification
+      properties:
+        file:
+          type: string
+          format: binary
+        kind:
+          $ref: ../../packages/shared-contracts/schemas/v1/artifact.schema.json#/properties/kind
+        modality:
+          $ref: ../../packages/shared-contracts/schemas/v1/common.schema.json#/$defs/Modality
+        data_classification:
+          $ref: ../../packages/shared-contracts/schemas/v1/artifact.schema.json#/properties/data_classification
+    DocumentAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - artifact_ids
+      - budget
+      properties:
+        artifact_ids:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Uuid'
+        budget:
+          $ref: ../../packages/shared-contracts/schemas/v1/analysis-request.schema.json#/properties/budget
+    ImageAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - artifact_ids
+      - budget
+      properties:
+        artifact_ids:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Uuid'
+        budget:
+          $ref: ../../packages/shared-contracts/schemas/v1/analysis-request.schema.json#/properties/budget
+    MultimodalAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - artifact_ids
+      - budget
+      properties:
+        artifact_ids:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Uuid'
+        budget:
+          $ref: ../../packages/shared-contracts/schemas/v1/analysis-request.schema.json#/properties/budget
+    ClaimAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - claim_text
+      - budget
+      properties:
+        claim_text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        budget:
+          $ref: ../../packages/shared-contracts/schemas/v1/analysis-request.schema.json#/properties/budget
+    ResearchAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - question
+      - budget
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        budget:
+          $ref: ../../packages/shared-contracts/schemas/v1/analysis-request.schema.json#/properties/budget
+    ReportCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - observation_ids
+      - claim_ids
+      - supersedes_report_id
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        observation_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uuid'
+        claim_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uuid'
+        supersedes_report_id:
+          anyOf:
+          - $ref: '#/components/schemas/Uuid'
+          - type: 'null'
+    ReviewCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - subject_type
+      - subject_id
+      - subject_version
+      - decision
+      - comment
+      - corrections
+      properties:
+        subject_type:
+          $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json#/properties/subject_type
+        subject_id:
+          $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json#/properties/subject_id
+        subject_version:
+          $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json#/properties/subject_version
+        decision:
+          $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json#/properties/decision
+        comment:
+          $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json#/properties/comment
+        corrections:
+          $ref: ../../packages/shared-contracts/schemas/v1/review-record.schema.json#/properties/corrections
+    EvidenceGraph:
+      type: object
+      additionalProperties: false
+      required:
+      - nodes
+      - edges
+      - truncated
+      properties:
+        nodes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - id
+            - node_type
+            - label
+            properties:
+              id:
+                $ref: '#/components/schemas/Uuid'
+              node_type:
+                type: string
+                enum:
+                - ARTIFACT
+                - OBSERVATION
+                - CLAIM
+                - EVIDENCE_CHUNK
+                - CONTRADICTION
+              label:
+                type: string
+        edges:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - id
+            - source_id
+            - target_id
+            - edge_type
+            properties:
+              id:
+                $ref: '#/components/schemas/Uuid'
+              source_id:
+                $ref: '#/components/schemas/Uuid'
+              target_id:
+                $ref: '#/components/schemas/Uuid'
+              edge_type:
+                type: string
+                enum:
+                - DERIVED_FROM
+                - SUPPORTS
+                - CONTRADICTS
+                - PRECEDES
+                - RELATED_TO
+        truncated:
+          type: boolean
+    ExecutionTrace:
+      type: object
+      additionalProperties: false
+      required:
+      - workflow_run
+      - agent_runs
+      - engine_runs
+      - model_runs
+      properties:
+        workflow_run:
+          $ref: '#/components/schemas/WorkflowRun'
+        agent_runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentRun'
+        engine_runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/EngineResult'
+        model_runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelRun'
+    WorkspacePolicy:
+      type: object
+      additionalProperties: false
+      required:
+      - allow_external_providers
+      - allowed_provider_ids
+      - default_budget
+      properties:
+        allow_external_providers:
+          type: boolean
+          description: False by default. Data classification can still forbid a provider.
+        allowed_provider_ids:
+          type: array
+          items:
+            type: string
+        default_budget:
+          $ref: ../../packages/shared-contracts/schemas/v1/analysis-request.schema.json#/properties/budget

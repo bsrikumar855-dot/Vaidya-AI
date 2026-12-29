@@ -1,0 +1,45 @@
+/* light-dark(light, dark). Contrast is enforced by tests/contrast.test.ts. */
+:root {
+  color-scheme: light dark;
+
+  --v-canvas: light-dark(#eff3f9, #080d18);
+  --v-surface: light-dark(#ffffff, #111827);
+  --v-raised: light-dark(#e0e8f3, #1b2537);
+  --v-line: light-dark(#c3cfe0, #2a3650);
+  --v-control: light-dark(#64748b, #64748b);
+
+  --v-ink: light-dark(#0b1a33, #e8eef9);
+  --v-muted: light-dark(#47566d, #a3b1c9);
+
+  /* Fills. Text on primary is --v-on-primary. */
+  --v-primary: light-dark(#2563eb, #2563eb);
+  --v-on-primary: light-dark(#ffffff, #ffffff);
+  /* Primary as text: the brand blue is too dark to read on the dark canvas. */
+  --v-link: light-dark(#1d4ed8, #8ab0ff);
+
+  --v-accent: light-dark(#0d6b64, #14b8a6);
+  --v-success: light-dark(#15703a, #22c55e);
+  --v-warning: light-dark(#92480b, #f59e0b);
+  --v-error: light-dark(#b91c1c, #f87171);
+  /* Brand error fill, for marks and borders rather than text. */
+  --v-error-mark: light-dark(#ef4444, #ef4444);
+
+  --motion-quick: 140ms;
+  --motion-settle: 320ms;
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-quick: 0ms;
+    --motion-settle: 0ms;
+  }
+}
