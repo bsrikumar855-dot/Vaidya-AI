@@ -18,6 +18,10 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-12 | Source terms not read (WHO, NICE, LOINC and others) | `KNOWLEDGE-001`, `KNOWLEDGE-004`, `KNOWLEDGE-005` | Claude Code records them; LOINC needs an account holder | Metadata and links only |
 | B-13 | Hosting target not chosen | `DEVOPS-002` onwards | Owner | Local Compose only |
 | B-14 | Regulatory position not assessed | Any clinical use | Qualified adviser | Research and educational use only |
+| B-15 | NICE bars AI use of its content without a syndication licence ([sources.yaml](../../knowledge/source-registry/sources.yaml)) | `KNOWLEDGE-004` | Owner: obtain a licence or drop the source | NICE stays disabled |
+| B-16 | TorchXRayVision weights are published under CC BY 4.0, but some training sets (MIMIC-CXR, CheXpert) carry restrictive terms | `MODEL-002` | Owner: accept or reject weights trained on restricted data | Model stays `UNAVAILABLE` |
+| B-17 | GSAP uses a custom licence, not an open-source one | Advanced motion in `frontend/` | Owner accepts its terms | GSAP not installed |
+| B-18 | medspaCy 1.3.1 publishes no wheel and pins older spaCy | `ENGINE-004` | Claude Code tests a source install or isolates E04 | Not installed |
 
 ## Closed
 

@@ -290,6 +290,7 @@ tasks:
     deliverable: RLS policies and session helper
     acceptance:
       - Cross-workspace reads and writes fail even with a crafted query
+      - The API logs in as a member of vaidya_app that owns no table (Compose currently uses the owner, which bypasses RLS)
       - Denials are audited
     tests:
       - tests/security isolation suite
