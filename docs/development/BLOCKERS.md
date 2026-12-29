@@ -28,4 +28,4 @@ Open items that limit progress. Close one by moving it to the last section with 
 ## Closed
 
 - B-20 (2026-12-29): the owner allowed the literature and Hugging Face hosts in their environment. Live connector calls and the dense retrieval evaluation then ran.
-- Open within B-05: `CVE-2026-137940` in Pillow 13.0.0 (`ImageMath` divide or modulo by -1, unused here) has no fixed release, so `pip-audit` fails.
+- Open within B-05: `CVE-2026-137940` in Pillow 13.0.0 (`ImageMath` divide or modulo by -1, unused here) has no fixed release. CI ignores this one advisory, approved by the owner on 2026-12-29; remove the ignore once a fixed Pillow exists.
