@@ -115,7 +115,7 @@ def test_erasure_refuses_versioned_storage(status: str) -> None:
         app_env="test",
         s3_endpoint_url="http://127.0.0.1:1",
         s3_access_key_id="fixture-key",
-        s3_secret_access_key="fixture-signing-value",
+        s3_secret_access_key="fixture-signing-value",  # pragma: allowlist secret
     )
     storage = ObjectStorage(settings)
     try:

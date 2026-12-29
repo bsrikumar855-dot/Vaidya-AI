@@ -1,6 +1,6 @@
 # Data Lifecycle
 
-How stored data is created, retained and removed. Retention policy and legal wording belong to [DATA_RETENTION.md](../security/DATA_RETENTION.md); this document covers mechanics. Except for the append-only audit log, **nothing here is implemented yet**; periods are proposals for the owner to confirm (SEC-10).
+How stored data is created, retained and removed. Retention policy and legal wording belong to [DATA_RETENTION.md](../security/DATA_RETENTION.md). Platform case and artifact erasure are implemented for the current PostgreSQL and object storage data. Intelligence, backup and audit-log retention remain planned (SEC-10).
 
 ## Where data lives
 
@@ -17,14 +17,22 @@ Periods and erasure order are defined only in [DATA_RETENTION.md](../security/DA
 
 ## Case erasure
 
-Archiving hides a case and is reversible. Erasure is permanent, needs role `owner` or `admin`, and runs as an idempotent job:
+Archiving removes a case from the default list. Erasure is permanent and needs the `owner` or `admin` role. Artifact erasure is also available to the uploading researcher before analysis. The platform process is idempotent.
 
-1. Cancel running jobs and tombstone the case in PostgreSQL, which hides it at once.
-2. Delete objects by `storage_key`, then confirm they are absent.
-3. Delete case rows children first. Review records and report versions stay for the life of the workspace, as the retention policy requires.
-4. Write `case.erased` to `audit_events`, with counts and identifiers only.
+1. Record the request in PostgreSQL and hide the case, its artifacts and its cached creation response immediately.
+2. Under a case lock, recheck the hold, erase the artifact from both storage prefixes and verify the keys are absent.
+3. Clear the filename and retain the artifact tombstone. After every artifact is erased, clear the case title, replace its pseudonym and remove its access list and cached creation responses. Retain the case tombstone.
+4. Record completion in the append-only audit trail with identifiers only.
 
-If step 2 fails the rows stay, so no object is orphaned without a record. Append-only tables need a dedicated erasure role for step 3; the application role cannot delete. Backups expire on their own schedule, so erased content remains in backups until then and restores must replay erasures from the audit log.
+If storage fails, the tombstones remain queued. The maintenance login completes the database changes after verifying storage. Backups expire on their own schedule. Restore automation must replay erasures before opening the service.
+
+### Run platform erasure
+
+Apply migration `0008`. Provision a separate login with membership in the `vaidya_erasure` NOLOGIN group. If migrations lack permission to create roles, create the group before migration. Export `DATABASE_URL` for the maintenance login and the S3 settings for the bucket paired with the database. The credential needs to read the bucket's versioning status, read and delete keys in both artifact prefixes, and distinguish missing keys from denied access.
+
+Run `python -m app.services.retention --workspace WORKSPACE_UUID` to preview an operator batch. Pass `--apply` to process it, and repeat until there is no eligible work. For long queues, use `--after` with the returned `next_after`. Restart without a cursor to retry failures. Batch size defaults to 25 and accepts 1–100. Add `--quarantine-days 7` to include expired pending or rejected uploads after the period is approved. Use an unversioned bucket for this workflow. Erasure of historical versions, untracked keys and backup copies requires deployment-specific controls.
+
+The platform has no analysis records yet. Before introducing those records, coordinate cancellation, artifact dependencies, review and report preservation, and vector deletion with the intelligence division. Disable the corresponding erasure workflow until it covers those stores.
 
 ## Audit partitioning
 

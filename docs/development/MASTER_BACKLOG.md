@@ -244,7 +244,7 @@ Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 - Deliverable: Case endpoints
 - Acceptance: Stale version returns CONFLICT; Archived cases reject new analyses
 - Tests: case API tests
-- Blockers: Case erasure and archived-case analysis refusal require dependent features.
+- Blockers: Cross-store case erasure and archived-case analysis refusal require the analysis schema and workers.
 
 ### BACKEND-006 — Artifact upload and retrieval
 
@@ -260,7 +260,7 @@ Streamed upload to quarantine, hashing, content-type detection and short-lived d
 - Deliverable: Artifact endpoints
 - Acceptance: Oversized and mismatched files are rejected; Storage keys are never public URLs
 - Tests: upload tests; storage integration test
-- Blockers: DICOM, artifact and case erasure, reconciliation of untracked objects, and production deployment verification remain.
+- Blockers: DICOM, cross-store erasure, reconciliation of untracked objects, and production deployment verification remain.
 
 ### BACKEND-007 — Asynchronous job system
 
@@ -356,7 +356,7 @@ Scan uploads before they leave quarantine.
 - Deliverable: Scanner worker
 - Acceptance: EICAR file is rejected; Scanner outage leaves files quarantined
 - Tests: tests/security upload suite
-- Blockers: Production ClamAV provisioning and signature updates, a background scanner worker, and expiry of abandoned or rejected quarantine objects remain.
+- Blockers: Production ClamAV provisioning and signature updates, a background scanner worker, and scheduled quarantine expiry remain.
 
 ### INTEGRATION-001 — Generated API client
 
@@ -1588,7 +1588,7 @@ TLS between services, encrypted volumes and backups, managed secrets.
 
 ### SECURITY-005 — Retention and deletion jobs
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity M
+**PARTIAL** · owner codex · priority P1 · V1 · complexity M
 
 Enforce retention per data class across all stores.
 
@@ -1600,7 +1600,7 @@ Enforce retention per data class across all stores.
 - Deliverable: Retention worker
 - Acceptance: Deleted case leaves no object, vector or row outside the audit log
 - Tests: deletion completeness test
-- Blockers: None
+- Blockers: Scheduled deployment, backup tombstone replay, and erasure of analysis data in PostgreSQL and Qdrant remain.
 
 ### SECURITY-006 — Prompt injection evaluation
 

@@ -4,9 +4,9 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
-- **State:** Platform core is on `feature/codex-platform`, based on the approved foundation at `4130adc`. Artifact quarantine reconciliation is implemented at `13ad752` and verified on disposable PostgreSQL and SeaweedFS. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
+- **State:** Platform core is on `feature/codex-platform`, based on the approved foundation at `4130adc`. Platform erasure and holds are implemented at `c555422`, with browser controls at `bd079dc`. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
 - **Waiting for:** a Docker-capable environment for live OIDC and Compose checks, and a decision on [ADR-0021](../decisions/ADR-0021-durable-execution-records.md).
-- **Next:** agree on legal holds, erasure safeguards and quarantine expiry before implementing deletion of original content. The operator command reconciles redundant staging copies for accepted uploads. Provision live identity and production scanning, and coordinate durable execution persistence with the intelligence division. Keep case access and validation checks on every worker read.
+- **Next:** schedule and verify the platform retention command in the deployment environment, approve the expiry period and plan backup replay. Coordinate cancellation and cross-store erasure with the durable execution schema. Provision live identity and production scanning. Keep case access and validation checks on every worker read.
 - **Integration:** the owner-approved branch and platform branch require reviewed integration into the common development baseline.
 
 ## Resuming

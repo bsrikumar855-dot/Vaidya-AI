@@ -29,13 +29,15 @@
 
 ## API, database and security
 
-The canonical [OpenAPI spec](../api/openapi.yaml) marks 29 of 63 operations implemented. This checkpoint enables artifact listing, metadata lookup, upload and download.
+The canonical [OpenAPI spec](../api/openapi.yaml) includes case and artifact erasure requests and legal-hold endpoints in addition to artifact listing, metadata lookup, upload and download.
 
 Alembic revision `0005` adds pending invitations, case access lists and access-controlled case creation responses. Workspace and case writes emit identifier-only audit events in the business transaction. PostgreSQL tests cover concurrent last-owner protection, case visibility through a non-owner database role, cached response denial and downgrade protection for restricted cases. Session and CSRF checks run on the backend, and browser requests use an allowlisted same-origin gateway.
 
 Revision `0006` puts artifact metadata under the same parent-case visibility policy. Uploads are bounded, hashed and stored in private quarantine. An available scanner must return clean before eligible files can be accepted. Download requests recheck case access and return attachments with private caching disabled. Readiness probes bucket permissions with signed S3 requests.
 
 Revision `0007` provides operator-driven reconciliation for redundant quarantine copies of accepted uploads. The test uses a restricted case and deliberately corrupts the accepted object while retaining its expected metadata. Cleanup preserves the quarantine bytes until valid accepted content is restored. [Cleanup runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)
+
+Revision `0008` adds a workspace-scoped platform erasure queue, owner-managed legal holds and opt-in quarantine expiry. The maintenance command verifies that both private keys are absent before clearing filenames and completing an artifact tombstone. Case completion also clears the original title and pseudonym, access list and cached creation responses. [Erasure runbook](../database/DATA_LIFECYCLE.md#run-platform-erasure)
 
 Remaining security work includes endpoint permission coverage as new resources ship, login and request rate limiting, durable retention and erasure, production scanner and storage configuration, and privacy processing. Expired invitations, retry responses and abandoned quarantine objects require maintenance.
 
@@ -47,6 +49,7 @@ Remaining security work includes endpoint permission coverage as new resources s
 - The OIDC integration exercises the real application and PostgreSQL with a fixture identity provider. The real-provider browser test requires a configured synthetic Keycloak user.
 - Current directory sorting and search operate on loaded records. End-to-end clinician review and exports are pending.
 - A Chromium workflow uploaded an 11 MiB synthetic PDF through the production-built Next.js gateway, scanned it, downloaded it byte for byte with a second account, and received HTTP 404 on the same URL after case access was revoked. The accounts used pre-issued synthetic sessions.
+- A separate live Chromium walkthrough used a pre-issued synthetic owner session, the production frontend and a disposable backend. A legal hold blocked artifact erasure. After release, the artifact and case returned HTTP 404 as soon as their requests were accepted. Running the maintenance command then confirmed storage deletion and case completion.
 - Durable jobs, SSE, worker readiness, intelligence result persistence and the studios remain open. The [integration guide](../handoff/PLATFORM_INTEGRATION_GUIDE.md) identifies Claude Code dependencies and the checks needed before enabling inference.
 - Production readiness is unverified. Required evidence includes clean Compose startup, live OIDC, storage and worker probes, dependency and image scanning, screen-reader and load checks, and the requirements in the [release quality gates](../evaluation/RELEASE_QUALITY_GATES.md).
 

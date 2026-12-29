@@ -13,6 +13,7 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
 | Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
 | Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL. An operator can reconcile redundant copies for accepted uploads |
+| Platform erasure | PARTIAL | Case and artifact requests are queued with owner-managed holds. An operator can process erasure and opt into quarantine expiry. Production scheduling, backups and future analysis stores remain |
 | Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
@@ -20,6 +21,8 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 ## Evidence
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
+
+The platform erasure checkpoint passed 281 Python tests and 158 JavaScript tests, plus lint, type checking, contract checks, the production build and Bandit. Chromium desktop and mobile smoke tests passed 46 checks and skipped two live Keycloak tests. A separate live Chromium walkthrough and backend tests exercised tenant isolation, legal holds, immediate removal from API views, opt-in expiry and storage deletion retry with synthetic fixtures, PostgreSQL 18, private SeaweedFS and ClamAV. Docker Compose and live identity remain blocked. The [erasure runbook](../database/DATA_LIFECYCLE.md#run-platform-erasure) documents operating the queue.
 
 The quarantine reconciliation checkpoint passed `python scripts/dev.py check --skip-compose` on Windows with disposable PostgreSQL 18, authenticated SeaweedFS 4.59 and ClamAV 1.5.4 using a benign fixture signature. The check covered 273 Python tests, 156 JavaScript tests, contracts, lint, type checking, the production build and repository validation. The Bandit scan and command-line dry run passed separately. Coverage includes migration upgrade and downgrade, restricted-case upload, checksum mismatch, retry and maintenance-role permissions. The [storage runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies) describes the operator command.
 

@@ -19,6 +19,9 @@ Roles are per workspace. A user may hold several; permissions are the union. ✓
 | `artifact.read` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `artifact.upload` | ✓ | ✓ | ✓ | ✓ | – |
 | `artifact.delete` | ✓ | ✓ | – | own, before analysis | – |
+| `case.erase` | ✓ | ✓ | – | – | – |
+| `case.hold.read` | ✓ | ✓ | – | – | – |
+| `case.hold.change` | ✓ | – | – | – | – |
 | `analysis.submit` | ✓ | ✓ | ✓ | ✓ | – |
 | `job.read`, `result.read`, `graph.read` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `job.cancel` | ✓ | ✓ | own | own | – |

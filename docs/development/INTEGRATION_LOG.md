@@ -2,6 +2,10 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Platform erasure
+
+- Migration `0008` queues artifact and case erasure, records owner-managed holds, and supports workspace-scoped processing. Durable analysis integration must add cancellation, dependency checks and deletion or preservation rules for its own stores before enabling erasure there. [Data lifecycle](../database/DATA_LIFECYCLE.md)
+
 ## 2026-12-29 — Codex — Quarantine copy reconciliation
 
 - Migration `0007` adds a cleanup timestamp and a narrow maintenance role for accepted artifacts. The operator command verifies accepted bytes before clearing redundant quarantine keys. [Storage runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)

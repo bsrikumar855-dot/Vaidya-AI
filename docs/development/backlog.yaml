@@ -358,9 +358,10 @@ tasks:
     tests:
       - case API tests
     blockers:
-      - "Case erasure and archived-case analysis refusal require dependent features."
+      - "Cross-store case erasure and archived-case analysis refusal require the analysis schema and workers."
     evidence:
       - "PostgreSQL tests cover case CRUD, optimistic concurrency, ACL edits and denials, audited overrides, and idempotent replay through migration 0005."
+      - "Migration 0008 and platform tests cover queued case erasure, access revocation, role-scoped legal holds and removal of creation responses."
 
   - id: BACKEND-006
     title: Artifact upload and retrieval
@@ -384,10 +385,11 @@ tasks:
       - upload tests
       - storage integration test
     blockers:
-      - "DICOM, artifact and case erasure, reconciliation of untracked objects, and production deployment verification remain."
+      - "DICOM, cross-store erasure, reconciliation of untracked objects, and production deployment verification remain."
     evidence:
       - "backend/tests/test_artifacts.py exercises upload, retried quarantine, authorized streaming, restricted-case revocation and real authenticated SeaweedFS storage."
       - "Migration 0007 and the quarantine cleanup command track and reconcile redundant staging keys for accepted artifacts. Integration coverage checks restricted-case permissions, retained pending bytes, checksum refusal and retry."
+      - "Platform erasure hides uploaded artifacts, verifies removal of both private keys, and retains a redacted tombstone for retry and audit."
 
   - id: BACKEND-007
     title: Asynchronous job system
@@ -528,7 +530,7 @@ tasks:
     tests:
       - tests/security upload suite
     blockers:
-      - "Production ClamAV provisioning and signature updates, a background scanner worker, and expiry of abandoned or rejected quarantine objects remain."
+      - "Production ClamAV provisioning and signature updates, a background scanner worker, and scheduled quarantine expiry remain."
     evidence:
       - "A local ClamAV daemon with a benign fixture signature verified clean and rejected uploads. Scanner outage and unclassified inputs remain quarantined."
       - "An operator can retry removing a duplicate quarantine copy after acceptance without changing the scan verdict."
@@ -2285,7 +2287,7 @@ tasks:
     title: Retention and deletion jobs
     phase: P5
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: codex
@@ -2300,8 +2302,10 @@ tasks:
       - Deleted case leaves no object, vector or row outside the audit log
     tests:
       - deletion completeness test
-    blockers: []
-    evidence: []
+    blockers:
+      - "Scheduled deployment, backup tombstone replay, and erasure of analysis data in PostgreSQL and Qdrant remain."
+    evidence:
+      - "The workspace-scoped platform maintenance command retries queued case and artifact erasures and supports optional age-based quarantine expiry. It rechecks the legal hold before deleting."
 
   - id: SECURITY-006
     title: Prompt injection evaluation
