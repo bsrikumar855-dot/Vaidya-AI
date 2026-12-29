@@ -17,10 +17,9 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 
 | Task status | Count |
 | --- | --- |
-| BLOCKED | 1 |
 | DEFERRED | 13 |
 | NOT_STARTED | 44 |
-| PARTIAL | 52 |
+| PARTIAL | 53 |
 | WORKING | 11 |
 
 ## Matrix
@@ -74,7 +73,7 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 | NFR-05 | quality | V1 | ENGINE-024<br>DEVOPS-001 | claude-code, codex | `intelligence/engines/observability`<br>`infrastructure/monitoring` | WorkflowRun<br>AgentRun<br>ModelRun | redaction tests<br>trace linkage test<br>telemetry redaction test | None | IN_PROGRESS |
 | NFR-06 | quality | V1 | TEST-001<br>ENGINE-023<br>MODEL-001<br>MODEL-002<br>MODEL-004<br>MODEL-005<br>MODEL-006<br>TEST-003<br>INTEGRATION-006 | claude-code, shared | `datasets/synthetic`<br>`datasets/manifests`<br>`intelligence/engines/evaluation`<br>`evaluation`<br>`model-service/manifests`<br>`docs/model-cards`<br>`evaluation/imaging`<br>`evaluation/retrieval`<br>`evaluation/factuality`<br>`evaluation/safety`<br>`tests/regression`<br>`docs/evaluation` | EvaluationResult<br>ModelManifest<br>SafetyDecision | dataset manifest validation<br>evaluation runner tests<br>OCR benchmark<br>manifest validation<br>imaging benchmark<br>retrieval benchmark<br>entailment benchmark<br>evaluation/safety<br>release checklist | None | IN_PROGRESS |
 | NFR-07 | quality | V1 | FOUNDATION-007 | codex | `docker-compose.yml`<br>`docker-compose.gpu.yml`<br>`infrastructure` | None | docker compose config<br>docker compose up smoke check | stack and inference profile healthy in the sandbox and in GitHub Actions (2026-12-29)<br>PostgreSQL, Redis, Qdrant and object data survived down and up | WORKING |
-| NFR-08 | quality | V1 | FOUNDATION-002<br>INTEGRATION-001 | claude-code, codex | `packages/shared-contracts`<br>`packages/api-client`<br>`docs/api` | all | packages/shared-contracts/tests/test_contracts.py<br>packages/shared-contracts/tests/contracts.test.ts<br>OpenAPI diff check | pytest and vitest contract suites pass, 72 TypeScript tests (2026-12-29)<br>generate.py --check clean<br>A local prototype verified typed case requests, multipart uploads, binary downloads and detection of removed case routes. The prototype awaits an acceptable generator. | BLOCKED |
+| NFR-08 | quality | V1 | FOUNDATION-002<br>INTEGRATION-001 | claude-code, codex | `packages/shared-contracts`<br>`packages/api-client`<br>`docs/api` | all | packages/shared-contracts/tests/test_contracts.py<br>packages/shared-contracts/tests/contracts.test.ts<br>OpenAPI diff check | pytest and vitest contract suites pass, 72 TypeScript tests (2026-12-29)<br>generate.py --check clean<br>An isolated and audited generator produces the served OpenAPI snapshot and typed client. Local compatibility checks detect removed case routes. | PARTIAL |
 | SAFE-01 | safety | V1 | ENGINE-014<br>MODEL-003<br>ENGINE-006<br>ENGINE-022 | claude-code | `intelligence/engines/model_routing`<br>`intelligence/providers/llm`<br>`model-service`<br>`intelligence/engines/imaging`<br>`intelligence/engines/safety` | ModelReference<br>ModelRun<br>ModelManifest<br>ClinicalObservation<br>SafetyDecision | routing policy tests<br>provider failure tests<br>checksum tests<br>invalid output tests<br>suitability tests<br>missing-model test<br>evaluation/safety rule suite | None | PARTIAL |
 | SAFE-02 | safety | V1 | ENGINE-001<br>ENGINE-006<br>ENGINE-022 | claude-code | `intelligence/engines/ingestion`<br>`intelligence/engines/imaging`<br>`intelligence/engines/safety` | Artifact<br>EngineResult<br>ClinicalObservation<br>ModelRun<br>SafetyDecision | ingestion unit tests<br>malformed file corpus<br>suitability tests<br>missing-model test<br>evaluation/safety rule suite | None | PARTIAL |
 | SAFE-03 | safety | V1 | ENGINE-003<br>ENGINE-022 | claude-code | `intelligence/engines/document`<br>`intelligence/engines/safety` | ClinicalObservation<br>EngineResult<br>SafetyDecision | document evaluation<br>OCR degradation tests<br>evaluation/safety rule suite | None | PARTIAL |
