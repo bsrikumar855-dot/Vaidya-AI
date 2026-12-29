@@ -1,0 +1,32 @@
+# Install with: uvx pre-commit install
+# Local hooks reuse the locked project environment, so versions cannot drift from CI.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: detect-secrets
+        name: detect secrets
+        entry: uv run --frozen detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: (package-lock\.json|uv\.lock|\.secrets\.baseline)$
+      - id: contracts
+        name: generated contracts are current
+        entry: uv run --frozen python packages/shared-contracts/generate.py --check
+        language: system
+        files: ^packages/shared-contracts/
+        pass_filenames: false
+      - id: links
+        name: documentation links
+        entry: uv run --frozen python scripts/validation/check_links.py
+        language: system
+        types: [markdown]
+        pass_filenames: false

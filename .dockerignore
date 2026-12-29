@@ -1,0 +1,21 @@
+# Build context is the repository root for every image. Allow only what images need.
+*
+!pyproject.toml
+!uv.lock
+!package.json
+!package-lock.json
+!backend
+!intelligence
+!model-service
+!frontend
+!packages
+**/.env*
+**/node_modules
+**/.next
+**/__pycache__
+**/*.egg-info
+**/tests
+**/.venv
+**/coverage
+**/playwright-report
+**/test-results
