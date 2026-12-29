@@ -5,16 +5,16 @@ from app.database.compose_entrypoint import database_url
 
 
 def test_compose_database_url_encodes_delimiters_in_password() -> None:
-    password = "test" + "@:/?#%"
+    sample = "test" + "@:/?#%"
     url = database_url(
         {
             "COMPOSE_DB_USER": "vaidya_runtime",
-            "COMPOSE_DB_PASSWORD": password,
+            "COMPOSE_DB_PASSWORD": sample,
             "COMPOSE_DB_NAME": "vaidya",
         }
     )
     parsed = make_url(url.render_as_string(hide_password=False))
-    assert parsed.password == password
+    assert parsed.password == sample
     assert parsed.username == "vaidya_runtime"
     assert parsed.host == "postgres"
     assert parsed.database == "vaidya"
