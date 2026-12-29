@@ -11,7 +11,7 @@ Convert permitted source content into versioned chunks and retrieval indexes.
 | Requirements | FR-0703, SEC-12 |
 | Input | `EngineRequest` referring to `EvidenceSource` |
 | Output | `EngineResult` carrying `EvidenceChunk` |
-| Dependencies | E07, PostgreSQL, Qdrant |
+| Dependencies | PostgreSQL, Qdrant |
 | Models | medcpt-article-encoder |
 
 ## Operations

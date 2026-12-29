@@ -65,7 +65,7 @@ agents:
     purpose: Turn E06 results into careful text that keeps scores, limits and provenance.
     requirements: [FR-0502, SAFE-01, SAFE-08]
     responsibilities: [Describe model outputs per label, State view and quality limits, Reference ModelRun and explanation map ids]
-    engines: [E06, E20, E21]
+    engines: [E06, E21]
     allowed_tools: [read_model_run, read_observations, read_limitations]
     forbidden_actions: [Look at the pixels or use a general vision model, Describe a finding the model did not output, Call a raw score a probability of disease]
     input: [ClinicalObservation, ModelRun]

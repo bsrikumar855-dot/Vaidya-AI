@@ -11,7 +11,7 @@ Find and preserve disagreements between observations, modalities, time points an
 | Requirements | FR-1002, SAFE-06 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalClaim`, `EvidenceChunk` |
 | Output | `EngineResult` carrying `Contradiction` |
-| Dependencies | E16, E17, E19 |
+| Dependencies | E05, E19 |
 | Models | nli-entailment |
 
 ## Operations

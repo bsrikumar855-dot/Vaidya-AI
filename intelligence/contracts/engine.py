@@ -32,6 +32,10 @@ class InputValidationError(ValueError):
     """Maps to ErrorCode.VALIDATION_FAILED."""
 
 
+class ResultMismatchError(RuntimeError):
+    """The engine returned a result that does not belong to the request."""
+
+
 @dataclass(frozen=True)
 class Readiness:
     ready: bool
@@ -74,51 +78,69 @@ class NotImplementedEngine:
         return Readiness(ready=False, reasons=(f"{self._spec.id} has no implementation",))
 
     def execute(self, request: EngineRequest) -> EngineResult:
-        now = datetime.now(UTC)
-        return EngineResult(
-            schema_version=CONTRACT_VERSION,
-            workspace_id=request.workspace_id,
-            case_id=request.case_id,
-            correlation_id=request.correlation_id,
-            execution_id=request.execution_id,
-            created_at=now,
-            provenance=Provenance(
-                produced_by=self._spec.id,
-                producer_version=UNIMPLEMENTED_VERSION,
-                source_artifact_ids=request.artifact_ids,
-                parent_ids=[request.id],
-                notes=None,
-            ),
-            run_id=uuid4(),
-            engine_id=self._spec.id,
-            engine_version=UNIMPLEMENTED_VERSION,
+        return unavailable_result(
+            self._spec,
+            request,
             status=EngineRunStatus.NOT_IMPLEMENTED,
-            model=None,
-            findings=[],
-            evidence=[],
-            citations=[],
-            output=None,
-            confidence=None,
-            errors=[
-                EngineError(
-                    code=ErrorCode.NOT_IMPLEMENTED,
-                    message=f"{self._spec.name} is specified but not implemented.",
-                    retryable=False,
-                    component=self._spec.id,
-                    details={"operation": request.operation},
-                    occurred_at=now,
-                )
-            ],
-            usage=NO_USAGE,
-            started_at=now,
-            completed_at=now,
-            execution_mode=ExecutionMode.UNAVAILABLE,
-            limitations=[],
-            requires_review=False,
+            code=ErrorCode.NOT_IMPLEMENTED,
+            message=f"{self._spec.name} is specified but not implemented.",
         )
 
     def validate_output(self, result: EngineResult) -> None:
         validate("EngineResult", result.model_dump(mode="json"))
+
+
+def unavailable_result(
+    spec: EngineSpec,
+    request: EngineRequest,
+    *,
+    status: EngineRunStatus,
+    code: ErrorCode,
+    message: str,
+) -> EngineResult:
+    """An explicit refusal: no findings, no confidence, at least one error."""
+    now = datetime.now(UTC)
+    return EngineResult(
+        schema_version=CONTRACT_VERSION,
+        workspace_id=request.workspace_id,
+        case_id=request.case_id,
+        correlation_id=request.correlation_id,
+        execution_id=request.execution_id,
+        created_at=now,
+        provenance=Provenance(
+            produced_by=spec.id,
+            producer_version=UNIMPLEMENTED_VERSION,
+            source_artifact_ids=request.artifact_ids,
+            parent_ids=[request.id],
+            notes=None,
+        ),
+        run_id=uuid4(),
+        engine_id=spec.id,
+        engine_version=UNIMPLEMENTED_VERSION,
+        status=status,
+        model=None,
+        findings=[],
+        evidence=[],
+        citations=[],
+        output=None,
+        confidence=None,
+        errors=[
+            EngineError(
+                code=code,
+                message=message,
+                retryable=False,
+                component=spec.id,
+                details={"operation": request.operation},
+                occurred_at=now,
+            )
+        ],
+        usage=NO_USAGE,
+        started_at=now,
+        completed_at=now,
+        execution_mode=ExecutionMode.UNAVAILABLE,
+        limitations=[],
+        requires_review=False,
+    )
 
 
 def _validate_envelope(spec: EngineSpec, request: EngineRequest) -> None:
@@ -146,13 +168,34 @@ def run_engine(request: EngineRequest) -> EngineResult:
     """Run the full lifecycle for the engine named in the request."""
     engine = get_engine(request.engine_id)
     engine.validate_input(request)
-    # Readiness is a query for schedulers and /capabilities; an engine that is not ready must
-    # itself return an explicit UNAVAILABLE or NOT_IMPLEMENTED result from execute.
-    result = engine.execute(request)
+    readiness = engine.check_readiness()
+    # An engine that is not ready is never executed, so it cannot spend time or money.
+    result = engine.execute(request) if readiness.ready else _refusal(engine, request, readiness)
     engine.validate_output(result)
-    if (
-        not engine.check_readiness().ready
-        and result.execution_mode is not ExecutionMode.UNAVAILABLE
-    ):
-        raise RuntimeError(f"{request.engine_id} is not ready but claims to have executed")
+    _check_ownership(request, result)
     return result
+
+
+def _refusal(engine: Engine, request: EngineRequest, readiness: Readiness) -> EngineResult:
+    if type(engine) is NotImplementedEngine:
+        return engine.execute(request)
+    return unavailable_result(
+        engine.spec,
+        request,
+        status=EngineRunStatus.UNAVAILABLE,
+        code=ErrorCode.ENGINE_UNAVAILABLE,
+        message="; ".join(readiness.reasons) or f"{engine.spec.name} is not ready.",
+    )
+
+
+def _check_ownership(request: EngineRequest, result: EngineResult) -> None:
+    """A result must belong to its request, otherwise data could cross workspaces."""
+    fields = ("engine_id", "workspace_id", "case_id", "correlation_id", "execution_id")
+    wrong = [f for f in fields if getattr(result, f) != getattr(request, f)]
+    wrong += [
+        f"findings.{f}"
+        for f in ("workspace_id", "case_id")
+        if any(getattr(x, f) != getattr(request, f) for x in result.findings)
+    ]
+    if wrong:
+        raise ResultMismatchError(f"{request.engine_id} returned a foreign result: {wrong}")
