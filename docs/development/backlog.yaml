@@ -192,7 +192,7 @@ tasks:
     title: CI and developer commands
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: M
     owner: codex
@@ -208,7 +208,8 @@ tasks:
     tests:
       - GitHub Actions run
     blockers: []
-    evidence: []
+    evidence:
+      - "GitHub Actions jobs python, contracts, frontend, validate, security and docker pass at 645b816 (2026-12-29)"
 
   - id: FOUNDATION-009
     title: Owner review of the foundation
