@@ -17,7 +17,7 @@ tasks:
     title: Persistent context and documentation set
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: L
     owner: claude-code
@@ -35,13 +35,15 @@ tasks:
     tests:
       - scripts/validation link check
     blockers: []
-    evidence: []
+    evidence:
+      - "scripts/validation/check_structure.py and check_links.py pass (2026-12-29)"
+      - "docs/audits/FOUNDATION_AUDIT.md: independent audit, findings resolved"
 
   - id: FOUNDATION-002
     title: Shared contracts v1
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: L
     owner: claude-code
@@ -57,13 +59,15 @@ tasks:
       - Valid examples accepted and unsafe examples rejected in both languages
     tests: [packages/shared-contracts/tests/test_contracts.py, packages/shared-contracts/tests/contracts.test.ts]
     blockers: []
-    evidence: []
+    evidence:
+      - "pytest and vitest contract suites pass, 72 TypeScript tests (2026-12-29)"
+      - "generate.py --check clean"
 
   - id: FOUNDATION-003
     title: Backend skeleton
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: M
     owner: codex
@@ -80,13 +84,14 @@ tasks:
       - Unknown routes return a structured error
     tests: [backend/tests]
     blockers: []
-    evidence: []
+    evidence:
+      - "backend tests pass; compose stack returned 200, and 503 with Redis stopped (2026-12-29)"
 
   - id: FOUNDATION-004
     title: Frontend shell
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: M
     owner: codex
@@ -106,13 +111,14 @@ tasks:
       - frontend unit tests
       - next build
     blockers: []
-    evidence: []
+    evidence:
+      - "next build passes; Playwright 44 of 44 over 18 routes (2026-12-29)"
 
   - id: FOUNDATION-005
     title: Engine, agent and model registries
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -129,13 +135,14 @@ tasks:
       - Every model is UNAVAILABLE
     tests: [intelligence/tests, model-service/tests]
     blockers: []
-    evidence: []
+    evidence:
+      - "intelligence and model-service tests pass (2026-12-29)"
 
   - id: FOUNDATION-006
     title: Foundation database migration
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: S
     owner: codex
@@ -151,13 +158,14 @@ tasks:
     tests:
       - backend migration test
     blockers: []
-    evidence: []
+    evidence:
+      - "upgrade, downgrade, isolation and append-only tests pass on postgres:17-alpine (2026-12-29)"
 
   - id: FOUNDATION-007
     title: Compose development infrastructure
     phase: P0
     release: V1
-    status: UNVERIFIED
+    status: WORKING
     priority: P0
     complexity: M
     owner: codex
@@ -176,7 +184,9 @@ tasks:
       - docker compose config
       - docker compose up smoke check
     blockers: []
-    evidence: []
+    evidence:
+      - "stack and inference profile healthy in the sandbox and in GitHub Actions (2026-12-29)"
+      - "PostgreSQL, Redis, Qdrant and object data survived down and up"
 
   - id: FOUNDATION-008
     title: CI and developer commands

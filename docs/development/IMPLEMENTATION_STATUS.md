@@ -1,15 +1,15 @@
 # Implementation Status
 
-Current phase: **P0 foundation, awaiting verification and owner review.** Per-task status: [MASTER_BACKLOG.md](MASTER_BACKLOG.md). The separate progress metrics (documentation, foundation, contracts, function, tests, release) are computed in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) and must not be merged into one percentage.
+Current phase: **P0 foundation, verified, awaiting owner review.** Per-task status: [MASTER_BACKLOG.md](MASTER_BACKLOG.md). The separate progress metrics (documentation, foundation, contracts, function, tests, release) are computed in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) and must not be merged into one percentage.
 
 ## Summary
 
 | Area | Status | Reality |
 | --- | --- | --- |
-| Shared contracts | UNVERIFIED | See evidence |
-| Backend | UNVERIFIED | Health, readiness and capabilities only |
-| Frontend | UNVERIFIED | Shell and development-state pages only |
-| Engines E01–E24, agents A01–A08 | NOT_STARTED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
+| Shared contracts | WORKING | Schemas, generated types and safety conditions, tested in both languages |
+| Backend foundation | WORKING | Health, readiness and capabilities only |
+| Frontend foundation | WORKING | Shell and development-state pages only |
+| Engines E01–E24, agents A01–A08 | SCAFFOLDED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
 | Authentication, cases, uploads, jobs | NOT_STARTED | Documented only |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
@@ -19,9 +19,24 @@ Current phase: **P0 foundation, awaiting verification and owner review.** Per-ta
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
 
-| Date | Check | Command | Result |
+All on 2026-12-29. "Sandbox" is the hosted Linux session.
+
+| Check | Command | Environment | Result |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| Python tests with PostgreSQL 17 | `TEST_DATABASE_URL=… uv run --frozen pytest -q` | Sandbox | Passed: 236 |
+| Python tests without a database | `uv run --frozen pytest -q` | Sandbox | Passed: 214, skipped: 22 (need a database) |
+| TypeScript unit tests | `npm test` | Sandbox | Passed: 135 (frontend 9, API client 6, design system 48, contracts 72) |
+| Lint, format, types, frontend build | `python scripts/dev.py lint`, `typecheck`, `npm run build` | Sandbox | Passed |
+| Generated files, links, structure, secrets, compose configuration | `python scripts/dev.py validate` | Sandbox | Passed |
+| Browser tests, 18 routes, desktop and phone, backend unreachable | `npm run e2e -w @vaidya/frontend` | Sandbox | Passed: 44 |
+| Browser tests against the running stack | Same, with `E2E_BASE_URL` | Sandbox, before the audit fixes | Passed: 44; not repeated after them |
+| Image builds and full stack with the inference profile | `docker compose … up` | Sandbox, before the audit fixes, with a temporary base image that adds the proxy certificate | Passed |
+| Same, unmodified files | `scripts/dev.py dev --profile inference`, then `health` | GitHub Actions | Passed |
+| Readiness with Redis stopped | HTTP request | Sandbox | 503, liveness stayed 200 |
+| Data survives `down` and `up` | PostgreSQL row, Redis key, Qdrant collection, stored object | Sandbox | Passed. Found and fixed: the first object write could hang |
+| Bandit, pip-audit, npm audit | CI `security` job | Sandbox and GitHub Actions | Passed |
+
+Not run: container image scanning, axe and screen-reader checks, load tests, GPU override, Keycloak sign-in, any model.
 
 ## Known gaps
 
