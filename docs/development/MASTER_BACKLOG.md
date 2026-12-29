@@ -168,7 +168,7 @@ The repository owner reviews the completion report, resolves licensing choices a
 
 ### BACKEND-001 — OIDC authentication
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Authorization code flow with PKCE, server-side token validation, revocable sessions.
 
@@ -180,11 +180,11 @@ Authorization code flow with PKCE, server-side token validation, revocable sessi
 - Deliverable: Login, session and logout endpoints
 - Acceptance: Expired, revoked and wrongly signed tokens are rejected; Keycloak profile works locally
 - Tests: token validation unit tests; Keycloak integration test
-- Blockers: quay.io was unreachable from the hosted session; use the Docker Hub Keycloak image
+- Blockers: Live Keycloak browser test requires Docker and a synthetic provider account.
 
 ### BACKEND-002 — Workspaces, membership and roles
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Workspace CRUD, invitations and a deny-by-default permission dependency.
 
@@ -196,11 +196,11 @@ Workspace CRUD, invitations and a deny-by-default permission dependency.
 - Deliverable: Workspace API and policy module
 - Acceptance: Every role/action pair in AUTHORIZATION_MATRIX.md is tested; Only clinician_reviewer may approve
 - Tests: authorization matrix tests
-- Blockers: None
+- Blockers: Retention-aware workspace deletion and full permission coverage for future endpoints remain.
 
 ### BACKEND-003 — Workspace isolation with row-level security
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Set the workspace per transaction, enforce RLS policies and case-level checks.
 
@@ -212,11 +212,11 @@ Set the workspace per transaction, enforce RLS policies and case-level checks.
 - Deliverable: RLS policies and session helper
 - Acceptance: Cross-workspace reads and writes fail even with a crafted query; The API logs in as a member of vaidya_app that owns no table (Compose currently uses the owner, which bypasses RLS); Denials are audited
 - Tests: tests/security isolation suite
-- Blockers: None
+- Blockers: Full Compose verification remains. Future artifact and execution resource reads must enforce case visibility.
 
 ### BACKEND-004 — Append-only audit log
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
+**WORKING** · owner codex · priority P0 · V1 · complexity M
 
 Write audit events in the same transaction as the change and block update and delete.
 
@@ -232,7 +232,7 @@ Write audit events in the same transaction as the change and block update and de
 
 ### BACKEND-005 — Case management API
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
+**PARTIAL** · owner codex · priority P0 · V1 · complexity M
 
 Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 
@@ -244,11 +244,11 @@ Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 - Deliverable: Case endpoints
 - Acceptance: Stale version returns CONFLICT; Archived cases reject new analyses
 - Tests: case API tests
-- Blockers: None
+- Blockers: Cross-store case erasure and archived-case analysis refusal require the analysis schema and workers.
 
 ### BACKEND-006 — Artifact upload and retrieval
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Streamed upload to quarantine, hashing, content-type detection and short-lived downloads.
 
@@ -260,7 +260,7 @@ Streamed upload to quarantine, hashing, content-type detection and short-lived d
 - Deliverable: Artifact endpoints
 - Acceptance: Oversized and mismatched files are rejected; Storage keys are never public URLs
 - Tests: upload tests; storage integration test
-- Blockers: None
+- Blockers: DICOM, cross-store erasure, reconciliation of untracked objects, and production deployment verification remain.
 
 ### BACKEND-007 — Asynchronous job system
 
@@ -296,7 +296,7 @@ SSE stream with Last-Event-ID resume, plus cooperative cancellation.
 
 ### BACKEND-020 — ADR for durable execution and safety records
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity S
+**PARTIAL** · owner codex · priority P0 · V1 · complexity S
 
 Decide on engine_runs, safety_decisions, job_events and clinical_entities, which the brief's table list lacks.
 
@@ -308,7 +308,7 @@ Decide on engine_runs, safety_decisions, job_events and clinical_entities, which
 - Deliverable: Accepted ADR and updated target schema
 - Acceptance: Every contract that must be durable has a table
 - Tests: document review
-- Blockers: None
+- Blockers: ADR-0021 requires owner and intelligence division review before schema adoption.
 
 ### BACKEND-009 — Intelligence schema migrations
 
@@ -328,7 +328,7 @@ Migrations for runs, observations, evidence, claims, graph, reviews, reports and
 
 ### SECURITY-001 — Rate and size limits
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity S
+**PARTIAL** · owner codex · priority P1 · V1 · complexity S
 
 Per-user and per-workspace limits in Redis with fail-closed login limits.
 
@@ -340,11 +340,11 @@ Per-user and per-workspace limits in Redis with fail-closed login limits.
 - Deliverable: Limiter dependency
 - Acceptance: 429 uses RATE_LIMITED with Retry-After
 - Tests: rate limit tests
-- Blockers: None
+- Blockers: Production edge configuration for anonymous traffic and end-to-end Redis verification remain. Analysis submission controls depend on the job endpoints.
 
 ### SECURITY-002 — Malware scanning and quarantine
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
+**PARTIAL** · owner codex · priority P0 · V1 · complexity M
 
 Scan uploads before they leave quarantine.
 
@@ -356,11 +356,11 @@ Scan uploads before they leave quarantine.
 - Deliverable: Scanner worker
 - Acceptance: EICAR file is rejected; Scanner outage leaves files quarantined
 - Tests: tests/security upload suite
-- Blockers: None
+- Blockers: Production ClamAV provisioning and signature updates, a background scanner worker, and scheduled quarantine expiry remain.
 
 ### INTEGRATION-001 — Generated API client
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity S
+**BLOCKED** · owner codex · priority P0 · V1 · complexity S
 
 Generate the TypeScript client from the served OpenAPI document and check drift.
 
@@ -372,11 +372,11 @@ Generate the TypeScript client from the served OpenAPI document and check drift.
 - Deliverable: packages/api-client
 - Acceptance: CI fails on breaking API changes
 - Tests: OpenAPI diff check
-- Blockers: None
+- Blockers: The tested SDK generator dependency trees failed the npm security audit. A replacement must support TypeScript 6 and pass the audit.
 
 ### FRONTEND-001 — Design system components
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**WORKING** · owner codex · priority P0 · V1 · complexity L
 
 Accessible primitives, status and provenance components used by every workspace.
 
@@ -392,7 +392,7 @@ Accessible primitives, status and provenance components used by every workspace.
 
 ### FRONTEND-002 — Landing, login and onboarding
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity M
+**PARTIAL** · owner codex · priority P1 · V1 · complexity M
 
 Public page, OIDC sign-in and first workspace creation.
 
@@ -404,11 +404,11 @@ Public page, OIDC sign-in and first workspace creation.
 - Deliverable: Three routes
 - Acceptance: A new user reaches an empty dashboard; No clinical validation claim appears
 - Tests: Playwright onboarding flow
-- Blockers: None
+- Blockers: Live Keycloak browser verification and persistent preferences remain.
 
 ### FRONTEND-003 — Case workspace
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Case list, case detail and artifact upload with live processing status.
 
@@ -420,11 +420,11 @@ Case list, case detail and artifact upload with live processing status.
 - Deliverable: Case routes
 - Acceptance: Upload rejection shows the reason; Status updates without reload
 - Tests: Playwright case flow
-- Blockers: None
+- Blockers: Asynchronous processing events and job status remain.
 
 ### FRONTEND-004 — Settings and administration
 
-**NOT_STARTED** · owner codex · priority P2 · V1 · complexity M
+**PARTIAL** · owner codex · priority P2 · V1 · complexity M
 
 Members, roles, policies and model or provider availability.
 
@@ -436,11 +436,11 @@ Members, roles, policies and model or provider availability.
 - Deliverable: Settings and admin routes
 - Acceptance: Non-admins cannot load or see admin data
 - Tests: role visibility tests
-- Blockers: None
+- Blockers: Workspace preferences, policy controls, and additional administration views remain.
 
 ### BACKEND-010 — Administration API
 
-**NOT_STARTED** · owner codex · priority P2 · V1 · complexity M
+**PARTIAL** · owner codex · priority P2 · V1 · complexity M
 
 Member, policy, provider and model availability management.
 
@@ -452,7 +452,7 @@ Member, policy, provider and model availability management.
 - Deliverable: Admin endpoints
 - Acceptance: Every change is audited; A model without a verified manifest cannot be enabled
 - Tests: admin API tests
-- Blockers: None
+- Blockers: Provider, retention, budget and workspace policy controls remain.
 
 
 ## P2: Documents and knowledge ingestion
@@ -1521,7 +1521,7 @@ Aggregate recent cases, jobs, pending reviews and capabilities.
 
 ### FRONTEND-015 — Command center
 
-**NOT_STARTED** · owner codex · priority P2 · V1 · complexity M
+**PARTIAL** · owner codex · priority P2 · V1 · complexity M
 
 Dashboard from real records with useful empty states.
 
@@ -1533,7 +1533,7 @@ Dashboard from real records with useful empty states.
 - Deliverable: Dashboard route
 - Acceptance: New workspace shows zero records, not samples
 - Tests: dashboard tests
-- Blockers: None
+- Blockers: Tenant activity, usage and review summary endpoints remain.
 
 ### INTEGRATION-005 — Full multimodal workflow
 
@@ -1588,7 +1588,7 @@ TLS between services, encrypted volumes and backups, managed secrets.
 
 ### SECURITY-005 — Retention and deletion jobs
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity M
+**PARTIAL** · owner codex · priority P1 · V1 · complexity M
 
 Enforce retention per data class across all stores.
 
@@ -1600,7 +1600,7 @@ Enforce retention per data class across all stores.
 - Deliverable: Retention worker
 - Acceptance: Deleted case leaves no object, vector or row outside the audit log
 - Tests: deletion completeness test
-- Blockers: None
+- Blockers: Production scheduler activation, backup capture and rotation, and erasure of analysis data in PostgreSQL and Qdrant remain.
 
 ### SECURITY-006 — Prompt injection evaluation
 
@@ -1668,7 +1668,7 @@ Reproducible staging from built images with rollback.
 
 ### DEVOPS-003 — Backup and restore
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity M
+**PARTIAL** · owner codex · priority P1 · V1 · complexity M
 
 Backups for PostgreSQL and objects; rebuild Qdrant.
 
@@ -1680,7 +1680,7 @@ Backups for PostgreSQL and objects; rebuild Qdrant.
 - Deliverable: Restore runbook
 - Acceptance: Timed restore succeeds
 - Tests: restore drill
-- Blockers: None
+- Blockers: Provider backup capture and rotation, recovery after loss of the authoritative replay source, Qdrant recovery and a timed production drill remain.
 
 ### DEVOPS-004 — Image and dependency supply chain
 

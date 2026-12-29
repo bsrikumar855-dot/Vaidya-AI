@@ -8,6 +8,8 @@ Frontend, backend, database, identity, isolation, files, jobs, infrastructure, C
 
 ## What exists
 
+The first Phase 1 checkpoint adds OIDC sessions, workspaces, tenant-scoped case operations and an audit API. The [current status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [platform audit](../audits/PLATFORM_AUDIT_REPORT.md) describe working flows, partial coverage and the next dependencies. The list below describes the original foundation handoff.
+
 - FastAPI skeleton in `backend/app/`: configuration, errors, correlation ids, logs, health and capabilities.
 - Foundation migration in `backend/migrations/`; the target schema is documentation.
 - Next.js shell in `frontend/` with tokens and a development-state page per route.

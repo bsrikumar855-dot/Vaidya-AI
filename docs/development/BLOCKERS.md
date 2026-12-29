@@ -23,6 +23,11 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-17 | GSAP uses a custom licence, not an open-source one | Advanced motion in `frontend/` | Owner accepts its terms | GSAP not installed |
 | B-18 | medspaCy 1.3.1 publishes no wheel and pins older spaCy | `ENGINE-004` | Claude Code tests a source install or isolates E04 | Not installed |
 | B-19 | GitGuardian reports five "Generic Password" hits on commit `6815aab`. All are the text `${…PASSWORD:?run make setup}` in `docker-compose.yml`; no secret was committed | That check on the pull request | Owner marks the incident as a false positive | The check stays red; history is not rewritten |
+| B-20 | Docker is unavailable in the platform verification environment | Compose, live Keycloak sign-in, full-stack service probes | CI or Docker-capable host with a synthetic Keycloak user | PostgreSQL, fixture OIDC and frontend checks run independently |
+| B-21 | [ADR-0021](../decisions/ADR-0021-durable-execution-records.md) awaits review | `BACKEND-020`, `BACKEND-009`, durable execution integration | Repository owner and intelligence division | Continue independent platform work. Execution tables remain pending |
+| B-22 | Production ClamAV service and signatures are unverified | Production artifact acceptance and `SECURITY-002` | A private deployment with maintained signatures and matching stream limits | Unavailable scanning leaves files quarantined. Native ClamAV coverage uses a benign fixture signature |
+| B-23 | Production retention policy, scheduler activation and provider recovery drill are pending | Production erasure, `SECURITY-005` and `DEVOPS-003` | Repository owner and deployment operator | Schedule templates, offline replay and version deletion cover platform data. Backup capture, rotation and recovery when the newer source is lost need deployment controls |
+| B-24 | Tested SDK generator releases failed the npm dependency audit | `INTEGRATION-001` | Platform division | Existing API client remains available. The prototype needs a TypeScript 6-compatible generator that passes the audit |
 
 ## Closed
 

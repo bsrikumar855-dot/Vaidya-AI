@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 # Must equal the Alembic head; tests/test_migrations.py enforces it. A constant keeps the check
 # working in images that do not ship the migrations directory.
-SCHEMA_REVISION = "0001"
+SCHEMA_REVISION = "0009"
 
 
 class DatabaseNotReadyError(RuntimeError):
@@ -13,7 +13,9 @@ class DatabaseNotReadyError(RuntimeError):
 
 
 def build_engine(url: str) -> Engine:
-    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 2})
+    return create_engine(
+        url, pool_pre_ping=True, hide_parameters=True, connect_args={"connect_timeout": 2}
+    )
 
 
 def check_database(engine: Engine) -> None:

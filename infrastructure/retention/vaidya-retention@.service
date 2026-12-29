@@ -1,0 +1,17 @@
+[Unit]
+Description=Vaidya AI platform retention for workspace %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=vaidya-retention
+Group=vaidya-retention
+WorkingDirectory=/opt/vaidya
+EnvironmentFile=/etc/vaidya/retention/%i.env
+ExecStart=/opt/vaidya/.venv/bin/python -m app.services.retention --workspace %i --apply --sweep $RETENTION_OPTIONS
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+TimeoutStartSec=30min

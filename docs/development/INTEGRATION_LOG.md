@@ -8,6 +8,41 @@ Newest first. Record contract changes, cross-division requests, approvals and in
 - **Codex:** `feature/codex-platform` still contains the old commits. Before merging, replay its own commits onto the new `develop`: `git rebase --rebase-merges --onto origin/develop 4130adc feature/codex-platform`. Do not merge the branch unchanged, or the old history returns.
 - Every other clone must fetch and move to the new branches instead of merging the old ones.
 
+## Platform integration branch
+
+- Applied the platform changes from `4130adc..e51aa09` on top of the rewritten `develop` baseline. The original feature branch remains the source of individual commits.
+
+## 2026-12-29 — Codex — Platform API contract and request limits
+
+- Added body caps and Redis request budgets. Future job endpoints should also declare their limits. The generated SDK prototype is pending a dependency tree that passes audit. [Security controls](../security/SECURITY_POLICY.md#request-limits)
+
+## 2026-12-29 — Codex — Platform retention and offline replay
+
+- Migration `0009` gives a dedicated offline restore login workspace-scoped replay rights. The retention sweep verifies versioned storage deletion. Future analysis stores still require their own replay and deletion rules. [Data lifecycle](../database/DATA_LIFECYCLE.md)
+
+## 2026-12-29 — Codex — Platform erasure
+
+- Migration `0008` queues artifact and case erasure, records owner-managed holds, and supports workspace-scoped processing. Durable analysis integration must add cancellation, dependency checks and deletion or preservation rules for its own stores before enabling erasure there. [Data lifecycle](../database/DATA_LIFECYCLE.md)
+
+## 2026-12-29 — Codex — Quarantine copy reconciliation
+
+- Migration `0007` adds a cleanup timestamp and a narrow maintenance role for accepted artifacts. The operator command verifies accepted bytes before clearing redundant quarantine keys. [Storage runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)
+
+## 2026-12-29 — Codex — Private artifact transport
+
+- Existing Artifact v1 types are unchanged. Artifact IDs resolve to private storage through the platform; future workers need current case authorization and accepted validation status before reading bytes. The E02 privacy engine and DICOM remain separate. [Artifact API rules](../api/API_CONTRACTS.md)
+- Signed SeaweedFS and native ClamAV fixture tests passed locally. Production scanner provisioning and reconciliation remain open. [Platform audit](../audits/PLATFORM_AUDIT_REPORT.md)
+
+## 2026-12-29 — Codex — Workspace and case access checkpoint
+
+- Migration `0005` adds workspace invitations and restricted cases. Future artifact, job and result APIs must enforce parent case visibility, including on retry paths. No shared versioned clinical contract changed. [Authorization matrix](../security/AUTHORIZATION_MATRIX.md) · [Database schema](../database/DATABASE_SCHEMA.md)
+- Open dependencies remain Docker-capable verification for live Keycloak and review of the durable execution schema. [Blockers](BLOCKERS.md)
+
+## 2026-12-29 — Codex — Platform core checkpoint
+
+- Platform branch based on owner-approved foundation `4130adc`. Shared contract version remains v1.0.0.
+- Open requests for the intelligence division include [reviewing ADR-0021](../decisions/ADR-0021-durable-execution-records.md) and confirming the facade readiness and nested evidence ownership requirements in the [platform integration guide](../handoff/PLATFORM_INTEGRATION_GUIDE.md).
+
 ## 2026-12-29 — Claude Code — Phase 0 foundation
 
 - Shared contracts v1.0.0 established: 26 schemas, generated Python and TypeScript types, shared examples and one job state machine.
@@ -19,4 +54,4 @@ Newest first. Record contract changes, cross-division requests, approvals and in
 
 ## Open requests
 
-None.
+See the platform checkpoint above and [blockers](BLOCKERS.md).

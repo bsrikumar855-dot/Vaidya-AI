@@ -57,7 +57,7 @@ def code(items: Iterable[str]) -> str:
 
 
 def link(target: str, source: Path) -> str:
-    return os.path.relpath(ROOT / target, ROOT / source.parent)
+    return Path(os.path.relpath(ROOT / target, ROOT / source.parent)).as_posix()
 
 
 def engine_body(e: EngineSpec, level: str) -> str:

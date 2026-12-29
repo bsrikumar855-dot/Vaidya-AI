@@ -6,9 +6,11 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 - **State:** Phase 0 is complete, approved by the owner and merged into `main` on 2026-12-29 (`8f90422`). `develop` was created from that commit. Results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).
 - **Intelligence division:** no Phase 1 work has started, and the owner asked not to build anything further for now. When the owner asks to continue, begin with `TEST-001` ([handoff](CLAUDE_CODE_HANDOFF.md)).
-- **Platform division:** Codex works on `feature/codex-platform`; its state is recorded there.
+- **Platform division:** Platform changes through `e51aa09` are on the develop-based integration branch. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
 - **Open decisions:** [BLOCKERS.md](../development/BLOCKERS.md), first B-01, B-02, B-04 and B-08.
 - **Do not:** merge into `main` without the owner's explicit request.
+- **Waiting for:** a Docker-capable environment for live OIDC and Compose checks, and a decision on [ADR-0021](../decisions/ADR-0021-durable-execution-records.md).
+- **Next:** complete ADR-0021 review, then implement durable jobs, events, cancellation and intelligence migrations. Select an audited SDK generator and run the stack against real Redis, live Keycloak and maintained ClamAV signatures. The production retention schedule and recovery drill still need deployment decisions.
 
 ## Resuming
 

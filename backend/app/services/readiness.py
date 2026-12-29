@@ -11,18 +11,18 @@ from sqlalchemy import Engine
 from app.config.settings import Settings
 from app.database import check_database
 from app.schemas.platform import DependencyCheck, Readiness
+from app.services.object_storage import ObjectStorage
 
 logger = logging.getLogger(__name__)
 Probe = Callable[[], Awaitable[None]]
 
 
-def _http_probe(url: str, *, any_status: bool = False) -> Probe:
+def _http_probe(url: str) -> Probe:
     async def probe() -> None:
         # trust_env=False: internal services must not be reached through a proxy.
         async with httpx.AsyncClient(trust_env=False) as client:
             response = await client.get(url)
-            if not any_status:
-                response.raise_for_status()
+            response.raise_for_status()
 
     return probe
 
@@ -30,25 +30,46 @@ def _http_probe(url: str, *, any_status: bool = False) -> Probe:
 def build_probes(settings: Settings, engine: Engine | None) -> list[tuple[str, bool, Probe | None]]:
     """(name, required, probe). A probe of None means the dependency is not configured."""
 
-    async def database() -> None:
-        assert engine is not None  # noqa: S101 - narrowed by the caller below
-        await asyncio.to_thread(check_database, engine)
+    def database_probe(target: Engine) -> Probe:
+        async def probe() -> None:
+            await asyncio.to_thread(check_database, target)
 
-    async def redis() -> None:
-        assert settings.redis_url is not None  # noqa: S101
-        async with Redis.from_url(settings.redis_url.get_secret_value()) as client:
-            await client.ping()
+        return probe
 
-    def http(base: str | None, path: str, *, any_status: bool = False) -> Probe | None:
-        return _http_probe(base.rstrip("/") + path, any_status=any_status) if base else None
+    def redis_probe(url: str) -> Probe:
+        async def probe() -> None:
+            async with Redis.from_url(url) as client:
+                await client.ping()
+
+        return probe
+
+    def http(base: str | None, path: str) -> Probe | None:
+        return _http_probe(base.rstrip("/") + path) if base else None
+
+    def signed_bucket_probe() -> None:
+        storage = ObjectStorage(settings)
+        try:
+            storage.check()
+        finally:
+            storage.close()
+
+    async def object_storage() -> None:
+        await asyncio.to_thread(signed_bucket_probe)
 
     # Only what the current API needs is required. Promote the others when a feature uses them.
     return [
-        ("postgresql", True, database if engine else None),
-        ("redis", True, redis if settings.redis_url else None),
+        ("postgresql", True, database_probe(engine) if engine is not None else None),
+        (
+            "redis",
+            True,
+            redis_probe(settings.redis_url.get_secret_value()) if settings.redis_url else None,
+        ),
         ("qdrant", False, http(settings.qdrant_url, "/readyz")),
-        # An unauthenticated S3 request is refused, which still proves the endpoint is up.
-        ("object_storage", False, http(settings.s3_endpoint_url, "/", any_status=True)),
+        (
+            "object_storage",
+            bool(settings.s3_endpoint_url),
+            object_storage if settings.s3_endpoint_url else None,
+        ),
         ("model_service", False, http(settings.model_service_url, "/health/live")),
     ]
 
