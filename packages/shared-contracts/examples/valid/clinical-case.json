@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+  "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+  "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+  "created_at": "2026-01-15T09:30:00Z",
+  "provenance": {
+    "produced_by": "contract-fixture",
+    "producer_version": "1.0.0",
+    "source_artifact_ids": [
+      "92466a06-06d5-5d71-a36d-0398db0de8f5"
+    ],
+    "parent_ids": [],
+    "notes": "Synthetic contract example. Not medical data."
+  },
+  "title": "Synthetic example case",
+  "subject_pseudonym": "SYN-0001",
+  "data_classification": "SYNTHETIC",
+  "status": "OPEN",
+  "version": 1,
+  "updated_at": "2026-01-15T09:30:00Z"
+}

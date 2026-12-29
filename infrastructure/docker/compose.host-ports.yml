@@ -1,0 +1,19 @@
+# Publishes data stores on 127.0.0.1 for running the backend or tests outside Docker.
+# Use `python scripts/dev.py dev --host-ports`. The extra network is needed because Docker
+# does not publish ports for containers that sit only on an internal network.
+services:
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]
+    networks: [data, host-access]
+  redis:
+    ports: ["127.0.0.1:6379:6379"]
+    networks: [data, host-access]
+  qdrant:
+    ports: ["127.0.0.1:6333:6333"]
+    networks: [data, host-access]
+  object-storage:
+    ports: ["127.0.0.1:8333:8333"]
+    networks: [data, host-access]
+
+networks:
+  host-access: {}

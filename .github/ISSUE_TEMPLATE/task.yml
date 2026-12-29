@@ -1,0 +1,19 @@
+name: Task
+description: Work that maps to the master backlog
+body:
+  - type: input
+    id: task
+    attributes: {label: Backlog task ID, placeholder: ENGINE-003}
+    validations: {required: true}
+  - type: input
+    id: requirements
+    attributes: {label: Requirement IDs, placeholder: "FR-0401, SAFE-03"}
+    validations: {required: true}
+  - type: dropdown
+    id: owner
+    attributes: {label: Division, options: [Claude Code (intelligence), Codex (platform), Shared]}
+    validations: {required: true}
+  - type: textarea
+    id: acceptance
+    attributes: {label: Acceptance criteria and required tests}
+    validations: {required: true}

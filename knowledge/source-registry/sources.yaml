@@ -1,0 +1,199 @@
+# Approved-source register for E07 (research) and E08 (knowledge ingestion).
+# enabled: may a connector run? Every source is false in Phase 0: no connector exists.
+# verification.status:
+#   OFFICIAL_SUMMARY  terms read through search summaries of the publisher's own page; read the page itself before enabling
+#   SECONDARY         only third-party descriptions seen
+#   PENDING           nothing confirmed; content is prior knowledge
+# source_system values match EvidenceSource.source_system in packages/shared-contracts.
+version: 1
+sources:
+  - source_system: PUBMED
+    name: PubMed
+    publisher: US National Library of Medicine
+    homepage: https://pubmed.ncbi.nlm.nih.gov/
+    access_method: NCBI E-utilities (esearch, efetch, elink)
+    rate_limit: "3 requests/s without a key, 10 with one (expected; pending confirmation)"
+    credentials: optional NCBI API key
+    licensing: Citation metadata is broadly reusable; many abstracts are publisher copyright.
+    allowed_content: [citation_metadata, mesh_terms, abstract_for_retrieval]
+    prohibited_content: [bulk_abstract_redistribution]
+    external_id: PMID
+    required_metadata: [pmid, title, journal, published_at, publication_types, mesh_terms, doi, retraction_links]
+    update_strategy: Daily incremental query by modification date; re-check retraction links weekly.
+    provenance: [pmid, url, retrieved_at, content_sha256]
+    enabled: false
+    verification: {status: PENDING, checked_on: 2026-12-29, notes: "Host blocked in the setup environment; rate limits not confirmed."}
+
+  - source_system: PMC_OA
+    name: PubMed Central Open Access Subset
+    publisher: US National Library of Medicine
+    homepage: https://pmc.ncbi.nlm.nih.gov/tools/textmining/
+    access_method: PMC Cloud Service (AWS) for bulk; E-utilities, OAI-PMH or BioC API for single articles
+    rate_limit: See each service
+    credentials: none expected for the cloud datasets
+    licensing: Per article. Groups are commercial-use (CC0, BY, BY-SA, BY-ND), non-commercial (BY-NC*) and other.
+    allowed_content: [full_text_with_recorded_cc_licence]
+    prohibited_content: [articles_without_machine_readable_licence, scraping_the_website]
+    external_id: PMCID
+    required_metadata: [pmcid, pmid, title, journal, published_at, license, article_version, retraction_status]
+    update_strategy: Weekly incremental listing from the cloud service; store article version.
+    provenance: [pmcid, url, source_version, license, retrieved_at, content_sha256]
+    enabled: false
+    verification:
+      status: OFFICIAL_SUMMARY
+      checked_on: 2026-12-29
+      notes: "NLM moved bulk distribution to the cloud service in August 2026 and retired the FTP packages and OA Web Service API. Do not build on those."
+      references: [https://www.nlm.nih.gov/pubs/techbull/jf26/jf26_Changes_to_PMC_ArtDsDistribServs_2026.html, https://pmc.ncbi.nlm.nih.gov/tools/cloud/]
+
+  - source_system: EUROPE_PMC
+    name: Europe PMC
+    publisher: EMBL-EBI
+    homepage: https://europepmc.org/RestfulWebService
+    access_method: REST search and fullTextXML endpoints with cursorMark paging
+    rate_limit: "Not officially confirmed; third parties report about 10 requests/s and 500/min"
+    credentials: none
+    licensing: Per article; full text only for the open-access subset.
+    allowed_content: [citation_metadata, abstract_for_retrieval, full_text_with_recorded_cc_licence]
+    prohibited_content: [full_text_without_licence]
+    external_id: PMID, PMCID or Europe PMC source+id
+    required_metadata: [source, external_id, title, published_at, license, is_open_access]
+    update_strategy: Query on demand as a fallback to PubMed; deduplicate by DOI, PMID and PMCID.
+    provenance: [external_id, url, license, retrieved_at, content_sha256]
+    enabled: false
+    verification: {status: SECONDARY, checked_on: 2026-12-29, notes: "Retraction exposure unconfirmed; store null when unknown."}
+
+  - source_system: WHO
+    name: World Health Organization publications
+    publisher: World Health Organization
+    homepage: https://www.who.int/publications
+    access_method: Manual, curated download of selected guidelines (no confirmed bulk API)
+    rate_limit: not applicable
+    credentials: none
+    licensing: CC BY-NC-SA 3.0 IGO for WHO publications; other material needs permission.
+    allowed_content: [guideline_text_under_cc_by_nc_sa_with_attribution]
+    prohibited_content: [commercial_use, use_of_who_logo, third_party_material_inside_publications]
+    external_id: WHO ISBN or IRIS handle
+    required_metadata: [title, isbn_or_handle, published_at, license, language]
+    update_strategy: Quarterly manual review for superseded guidelines.
+    provenance: [external_id, url, source_version, license, retrieved_at, content_sha256]
+    enabled: false
+    verification:
+      status: OFFICIAL_SUMMARY
+      checked_on: 2026-12-29
+      notes: "Any commercial product use needs WHO permission. Share-alike applies to adaptations."
+      references: [https://www.who.int/about/policies/publishing/copyright]
+
+  - source_system: NICE
+    name: NICE guidance
+    publisher: National Institute for Health and Care Excellence
+    homepage: https://www.nice.org.uk/reusing-our-content
+    access_method: NICE syndication API after approval
+    rate_limit: per licence
+    credentials: API key issued on approval
+    licensing: >-
+      The UK Open Content Licence does not permit AI use. AI use requires a licence through the syndication
+      API; use outside the UK needs written permission and a fee. Training on NICE content and web scraping
+      are prohibited.
+    allowed_content: []
+    prohibited_content: [any_ai_use_without_licence, model_training, web_scraping]
+    external_id: NICE guidance number
+    required_metadata: [guidance_number, title, published_at, last_updated, licence_reference]
+    update_strategy: Follow the API licence; withdrawn guidance must be removed from the index.
+    provenance: [external_id, url, source_version, license, retrieved_at, content_sha256]
+    enabled: false
+    blocked_by: Owner must obtain a NICE syndication licence that covers AI use.
+    verification:
+      status: OFFICIAL_SUMMARY
+      checked_on: 2026-12-29
+      references: [https://www.nice.org.uk/reusing-our-content/nice-syndication-api, https://www.nice.org.uk/reusing-our-content/nice-uk-open-content-licence, https://www.nice.org.uk/reusing-our-content/use-of-our-content-internationally]
+
+  - source_system: DAILYMED
+    name: DailyMed drug labelling
+    publisher: US National Library of Medicine
+    homepage: https://dailymed.nlm.nih.gov/dailymed/
+    access_method: Web services v2 (SPL XML and JSON) or bulk SPL downloads
+    rate_limit: pending confirmation
+    credentials: none
+    licensing: Labels are submitted by manufacturers; reuse terms pending confirmation.
+    allowed_content: [structured_product_label_sections]
+    prohibited_content: [package_images_until_rights_are_confirmed]
+    external_id: SPL set id
+    required_metadata: [set_id, spl_version, title, effective_time, rxnorm_codes]
+    update_strategy: Weekly incremental by set id and SPL version.
+    provenance: [set_id, spl_version, url, retrieved_at, content_sha256]
+    enabled: false
+    verification: {status: PENDING, checked_on: 2026-12-29}
+
+  - source_system: CLINICALTRIALS_GOV
+    name: ClinicalTrials.gov
+    publisher: US National Library of Medicine
+    homepage: https://clinicaltrials.gov/data-api/api
+    access_method: REST API v2 (/api/v2/studies, /api/v2/version)
+    rate_limit: not found; throttle conservatively
+    credentials: none
+    licensing: >-
+      Attribute ClinicalTrials.gov, show the date the data were processed, keep the data current. International
+      copyright is asserted outside the US and some records carry third-party copyright.
+    allowed_content: [study_records_with_attribution]
+    prohibited_content: [display_without_processing_date]
+    external_id: NCT number
+    required_metadata: [nct_id, title, status, last_update_posted, has_results, data_processed_date]
+    update_strategy: Weekly incremental by last update; store dataTimestamp from the version endpoint.
+    provenance: [nct_id, url, source_version, retrieved_at, content_sha256]
+    enabled: false
+    verification:
+      status: OFFICIAL_SUMMARY
+      checked_on: 2026-12-29
+      notes: "A registered trial is not evidence of effect; quality tier stays UNGRADED unless results are cited."
+      references: [https://clinicaltrials.gov/about-site/terms-conditions]
+
+  - source_system: MEDLINEPLUS
+    name: MedlinePlus
+    publisher: US National Library of Medicine
+    homepage: https://medlineplus.gov/about/developers/
+    access_method: Health topic web service and MedlinePlus Connect
+    rate_limit: pending confirmation
+    credentials: none
+    licensing: Mixed. NLM-written health topics are expected to be reusable; encyclopedia and drug monographs are licensed third-party content.
+    allowed_content: [nlm_authored_health_topic_summaries]
+    prohibited_content: [medical_encyclopedia, drug_monographs, images]
+    external_id: MedlinePlus topic id
+    required_metadata: [topic_id, title, url, language, last_updated]
+    update_strategy: Weekly topic XML refresh.
+    provenance: [topic_id, url, retrieved_at, content_sha256]
+    enabled: false
+    verification: {status: PENDING, checked_on: 2026-12-29}
+
+  - source_system: LOINC
+    name: LOINC
+    publisher: Regenstrief Institute
+    homepage: https://loinc.org/license/
+    access_method: Release download after free registration and licence acceptance
+    rate_limit: not applicable
+    credentials: LOINC account held by the operator
+    licensing: Free use with the required copyright notice; some answer lists and surveys carry third-party terms; parts may not be used as a standalone terminology.
+    allowed_content: [code, long_common_name, axes, units, with_notice]
+    prohibited_content: [committing_the_table_to_this_public_repository, third_party_answer_lists_until_reviewed]
+    external_id: LOINC code
+    required_metadata: [loinc_num, long_common_name, status, release_version]
+    update_strategy: Load each LOINC release manually; keep the release version with every mapping.
+    provenance: [loinc_num, source_version, retrieved_at, content_sha256]
+    enabled: false
+    verification: {status: SECONDARY, checked_on: 2026-12-29, notes: "Current licence text must be read and accepted by the operator."}
+
+  - source_system: UCUM
+    name: Unified Code for Units of Measure
+    publisher: Regenstrief Institute and the UCUM Organization
+    homepage: https://ucum.org/license
+    access_method: ucum-essence.xml release file
+    rate_limit: not applicable
+    credentials: none expected
+    licensing: BSD-like terms requiring notice and disclaimer (secondary source).
+    allowed_content: [unit_codes_and_definitions_with_notice]
+    prohibited_content: [modified_definitions_presented_as_ucum]
+    external_id: UCUM code
+    required_metadata: [ucum_code, release_version]
+    update_strategy: Pin a release; upgrade deliberately with conversion regression tests.
+    provenance: [ucum_code, source_version, content_sha256]
+    enabled: false
+    verification: {status: SECONDARY, checked_on: 2026-12-29}

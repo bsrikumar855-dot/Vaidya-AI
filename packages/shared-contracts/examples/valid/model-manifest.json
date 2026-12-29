@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "fixture-model",
+  "family": "Contract fixture",
+  "version": null,
+  "engine_ids": [
+    "E06"
+  ],
+  "modalities": [
+    "XRAY"
+  ],
+  "tasks": [
+    "contract_test"
+  ],
+  "intended_use": "Contract tests only.",
+  "unsupported_uses": [
+    "Any medical use"
+  ],
+  "checkpoint_source": null,
+  "license": {
+    "code": null,
+    "weights": null,
+    "training_data": null,
+    "verified": false
+  },
+  "checksum_sha256": null,
+  "input_format": null,
+  "preprocessing": [],
+  "output_schema": "ClinicalObservation",
+  "hardware": {
+    "accelerator": "PENDING",
+    "min_memory_gb": null
+  },
+  "evaluation_datasets": [],
+  "evaluation_result_ids": [],
+  "known_limitations": [
+    "Not a real model"
+  ],
+  "readiness_conditions": [
+    "Never ready"
+  ],
+  "release": "V1",
+  "implementation_status": "NOT_STARTED",
+  "availability": "UNAVAILABLE",
+  "pending_validation": [
+    "version",
+    "license",
+    "checkpoint_source",
+    "checksum_sha256"
+  ]
+}

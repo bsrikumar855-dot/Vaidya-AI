@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/analysis-request.schema.json",
+  "title": "AnalysisRequest",
+  "description": "API-level request to start asynchronous intelligence work. Accepted requests return a JobStatus.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "analysis_type": {
+      "$ref": "common.schema.json#/$defs/AnalysisType"
+    },
+    "artifact_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "claim_text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "question": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "requested_by": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_cost_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_wall_time_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_agent_steps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "max_cost_usd",
+        "max_wall_time_ms",
+        "max_agent_steps"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "created_at",
+    "provenance",
+    "analysis_type",
+    "artifact_ids",
+    "claim_text",
+    "question",
+    "requested_by",
+    "idempotency_key",
+    "budget"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "analysis_type": {
+            "const": "CLAIM_VERIFICATION"
+          }
+        },
+        "required": [
+          "analysis_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "claim_text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis_type": {
+            "const": "RESEARCH"
+          }
+        },
+        "required": [
+          "analysis_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "question": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis_type": {
+            "enum": [
+              "DOCUMENT",
+              "IMAGE",
+              "MULTIMODAL"
+            ]
+          }
+        },
+        "required": [
+          "analysis_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "artifact_ids": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

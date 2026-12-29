@@ -1,0 +1,747 @@
+[
+  {
+    "contract": "EngineResult",
+    "reason": "unavailable engine cannot return findings",
+    "override": {
+      "findings": [
+        {
+          "schema_version": "1.0.0",
+          "id": "cb513072-07da-5b46-ba3c-fb57d2044f1e",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "category": "LABORATORY",
+          "label": "Example analyte",
+          "code_system": null,
+          "code": null,
+          "quantity": {
+            "value": 1,
+            "unit": "unit",
+            "ucum_unit": null,
+            "reference_low": null,
+            "reference_high": null
+          },
+          "text_value": null,
+          "assertion": "PRESENT",
+          "observed_at": null,
+          "source_spans": [
+            {
+              "artifact_id": "92466a06-06d5-5d71-a36d-0398db0de8f5",
+              "page": 1,
+              "char_start": 0,
+              "char_end": 14,
+              "bounding_box": {
+                "x": 0.1,
+                "y": 0.1,
+                "width": 0.2,
+                "height": 0.05
+              },
+              "quoted_text": "EXAMPLE 1 unit"
+            }
+          ],
+          "model_run_id": null,
+          "confidence": null,
+          "readability": "READABLE",
+          "execution_mode": "FIXTURE",
+          "limitations": [
+            {
+              "code": "CONTRACT_FIXTURE",
+              "message": "Synthetic example used only for contract tests."
+            }
+          ],
+          "requires_review": true
+        }
+      ]
+    }
+  },
+  {
+    "contract": "EngineResult",
+    "reason": "unavailable engine must explain itself",
+    "override": {
+      "errors": []
+    }
+  },
+  {
+    "contract": "EngineResult",
+    "reason": "unavailable status cannot claim LIVE execution",
+    "override": {
+      "execution_mode": "LIVE"
+    }
+  },
+  {
+    "contract": "EngineResult",
+    "reason": "findings always require review",
+    "override": {
+      "status": "SUCCEEDED",
+      "execution_mode": "FIXTURE",
+      "findings": [
+        {
+          "schema_version": "1.0.0",
+          "id": "cb513072-07da-5b46-ba3c-fb57d2044f1e",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "category": "LABORATORY",
+          "label": "Example analyte",
+          "code_system": null,
+          "code": null,
+          "quantity": {
+            "value": 1,
+            "unit": "unit",
+            "ucum_unit": null,
+            "reference_low": null,
+            "reference_high": null
+          },
+          "text_value": null,
+          "assertion": "PRESENT",
+          "observed_at": null,
+          "source_spans": [
+            {
+              "artifact_id": "92466a06-06d5-5d71-a36d-0398db0de8f5",
+              "page": 1,
+              "char_start": 0,
+              "char_end": 14,
+              "bounding_box": {
+                "x": 0.1,
+                "y": 0.1,
+                "width": 0.2,
+                "height": 0.05
+              },
+              "quoted_text": "EXAMPLE 1 unit"
+            }
+          ],
+          "model_run_id": null,
+          "confidence": null,
+          "readability": "READABLE",
+          "execution_mode": "FIXTURE",
+          "limitations": [
+            {
+              "code": "CONTRACT_FIXTURE",
+              "message": "Synthetic example used only for contract tests."
+            }
+          ],
+          "requires_review": true
+        }
+      ],
+      "errors": [],
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "EngineResult",
+    "reason": "unknown engine id",
+    "override": {
+      "engine_id": "E25"
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "SUPPORTED needs a verifier run and citation",
+    "override": {
+      "verdict": "SUPPORTED"
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "unavailable verifier cannot carry confidence",
+    "override": {
+      "confidence": {
+        "value": 0.9,
+        "calibrated": false,
+        "method": "none",
+        "evaluation_reference": null
+      }
+    }
+  },
+  {
+    "contract": "ClinicalClaim",
+    "reason": "SUPPORTED claim needs a verification result",
+    "override": {
+      "verification_status": "SUPPORTED"
+    }
+  },
+  {
+    "contract": "ClinicalObservation",
+    "reason": "unreadable value must not be guessed",
+    "override": {
+      "readability": "UNREADABLE"
+    }
+  },
+  {
+    "contract": "ClinicalObservation",
+    "reason": "non-model observation needs a source span",
+    "override": {
+      "source_spans": []
+    }
+  },
+  {
+    "contract": "ModelManifest",
+    "reason": "AVAILABLE needs verified license, source and checksum",
+    "override": {
+      "availability": "AVAILABLE"
+    }
+  },
+  {
+    "contract": "ModelManifest",
+    "reason": "WORKING needs evaluation evidence",
+    "override": {
+      "implementation_status": "WORKING"
+    }
+  },
+  {
+    "contract": "ClinicalReport",
+    "reason": "approval needs a review record",
+    "override": {
+      "review_status": "APPROVED"
+    }
+  },
+  {
+    "contract": "ClinicalReport",
+    "reason": "fixture content can never be approved",
+    "override": {
+      "review_status": "APPROVED",
+      "review_record_id": "039934af-fc2b-53fc-875c-ac5e068781d9",
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "SafetyDecision",
+    "reason": "review requirement cannot be waived",
+    "override": {
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "SafetyDecision",
+    "reason": "abstention must name its rule",
+    "override": {
+      "triggered_rules": []
+    }
+  },
+  {
+    "contract": "JobStatus",
+    "reason": "FAILED job must carry an error",
+    "override": {
+      "state": "FAILED"
+    }
+  },
+  {
+    "contract": "JobStatus",
+    "reason": "unfinished job cannot be approved",
+    "override": {
+      "review_status": "APPROVED"
+    }
+  },
+  {
+    "contract": "ReviewRecord",
+    "reason": "rejection needs a comment",
+    "override": {
+      "comment": null
+    }
+  },
+  {
+    "contract": "AnalysisRequest",
+    "reason": "document analysis needs an artifact",
+    "override": {
+      "artifact_ids": []
+    }
+  },
+  {
+    "contract": "EvaluationResult",
+    "reason": "simulated evaluations are not results",
+    "override": {
+      "execution_mode": "FIXTURE"
+    }
+  },
+  {
+    "contract": "Artifact",
+    "reason": "unknown fields are rejected",
+    "override": {
+      "patient_name": "nobody"
+    }
+  },
+  {
+    "contract": "Artifact",
+    "reason": "incompatible major version",
+    "override": {
+      "schema_version": "2.0.0"
+    }
+  },
+  {
+    "contract": "JobEvent",
+    "reason": "invalid identifier",
+    "override": {
+      "job_id": "not-a-uuid"
+    }
+  },
+  {
+    "contract": "ModelRun",
+    "reason": "timestamps need a timezone",
+    "override": {
+      "started_at": "yesterday"
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "SUPPORTED cannot come from an unavailable run",
+    "override": {
+      "verdict": "SUPPORTED",
+      "verifier_run_id": "3a41f94f-dc44-5b30-8fad-c63556bbeddd",
+      "errors": [],
+      "execution_mode": "UNAVAILABLE",
+      "supporting_citations": [
+        {
+          "schema_version": "1.0.0",
+          "id": "dc278539-646f-533c-a3f6-303f7ce02057",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "evidence_source_id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+          "evidence_chunk_id": "79bb7d8a-a99d-5a80-93d5-741ab7e1b7e2",
+          "quoted_text": "Placeholder passage",
+          "integrity_status": "VALID",
+          "stance": "SUPPORTS"
+        }
+      ]
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "SUPPORTED needs integrity-checked citations",
+    "override": {
+      "verdict": "SUPPORTED",
+      "verifier_run_id": "3a41f94f-dc44-5b30-8fad-c63556bbeddd",
+      "errors": [],
+      "execution_mode": "FIXTURE",
+      "supporting_citations": [
+        {
+          "schema_version": "1.0.0",
+          "id": "dc278539-646f-533c-a3f6-303f7ce02057",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "evidence_source_id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+          "evidence_chunk_id": "79bb7d8a-a99d-5a80-93d5-741ab7e1b7e2",
+          "quoted_text": "Placeholder passage",
+          "integrity_status": "UNCHECKED",
+          "stance": "SUPPORTS"
+        }
+      ]
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "supporting citation must support",
+    "override": {
+      "verdict": "SUPPORTED",
+      "verifier_run_id": "3a41f94f-dc44-5b30-8fad-c63556bbeddd",
+      "errors": [],
+      "execution_mode": "FIXTURE",
+      "supporting_citations": [
+        {
+          "schema_version": "1.0.0",
+          "id": "dc278539-646f-533c-a3f6-303f7ce02057",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "evidence_source_id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+          "evidence_chunk_id": "79bb7d8a-a99d-5a80-93d5-741ab7e1b7e2",
+          "quoted_text": "Placeholder passage",
+          "integrity_status": "VALID",
+          "stance": "CONTRADICTS"
+        }
+      ]
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "disagreement must be CONFLICTING, not SUPPORTED",
+    "override": {
+      "verdict": "SUPPORTED",
+      "verifier_run_id": "3a41f94f-dc44-5b30-8fad-c63556bbeddd",
+      "errors": [],
+      "execution_mode": "FIXTURE",
+      "supporting_citations": [
+        {
+          "schema_version": "1.0.0",
+          "id": "dc278539-646f-533c-a3f6-303f7ce02057",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "evidence_source_id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+          "evidence_chunk_id": "79bb7d8a-a99d-5a80-93d5-741ab7e1b7e2",
+          "quoted_text": "Placeholder passage",
+          "integrity_status": "VALID",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "contradicting_citations": [
+        {
+          "schema_version": "1.0.0",
+          "id": "dc278539-646f-533c-a3f6-303f7ce02057",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "evidence_source_id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+          "evidence_chunk_id": "79bb7d8a-a99d-5a80-93d5-741ab7e1b7e2",
+          "quoted_text": "Placeholder passage",
+          "integrity_status": "VALID",
+          "stance": "CONTRADICTS"
+        }
+      ]
+    }
+  },
+  {
+    "contract": "VerificationResult",
+    "reason": "verdicts always need human review",
+    "override": {
+      "verdict": "SUPPORTED",
+      "verifier_run_id": "3a41f94f-dc44-5b30-8fad-c63556bbeddd",
+      "errors": [],
+      "execution_mode": "FIXTURE",
+      "supporting_citations": [
+        {
+          "schema_version": "1.0.0",
+          "id": "dc278539-646f-533c-a3f6-303f7ce02057",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "evidence_source_id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+          "evidence_chunk_id": "79bb7d8a-a99d-5a80-93d5-741ab7e1b7e2",
+          "quoted_text": "Placeholder passage",
+          "integrity_status": "VALID",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "ClinicalClaim",
+    "reason": "generated claims need review",
+    "override": {
+      "origin": "GENERATED",
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "ClinicalObservation",
+    "reason": "observations need review",
+    "override": {
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "ClinicalObservation",
+    "reason": "unavailable run cannot carry a value",
+    "override": {
+      "execution_mode": "UNAVAILABLE"
+    }
+  },
+  {
+    "contract": "ClinicalReport",
+    "reason": "unapproved report needs review",
+    "override": {
+      "requires_review": false
+    }
+  },
+  {
+    "contract": "JobStatus",
+    "reason": "fixture job cannot be approved",
+    "override": {
+      "state": "COMPLETED",
+      "review_status": "APPROVED"
+    }
+  },
+  {
+    "contract": "JobStatus",
+    "reason": "unavailable work cannot be completed",
+    "override": {
+      "state": "COMPLETED",
+      "execution_mode": "UNAVAILABLE"
+    }
+  },
+  {
+    "contract": "EngineResult",
+    "reason": "failed engine cannot return findings",
+    "override": {
+      "status": "FAILED",
+      "execution_mode": "FIXTURE",
+      "findings": [
+        {
+          "schema_version": "1.0.0",
+          "id": "cb513072-07da-5b46-ba3c-fb57d2044f1e",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "category": "LABORATORY",
+          "label": "Example analyte",
+          "code_system": null,
+          "code": null,
+          "quantity": {
+            "value": 1,
+            "unit": "unit",
+            "ucum_unit": null,
+            "reference_low": null,
+            "reference_high": null
+          },
+          "text_value": null,
+          "assertion": "PRESENT",
+          "observed_at": null,
+          "source_spans": [
+            {
+              "artifact_id": "92466a06-06d5-5d71-a36d-0398db0de8f5",
+              "page": 1,
+              "char_start": 0,
+              "char_end": 14,
+              "bounding_box": {
+                "x": 0.1,
+                "y": 0.1,
+                "width": 0.2,
+                "height": 0.05
+              },
+              "quoted_text": "EXAMPLE 1 unit"
+            }
+          ],
+          "model_run_id": null,
+          "confidence": null,
+          "readability": "READABLE",
+          "execution_mode": "FIXTURE",
+          "limitations": [
+            {
+              "code": "CONTRACT_FIXTURE",
+              "message": "Synthetic example used only for contract tests."
+            }
+          ],
+          "requires_review": true
+        }
+      ],
+      "requires_review": true
+    }
+  },
+  {
+    "contract": "EngineResult",
+    "reason": "live result cannot contain fixture findings",
+    "override": {
+      "status": "SUCCEEDED",
+      "execution_mode": "LIVE",
+      "findings": [
+        {
+          "schema_version": "1.0.0",
+          "id": "cb513072-07da-5b46-ba3c-fb57d2044f1e",
+          "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+          "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+          "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+          "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+          "created_at": "2026-01-15T09:30:00Z",
+          "provenance": {
+            "produced_by": "contract-fixture",
+            "producer_version": "1.0.0",
+            "source_artifact_ids": [
+              "92466a06-06d5-5d71-a36d-0398db0de8f5"
+            ],
+            "parent_ids": [],
+            "notes": "Synthetic contract example. Not medical data."
+          },
+          "category": "LABORATORY",
+          "label": "Example analyte",
+          "code_system": null,
+          "code": null,
+          "quantity": {
+            "value": 1,
+            "unit": "unit",
+            "ucum_unit": null,
+            "reference_low": null,
+            "reference_high": null
+          },
+          "text_value": null,
+          "assertion": "PRESENT",
+          "observed_at": null,
+          "source_spans": [
+            {
+              "artifact_id": "92466a06-06d5-5d71-a36d-0398db0de8f5",
+              "page": 1,
+              "char_start": 0,
+              "char_end": 14,
+              "bounding_box": {
+                "x": 0.1,
+                "y": 0.1,
+                "width": 0.2,
+                "height": 0.05
+              },
+              "quoted_text": "EXAMPLE 1 unit"
+            }
+          ],
+          "model_run_id": null,
+          "confidence": null,
+          "readability": "READABLE",
+          "execution_mode": "FIXTURE",
+          "limitations": [
+            {
+              "code": "CONTRACT_FIXTURE",
+              "message": "Synthetic example used only for contract tests."
+            }
+          ],
+          "requires_review": true
+        }
+      ],
+      "requires_review": true
+    }
+  },
+  {
+    "contract": "ModelRun",
+    "reason": "unavailable model did not run live",
+    "override": {
+      "execution_mode": "LIVE"
+    }
+  },
+  {
+    "contract": "AgentRun",
+    "reason": "success needs an execution",
+    "override": {
+      "status": "SUCCEEDED"
+    }
+  },
+  {
+    "contract": "SafetyDecision",
+    "reason": "unknown safety rule",
+    "override": {
+      "triggered_rules": [
+        "SAFE-99"
+      ]
+    }
+  },
+  {
+    "contract": "SafetyDecision",
+    "reason": "blocking rule cannot be allowed",
+    "override": {
+      "decision": "ALLOW_FOR_REVIEW",
+      "triggered_rules": [
+        "SAFE-05"
+      ]
+    }
+  },
+  {
+    "contract": "ClinicalObservation",
+    "reason": "calibration needs evidence",
+    "override": {
+      "confidence": {
+        "value": 0.5,
+        "calibrated": true,
+        "method": "platt",
+        "evaluation_reference": null
+      }
+    }
+  },
+  {
+    "contract": "ModelManifest",
+    "reason": "verified licence cannot be unknown",
+    "override": {
+      "license": {
+        "code": null,
+        "weights": null,
+        "training_data": null,
+        "verified": true
+      }
+    }
+  }
+]

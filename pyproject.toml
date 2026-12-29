@@ -1,0 +1,72 @@
+# Root Python workspace and shared tool configuration.
+# Distributions: vaidya-contracts, vaidya-intelligence, vaidya-model-service, vaidya-backend.
+[project]
+name = "vaidya-ai-workspace"
+version = "0.1.0"
+description = "Vaidya AI development workspace (not published)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "vaidya-contracts",
+  "vaidya-intelligence",
+  "vaidya-backend",
+  "vaidya-model-service",
+]
+
+[dependency-groups]
+dev = [
+  "bandit>=1.9,<2",
+  "datamodel-code-generator==0.118.0",
+  "detect-secrets>=1.5,<2",
+  "mypy>=2.5,<3",
+  "openapi-spec-validator>=0.9,<0.10",
+  "pip-audit>=2.10,<3",
+  "pytest>=9.2,<10",
+  "ruff>=0.17.8,<0.18",
+  "types-jsonschema",
+  "types-pyyaml",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["backend", "intelligence", "model-service", "packages/shared-contracts"]
+
+[tool.uv.sources]
+vaidya-contracts = { workspace = true }
+vaidya-intelligence = { workspace = true }
+vaidya-backend = { workspace = true }
+vaidya-model-service = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["packages/shared-contracts/python/vaidya_contracts/models.py", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S106"]
+"tests/**" = ["S101", "S106", "S603", "S607"]
+"scripts/**" = ["S603", "S607"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "intelligence", "model_service", "vaidya_contracts"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = [".", "backend", "packages/shared-contracts/python"]
+explicit_package_bases = true
+packages = ["app", "intelligence", "vaidya_contracts"]
+exclude = ["node_modules", "tests/"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/shared-contracts/tests", "intelligence/tests", "model-service/tests", "backend/tests", "tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+  "integration: needs PostgreSQL/Redis/Qdrant/object storage reachable; skipped when not configured",
+]

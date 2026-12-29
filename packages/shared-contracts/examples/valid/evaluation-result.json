@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "id": "ff4c5658-8a7a-5937-9134-d827df731020",
+  "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+  "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+  "created_at": "2026-01-15T09:30:00Z",
+  "provenance": {
+    "produced_by": "contract-fixture",
+    "producer_version": "1.0.0",
+    "source_artifact_ids": [
+      "92466a06-06d5-5d71-a36d-0398db0de8f5"
+    ],
+    "parent_ids": [],
+    "notes": "Synthetic contract example. Not medical data."
+  },
+  "evaluation_run_id": "0f500134-8087-597f-a83b-d4cdf65e2070",
+  "subject_type": "ENGINE",
+  "subject_id": "E03",
+  "subject_version": "0.0.0",
+  "dataset_id": "contract-fixture",
+  "dataset_version": "0",
+  "dataset_kind": "SYNTHETIC",
+  "sample_count": 1,
+  "metrics": [
+    {
+      "name": "placeholder_metric",
+      "value": 0,
+      "ci_low": null,
+      "ci_high": null
+    }
+  ],
+  "threshold_met": null,
+  "code_revision": "0000000",
+  "execution_mode": "LIVE",
+  "limitations": [
+    {
+      "code": "CONTRACT_FIXTURE",
+      "message": "Synthetic example used only for contract tests."
+    }
+  ]
+}

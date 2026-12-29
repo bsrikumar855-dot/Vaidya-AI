@@ -1,0 +1,26 @@
+# The import package is `intelligence`; this directory itself is the package root.
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vaidya-intelligence"
+version = "0.1.0"
+description = "Vaidya AI intelligence division: engines, runtime agents and orchestration contracts"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.14,<3", "pyyaml>=6.0.2,<7", "vaidya-contracts"]
+
+[tool.setuptools]
+packages = [
+  "intelligence",
+  "intelligence.contracts",
+  "intelligence.orchestration",
+  "intelligence.orchestration.state",
+  "intelligence.registry",
+]
+
+[tool.setuptools.package-dir]
+intelligence = "."
+
+[tool.setuptools.package-data]
+"intelligence.registry" = ["*.yaml"]

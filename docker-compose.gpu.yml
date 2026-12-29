@@ -1,0 +1,12 @@
+# Adds an NVIDIA GPU to the inference worker. Needs the NVIDIA Container Toolkit on the host.
+# docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile inference up
+# Configuration only: no GPU model exists yet and this file has not been run on GPU hardware.
+services:
+  model-service:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

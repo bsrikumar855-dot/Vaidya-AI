@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/model-manifest.schema.json",
+  "title": "ModelManifest",
+  "description": "Registry entry for a model. Facts that have not been verified are null and listed in pending_validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "model_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "family": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "engine_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/EngineId"
+      },
+      "minItems": 1
+    },
+    "modalities": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Modality"
+      },
+      "minItems": 1
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "intended_use": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unsupported_uses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "checkpoint_source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "weights": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "training_data": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "weights",
+        "training_data",
+        "verified"
+      ]
+    },
+    "checksum_sha256": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "input_format": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "preprocessing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "output_schema": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Contract name of the output."
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accelerator": {
+          "type": "string",
+          "enum": [
+            "CPU",
+            "GPU",
+            "CPU_OR_GPU",
+            "PENDING"
+          ]
+        },
+        "min_memory_gb": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "accelerator",
+        "min_memory_gb"
+      ]
+    },
+    "evaluation_datasets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evaluation_result_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "known_limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "readiness_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "release": {
+      "type": "string",
+      "enum": [
+        "V1",
+        "V2",
+        "V3"
+      ]
+    },
+    "implementation_status": {
+      "$ref": "common.schema.json#/$defs/ImplementationStatus"
+    },
+    "availability": {
+      "type": "string",
+      "description": "AVAILABLE requires a verified license, checkpoint source and checksum.",
+      "enum": [
+        "AVAILABLE",
+        "UNAVAILABLE"
+      ]
+    },
+    "pending_validation": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Names of fields that still need verification."
+    }
+  },
+  "required": [
+    "schema_version",
+    "model_id",
+    "family",
+    "version",
+    "engine_ids",
+    "modalities",
+    "tasks",
+    "intended_use",
+    "unsupported_uses",
+    "checkpoint_source",
+    "license",
+    "checksum_sha256",
+    "input_format",
+    "preprocessing",
+    "output_schema",
+    "hardware",
+    "evaluation_datasets",
+    "evaluation_result_ids",
+    "known_limitations",
+    "readiness_conditions",
+    "release",
+    "implementation_status",
+    "availability",
+    "pending_validation"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "availability": {
+            "const": "AVAILABLE"
+          }
+        },
+        "required": [
+          "availability"
+        ]
+      },
+      "then": {
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "checkpoint_source": {
+            "type": "string"
+          },
+          "checksum_sha256": {
+            "type": "string"
+          },
+          "license": {
+            "properties": {
+              "verified": {
+                "const": true
+              }
+            }
+          },
+          "pending_validation": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "implementation_status": {
+            "const": "WORKING"
+          }
+        },
+        "required": [
+          "implementation_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "evaluation_result_ids": {
+            "minItems": 1
+          },
+          "availability": {
+            "const": "AVAILABLE"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "license": {
+            "properties": {
+              "verified": {
+                "const": true
+              }
+            },
+            "required": [
+              "verified"
+            ]
+          }
+        },
+        "required": [
+          "license"
+        ]
+      },
+      "then": {
+        "properties": {
+          "license": {
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "weights": {
+                "type": "string"
+              },
+              "training_data": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

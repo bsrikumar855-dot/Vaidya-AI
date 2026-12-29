@@ -1,0 +1,2797 @@
+# Canonical backlog. Edit here, then run `make generate`.
+# owner is the one accountable party (claude-code, codex or shared; a shared task's lead is the codex/claude-code
+# party named in OWNERSHIP_MATRIX.md). covers lists engines, agents and routes delivered by the task.
+# evidence lists commands or CI runs that prove the acceptance criteria; WORKING is refused without it.
+phases:
+  P0: Foundation
+  P1: Platform core
+  P2: Documents and knowledge ingestion
+  P3: Imaging, retrieval and verification
+  P4: Orchestration, fusion, review and reports
+  P5: Hardening and V1 release
+  P6: V2 advanced imaging
+  P7: V3 further modalities, voice and languages
+tasks:
+
+  - id: FOUNDATION-001
+    title: Persistent context and documentation set
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FND-01]
+    covers: []
+    depends_on: []
+    modules: [docs, AGENTS.md, CLAUDE.md]
+    contracts: []
+    description: Audit, product, architecture, intelligence, security, evaluation, development and handoff documents
+      listed in the brief.
+    deliverable: Complete, linked documentation set
+    acceptance:
+      - Every document in the brief exists
+      - Local links resolve
+    tests:
+      - scripts/validation link check
+    blockers: []
+    evidence:
+      - "scripts/validation/check_structure.py and check_links.py pass (2026-12-29)"
+      - "docs/audits/FOUNDATION_AUDIT.md: independent audit, findings resolved"
+
+  - id: FOUNDATION-002
+    title: Shared contracts v1
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FND-02, NFR-08]
+    covers: []
+    depends_on: []
+    modules: [packages/shared-contracts]
+    contracts: [all]
+    description: 26 JSON Schemas with generated Pydantic and TypeScript types, a job state machine and shared examples.
+    deliverable: Versioned contract package
+    acceptance:
+      - Generated files match schemas
+      - Valid examples accepted and unsafe examples rejected in both languages
+    tests: [packages/shared-contracts/tests/test_contracts.py, packages/shared-contracts/tests/contracts.test.ts]
+    blockers: []
+    evidence:
+      - "pytest and vitest contract suites pass, 72 TypeScript tests (2026-12-29)"
+      - "generate.py --check clean"
+
+  - id: FOUNDATION-003
+    title: Backend skeleton
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FND-04]
+    covers: []
+    depends_on: [FOUNDATION-002, FOUNDATION-005]
+    modules: [backend/app]
+    contracts: [EngineError]
+    description: FastAPI app with settings, correlation ids, structured errors and logs, liveness, readiness and capabilities.
+    deliverable: Runnable API
+    acceptance:
+      - Starts without paid credentials
+      - Readiness is 503 when a required dependency is down
+      - Unknown routes return a structured error
+    tests: [backend/tests]
+    blockers: []
+    evidence:
+      - "backend tests pass; compose stack returned 200, and 503 with Redis stopped (2026-12-29)"
+
+  - id: FOUNDATION-004
+    title: Frontend shell
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FND-03]
+    covers: []
+    depends_on: [FOUNDATION-003]
+    modules: [frontend, packages/design-system]
+    contracts: []
+    description: Next.js shell with tokens, light and dark themes, navigation and a development-state page for each
+      route.
+    deliverable: Buildable frontend
+    acceptance:
+      - Production build succeeds
+      - All 18 routes render
+      - No clinical sample data is shown
+    tests:
+      - frontend unit tests
+      - next build
+    blockers: []
+    evidence:
+      - "next build passes; Playwright 44 of 44 over 18 routes (2026-12-29)"
+
+  - id: FOUNDATION-005
+    title: Engine, agent and model registries
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FND-05]
+    covers: []
+    depends_on: [FOUNDATION-002]
+    modules: [intelligence/registry, intelligence/contracts, model-service/manifests]
+    contracts: [EngineRequest, EngineResult, ModelManifest]
+    description: YAML registries, engine protocol and explicit not-implemented behaviour.
+    deliverable: Loadable registries and protocol
+    acceptance:
+      - 24 engines and 8 agents load
+      - Executing any engine returns NOT_IMPLEMENTED
+      - Every model is UNAVAILABLE
+    tests: [intelligence/tests, model-service/tests]
+    blockers: []
+    evidence:
+      - "intelligence and model-service tests pass (2026-12-29)"
+
+  - id: FOUNDATION-006
+    title: Foundation database migration
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: S
+    owner: codex
+    requirements: [FND-04, FND-06]
+    covers: []
+    depends_on: []
+    modules: [backend/migrations, backend/app/database]
+    contracts: [AuditEvent]
+    description: Alembic setup and only the tables the skeleton needs; full target schema documented.
+    deliverable: Reversible first migration
+    acceptance:
+      - Upgrade and downgrade succeed on PostgreSQL
+    tests:
+      - backend migration test
+    blockers: []
+    evidence:
+      - "upgrade, downgrade, isolation and append-only tests pass on postgres:17-alpine (2026-12-29)"
+
+  - id: FOUNDATION-007
+    title: Compose development infrastructure
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FND-06, NFR-07]
+    covers: []
+    depends_on: [FOUNDATION-003, FOUNDATION-004]
+    modules: [docker-compose.yml, docker-compose.gpu.yml, infrastructure]
+    contracts: []
+    description: PostgreSQL, Redis, Qdrant, SeaweedFS, backend and frontend, with optional identity and GPU profiles.
+    deliverable: One-command development stack
+    acceptance:
+      - Services become healthy
+      - Data survives restart
+      - No GPU or paid key needed
+    tests:
+      - docker compose config
+      - docker compose up smoke check
+    blockers: []
+    evidence:
+      - "stack and inference profile healthy in the sandbox and in GitHub Actions (2026-12-29)"
+      - "PostgreSQL, Redis, Qdrant and object data survived down and up"
+
+  - id: FOUNDATION-008
+    title: CI and developer commands
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FND-07, SEC-13]
+    covers: []
+    depends_on: [FOUNDATION-001, FOUNDATION-002, FOUNDATION-003, FOUNDATION-004]
+    modules: [.github/workflows, scripts, Makefile]
+    contracts: []
+    description: Make targets, a cross-platform script and pull request workflows.
+    deliverable: Automated quality gate
+    acceptance:
+      - Each check in brief section 25 runs in CI or is recorded as not run
+    tests:
+      - GitHub Actions run
+    blockers: []
+    evidence:
+      - "GitHub Actions jobs python, contracts, frontend, validate, security and docker pass at 645b816 (2026-12-29)"
+
+  - id: FOUNDATION-009
+    title: Owner review of the foundation
+    phase: P0
+    release: V1
+    status: WORKING
+    priority: P0
+    complexity: S
+    owner: shared
+    requirements: [FND-01]
+    covers: []
+    depends_on: [FOUNDATION-001, FOUNDATION-002, FOUNDATION-003, FOUNDATION-004, FOUNDATION-005, FOUNDATION-006, FOUNDATION-007,
+      FOUNDATION-008]
+    modules: [docs/handoff]
+    contracts: []
+    description: The repository owner reviews the completion report, resolves licensing choices and approves Phase
+      1.
+    deliverable: Recorded approval
+    acceptance:
+      - Approval recorded in INTEGRATION_LOG.md
+    tests:
+      - manual review
+    blockers: []
+    evidence:
+      - "Owner approval recorded in docs/development/INTEGRATION_LOG.md (2026-12-29); licensing choices stay open as B-01 and B-02"
+
+  - id: BACKEND-001
+    title: OIDC authentication
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0101, SEC-01]
+    covers: []
+    depends_on: [FOUNDATION-009]
+    modules: [backend/app/core/security, infrastructure/auth]
+    contracts: [AuditEvent]
+    description: Authorization code flow with PKCE, server-side token validation, revocable sessions.
+    deliverable: Login, session and logout endpoints
+    acceptance:
+      - Expired, revoked and wrongly signed tokens are rejected
+      - Keycloak profile works locally
+    tests:
+      - token validation unit tests
+      - Keycloak integration test
+    blockers:
+      - quay.io was unreachable from the hosted session; use the Docker Hub Keycloak image
+    evidence: []
+
+  - id: BACKEND-002
+    title: Workspaces, membership and roles
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0102, SEC-02]
+    covers: []
+    depends_on: [BACKEND-001]
+    modules: [backend/app/api/v1, backend/app/services, backend/app/core/policies]
+    contracts: [AuditEvent]
+    description: Workspace CRUD, invitations and a deny-by-default permission dependency.
+    deliverable: Workspace API and policy module
+    acceptance:
+      - Every role/action pair in AUTHORIZATION_MATRIX.md is tested
+      - Only clinician_reviewer may approve
+    tests:
+      - authorization matrix tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-003
+    title: Workspace isolation with row-level security
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0103, SEC-03, SAFE-09]
+    covers: []
+    depends_on: [BACKEND-002]
+    modules: [backend/app/database, backend/migrations]
+    contracts: []
+    description: Set the workspace per transaction, enforce RLS policies and case-level checks.
+    deliverable: RLS policies and session helper
+    acceptance:
+      - Cross-workspace reads and writes fail even with a crafted query
+      - The API logs in as a member of vaidya_app that owns no table (Compose currently uses the owner, which bypasses RLS)
+      - Denials are audited
+    tests:
+      - tests/security isolation suite
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-004
+    title: Append-only audit log
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [SEC-09, SAFE-09]
+    covers: []
+    depends_on: [BACKEND-002]
+    modules: [backend/app/core/events, backend/app/repositories]
+    contracts: [AuditEvent]
+    description: Write audit events in the same transaction as the change and block update and delete.
+    deliverable: Audit writer and query
+    acceptance:
+      - Update and delete raise in PostgreSQL
+      - No clinical content in metadata
+    tests:
+      - audit immutability test
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-005
+    title: Case management API
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FR-0301]
+    covers: []
+    depends_on: [BACKEND-003, BACKEND-004]
+    modules: [backend/app/api/v1, backend/app/domain]
+    contracts: [ClinicalCase]
+    description: Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
+    deliverable: Case endpoints
+    acceptance:
+      - Stale version returns CONFLICT
+      - Archived cases reject new analyses
+    tests:
+      - case API tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-006
+    title: Artifact upload and retrieval
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0302, SEC-04]
+    covers: []
+    depends_on: [BACKEND-005]
+    modules: [backend/app/services, intelligence/providers/storage]
+    contracts: [Artifact, EngineError]
+    description: Streamed upload to quarantine, hashing, content-type detection and short-lived downloads.
+    deliverable: Artifact endpoints
+    acceptance:
+      - Oversized and mismatched files are rejected
+      - Storage keys are never public URLs
+    tests:
+      - upload tests
+      - storage integration test
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-007
+    title: Asynchronous job system
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [NFR-02, NFR-04]
+    covers: []
+    depends_on: [BACKEND-005]
+    modules: [backend/app/workers, backend/app/services]
+    contracts: [AnalysisRequest, JobStatus, WorkflowRun]
+    description: Celery queues, idempotent submission, guarded state transitions and stuck-job recovery.
+    deliverable: Job service and workers
+    acceptance:
+      - Repeated idempotency key returns the same job
+      - Killing a worker never leaves a job running forever
+      - Illegal transitions are refused
+    tests:
+      - job state tests
+      - worker kill test
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-008
+    title: Job events and cancellation
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [FR-1102]
+    covers: []
+    depends_on: [BACKEND-007]
+    modules: [backend/app/api/v1, backend/app/core/events]
+    contracts: [JobEvent, JobStatus]
+    description: SSE stream with Last-Event-ID resume, plus cooperative cancellation.
+    deliverable: Event and cancel endpoints
+    acceptance:
+      - Reconnect loses no event
+      - Cancel ends in CANCELLED
+    tests:
+      - SSE resume test
+      - cancellation test
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-020
+    title: ADR for durable execution and safety records
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: S
+    owner: codex
+    requirements: [FR-1101, FR-1102, SAFE-10]
+    covers: []
+    depends_on: []
+    modules: [docs/decisions, docs/database]
+    contracts: [EngineResult, SafetyDecision, JobEvent, ClinicalEntity]
+    description: Decide on engine_runs, safety_decisions, job_events and clinical_entities, which the brief's table list lacks.
+    deliverable: Accepted ADR and updated target schema
+    acceptance:
+      - Every contract that must be durable has a table
+    tests:
+      - document review
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-009
+    title: Intelligence schema migrations
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-1101, FR-1001]
+    covers: []
+    depends_on: [BACKEND-003, BACKEND-020]
+    modules: [backend/migrations, backend/app/database]
+    contracts: [WorkflowRun, AgentRun, ModelRun, ClinicalObservation]
+    description: Migrations for runs, observations, evidence, claims, graph, reviews, reports and evaluation tables.
+    deliverable: Reviewed migration set
+    acceptance:
+      - Schema matches DATABASE_SCHEMA.md
+      - Every tenant table has RLS
+    tests:
+      - migration round-trip test
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-001
+    title: Rate and size limits
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: S
+    owner: codex
+    requirements: [SEC-05]
+    covers: []
+    depends_on: [BACKEND-002]
+    modules: [backend/app/core/security]
+    contracts: [EngineError]
+    description: Per-user and per-workspace limits in Redis with fail-closed login limits.
+    deliverable: Limiter dependency
+    acceptance:
+      - 429 uses RATE_LIMITED with Retry-After
+    tests:
+      - rate limit tests
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-002
+    title: Malware scanning and quarantine
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [SEC-04]
+    covers: []
+    depends_on: [BACKEND-006]
+    modules: [backend/app/workers, infrastructure/docker]
+    contracts: [Artifact]
+    description: Scan uploads before they leave quarantine.
+    deliverable: Scanner worker
+    acceptance:
+      - EICAR file is rejected
+      - Scanner outage leaves files quarantined
+    tests:
+      - tests/security upload suite
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-001
+    title: Generated API client
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: S
+    owner: codex
+    requirements: [NFR-08]
+    covers: []
+    depends_on: [BACKEND-005]
+    modules: [packages/api-client, docs/api]
+    contracts: [all]
+    description: Generate the TypeScript client from the served OpenAPI document and check drift.
+    deliverable: packages/api-client
+    acceptance:
+      - CI fails on breaking API changes
+    tests:
+      - OpenAPI diff check
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-001
+    title: Design system components
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [NFR-03]
+    covers: []
+    depends_on: [FOUNDATION-009]
+    modules: [packages/design-system, frontend/src/components/ui]
+    contracts: []
+    description: Accessible primitives, status and provenance components used by every workspace.
+    deliverable: Component library
+    acceptance:
+      - Keyboard and contrast checks pass in both themes
+    tests:
+      - component tests
+      - axe checks
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-002
+    title: Landing, login and onboarding
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [FR-0101, FR-0102]
+    covers: [/, /login, /onboarding]
+    depends_on: [FRONTEND-001, BACKEND-002, INTEGRATION-001]
+    modules: [frontend/src/app]
+    contracts: []
+    description: Public page, OIDC sign-in and first workspace creation.
+    deliverable: Three routes
+    acceptance:
+      - A new user reaches an empty dashboard
+      - No clinical validation claim appears
+    tests:
+      - Playwright onboarding flow
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-003
+    title: Case workspace
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0301, FR-0302]
+    covers: [/cases, '/cases/[id]']
+    depends_on: [FRONTEND-002, BACKEND-006, BACKEND-008]
+    modules: [frontend/src/features/cases]
+    contracts: [ClinicalCase, Artifact, JobEvent]
+    description: Case list, case detail and artifact upload with live processing status.
+    deliverable: Case routes
+    acceptance:
+      - Upload rejection shows the reason
+      - Status updates without reload
+    tests:
+      - Playwright case flow
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-004
+    title: Settings and administration
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P2
+    complexity: M
+    owner: codex
+    requirements: [FR-0104]
+    covers: [/settings, /admin]
+    depends_on: [FRONTEND-002, BACKEND-010]
+    modules: [frontend/src/features/admin]
+    contracts: [ModelManifest]
+    description: Members, roles, policies and model or provider availability.
+    deliverable: Settings and admin routes
+    acceptance:
+      - Non-admins cannot load or see admin data
+    tests:
+      - role visibility tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-010
+    title: Administration API
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P2
+    complexity: M
+    owner: codex
+    requirements: [FR-0104]
+    covers: []
+    depends_on: [BACKEND-002, BACKEND-004]
+    modules: [backend/app/api/v1]
+    contracts: [ModelManifest, AuditEvent]
+    description: Member, policy, provider and model availability management.
+    deliverable: Admin endpoints
+    acceptance:
+      - Every change is audited
+      - A model without a verified manifest cannot be enabled
+    tests:
+      - admin API tests
+    blockers: []
+    evidence: []
+
+  - id: TEST-001
+    title: Synthetic clinical dataset
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [NFR-06, FR-0401, FR-0404]
+    covers: []
+    depends_on: [FOUNDATION-009]
+    modules: [datasets/synthetic, datasets/manifests]
+    contracts: [EvaluationResult]
+    description: Generated reports, lab tables, notes and scans with known ground truth.
+    deliverable: Versioned dataset and generator
+    acceptance:
+      - Manifest records generator, seed and hashes
+      - Contains no real person
+    tests:
+      - dataset manifest validation
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-023
+    title: E23 Evaluation Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [NFR-06]
+    covers: [E23]
+    depends_on: [TEST-001]
+    modules: [intelligence/engines/evaluation, evaluation]
+    contracts: [EvaluationResult]
+    description: Run datasets against engines and store EvaluationResult with the code revision.
+    deliverable: Evaluation runner
+    acceptance:
+      - Fixture runs can never be stored as results
+      - Metrics carry intervals where defined
+    tests:
+      - evaluation runner tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-024
+    title: E24 Observability Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [NFR-05, FR-1101]
+    covers: [E24]
+    depends_on: [BACKEND-009]
+    modules: [intelligence/engines/observability]
+    contracts: [WorkflowRun, AgentRun, ModelRun]
+    description: Record spans, usage and versions for workflow, agent, engine and model runs.
+    deliverable: Run recorder
+    acceptance:
+      - One correlation id links all levels
+      - Logs contain no clinical text
+    tests:
+      - redaction tests
+      - trace linkage test
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-002
+    title: Worker to engine execution path
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: shared
+    requirements: [FR-1101, FR-1301, NFR-04]
+    covers: []
+    depends_on: [BACKEND-007, BACKEND-009, ENGINE-024]
+    modules: [backend/app/workers, intelligence/orchestration]
+    contracts: [EngineRequest, EngineResult, WorkflowState]
+    description: Workers call engines through the shared protocol, validate results and persist runs.
+    deliverable: Engine runner in workers
+    acceptance:
+      - Invalid engine output is rejected
+      - A not-implemented engine fails its job explicitly
+    tests:
+      - tests/integration engine path
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-001
+    title: E01 Ingestion Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0302, SAFE-02, SEC-04]
+    covers: [E01]
+    depends_on: [INTEGRATION-002, BACKEND-006]
+    modules: [intelligence/engines/ingestion]
+    contracts: [Artifact, EngineResult]
+    description: Decide suitability, extract metadata and split artifacts for processing.
+    deliverable: Ingestion engine
+    acceptance:
+      - Unsupported modality returns UNSUPPORTED_MODALITY
+      - Encrypted and corrupt files fail explicitly
+    tests:
+      - ingestion unit tests
+      - malformed file corpus
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-002
+    title: E02 Privacy Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [SEC-07, SEC-10]
+    covers: [E02]
+    depends_on: [ENGINE-001]
+    modules: [intelligence/engines/privacy]
+    contracts: [Artifact]
+    description: Detect direct identifiers in text and DICOM tags and set data classification.
+    deliverable: Privacy engine
+    acceptance:
+      - Undetermined data stays UNCLASSIFIED and never leaves the platform
+      - Recall is measured on synthetic identifiers
+    tests:
+      - identifier recall evaluation
+    blockers: []
+    evidence: []
+
+  - id: MODEL-001
+    title: OCR model selection
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0402, NFR-06]
+    covers: []
+    depends_on: [TEST-001]
+    modules: [model-service/manifests, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Verify licence, checkpoint and CPU viability of PaddleOCR models and record the manifest.
+    deliverable: Verified OCR manifest
+    acceptance:
+      - Licence and checksum verified
+      - Character error rate reported on synthetic scans
+    tests:
+      - OCR benchmark
+    blockers:
+      - Checkpoint licence not verified
+    evidence: []
+
+  - id: ENGINE-003
+    title: E03 Document Intelligence Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0401, FR-0402, SAFE-03]
+    covers: [E03]
+    depends_on: [ENGINE-001, ENGINE-002, MODEL-001, ENGINE-023]
+    modules: [intelligence/engines/document]
+    contracts: [ClinicalObservation, EngineResult]
+    description: Parse text, layout and tables with coordinates; route scans to OCR.
+    deliverable: Document engine
+    acceptance:
+      - Every value has a page span
+      - Unreadable regions carry no value
+    tests:
+      - document evaluation
+      - OCR degradation tests
+    blockers:
+      - PDF library licence decision (PyMuPDF is AGPL-3.0)
+    evidence: []
+
+  - id: ENGINE-004
+    title: E04 Clinical NLP Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0403]
+    covers: [E04]
+    depends_on: [ENGINE-003]
+    modules: [intelligence/engines/clinical_nlp]
+    contracts: [ClinicalEntity]
+    description: Extract entities with negation, uncertainty, temporality and experiencer.
+    deliverable: Clinical NLP engine
+    acceptance:
+      - Assertion status evaluated separately from span F1
+    tests:
+      - NLP evaluation
+      - negation regression set
+    blockers:
+      - medspaCy 1.3.1 publishes no Python 3.11 wheel; verify source install
+    evidence: []
+
+  - id: ENGINE-005
+    title: E05 Clinical Normalization Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0404]
+    covers: [E05]
+    depends_on: [ENGINE-004, KNOWLEDGE-005]
+    modules: [intelligence/engines/normalization]
+    contracts: [ClinicalObservation]
+    description: Map tests and units to LOINC and UCUM; leave ambiguous values unmapped.
+    deliverable: Normalization engine
+    acceptance:
+      - Ambiguous unit yields null ucum_unit
+      - Conversions are exact and reversible
+    tests:
+      - unit conversion property tests
+    blockers: []
+    evidence: []
+
+  - id: AGENT-002
+    title: A02 Document Agent
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1301, FR-0403]
+    covers: [A02]
+    depends_on: [ENGINE-005, ENGINE-014]
+    modules: [intelligence/agents/document, intelligence/prompts]
+    contracts: [AgentRun, ClinicalObservation]
+    description: Interpret document observations and name what needs more evidence.
+    deliverable: Document agent
+    acceptance:
+      - Cannot create an observation without a source span
+      - Embedded instructions are ignored
+    tests:
+      - agent contract tests
+      - injection corpus
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-014
+    title: E14 Dynamic Model Routing Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-1302, SAFE-01, SAFE-10]
+    covers: [E14]
+    depends_on: [ENGINE-024]
+    modules: [intelligence/engines/model_routing, intelligence/providers/llm]
+    contracts: [ModelReference, ModelRun]
+    description: Select provider and model by policy, data class, budget and readiness.
+    deliverable: Router and LLM adapters
+    acceptance:
+      - 'No silent substitution: every fallback is logged and allowed by policy'
+      - UNCLASSIFIED data never reaches an external provider
+    tests:
+      - routing policy tests
+      - provider failure tests
+    blockers:
+      - Provider data policy needs an owner decision
+    evidence: []
+
+  - id: KNOWLEDGE-001
+    title: Knowledge source registry
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0703]
+    covers: []
+    depends_on: [FOUNDATION-009]
+    modules: [knowledge/source-registry]
+    contracts: [EvidenceSource]
+    description: Record access method, licence, update cadence and allowed content per source.
+    deliverable: Verified registry of ten sources
+    acceptance:
+      - Unverified licence blocks passage storage
+    tests:
+      - registry validation
+    blockers:
+      - Licence terms must be read per source
+    evidence: []
+
+  - id: KNOWLEDGE-002
+    title: PubMed, PMC OA and Europe PMC connectors
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0703, FR-0701]
+    covers: []
+    depends_on: [KNOWLEDGE-001, ENGINE-008]
+    modules: [knowledge/connectors, intelligence/providers/literature]
+    contracts: [EvidenceSource, EvidenceChunk]
+    description: Rate-limited connectors with identifiers, versions and licences.
+    deliverable: Three connectors
+    acceptance:
+      - Non-open full text is never stored
+      - Upstream limits are respected
+    tests:
+      - recorded-response tests
+    blockers: []
+    evidence: []
+
+  - id: KNOWLEDGE-003
+    title: DailyMed, ClinicalTrials.gov and MedlinePlus connectors
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P2
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0703]
+    covers: []
+    depends_on: [KNOWLEDGE-001, ENGINE-008]
+    modules: [knowledge/connectors]
+    contracts: [EvidenceSource]
+    description: Connectors for labels, trials and patient references.
+    deliverable: Three connectors
+    acceptance:
+      - Source version stored per document
+    tests:
+      - recorded-response tests
+    blockers: []
+    evidence: []
+
+  - id: KNOWLEDGE-004
+    title: WHO and NICE guideline ingestion
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P2
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0703]
+    covers: []
+    depends_on: [KNOWLEDGE-001, ENGINE-008]
+    modules: [knowledge/connectors]
+    contracts: [EvidenceSource]
+    description: Ingest only content whose terms permit it.
+    deliverable: Guideline connectors or a recorded refusal
+    acceptance:
+      - No passage stored without a verified licence
+    tests:
+      - licence gate test
+    blockers:
+      - WHO and NICE reuse terms not verified
+    evidence: []
+
+  - id: KNOWLEDGE-005
+    title: LOINC and UCUM terminologies
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: S
+    owner: claude-code
+    requirements: [FR-0404]
+    covers: []
+    depends_on: [KNOWLEDGE-001]
+    modules: [knowledge/pipelines]
+    contracts: [EvidenceSource]
+    description: Load versioned terminology tables.
+    deliverable: Terminology loader
+    acceptance:
+      - Version recorded
+      - LOINC files are not committed
+    tests:
+      - terminology lookup tests
+    blockers:
+      - LOINC requires accepting its licence and an account
+    evidence: []
+
+  - id: KNOWLEDGE-006
+    title: Update and retraction pipeline
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0703]
+    covers: []
+    depends_on: [KNOWLEDGE-002, ENGINE-009]
+    modules: [knowledge/pipelines]
+    contracts: [EvidenceSource]
+    description: Refresh sources, detect retractions and re-index.
+    deliverable: Scheduled refresh
+    acceptance:
+      - Retracted sources are flagged in existing results
+    tests:
+      - retraction propagation test
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-008
+    title: E08 Knowledge Ingestion Engine
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0703, SEC-12]
+    covers: [E08]
+    depends_on: [KNOWLEDGE-001, INTEGRATION-002]
+    modules: [intelligence/engines/knowledge_ingestion, knowledge/ingestion]
+    contracts: [EvidenceSource, EvidenceChunk]
+    description: Clean, chunk, hash and index documents with provenance.
+    deliverable: Ingestion engine
+    acceptance:
+      - Re-ingestion is idempotent
+      - Index can be rebuilt from PostgreSQL
+    tests:
+      - idempotency test
+      - rebuild test
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-011
+    title: Document analysis API
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FR-0401, FR-0404]
+    covers: []
+    depends_on: [INTEGRATION-002]
+    modules: [backend/app/api/v1]
+    contracts: [AnalysisRequest, JobStatus, ClinicalObservation]
+    description: Submit document analyses and read observations, entities and tables.
+    deliverable: Document endpoints
+    acceptance:
+      - Returns 202 with a job id
+      - Never returns findings without provenance
+    tests:
+      - document API tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-005
+    title: Document studio
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0405, FR-0402]
+    covers: [/documents]
+    depends_on: [FRONTEND-003, BACKEND-011]
+    modules: [frontend/src/features/documents]
+    contracts: [ClinicalObservation]
+    description: PDF viewer with extraction panel and source highlighting.
+    deliverable: Documents route
+    acceptance:
+      - Selecting a value highlights its span
+      - Unreadable values are visibly marked
+    tests:
+      - Playwright document flow
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-003
+    title: Document vertical slice
+    phase: P2
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: shared
+    requirements: [FR-0401, FR-0405, NFR-02]
+    covers: []
+    depends_on: [ENGINE-005, FRONTEND-005]
+    modules: [tests/integration, tests/e2e]
+    contracts: [JobStatus]
+    description: Upload to source-linked observations end to end on synthetic data.
+    deliverable: Passing end-to-end flow
+    acceptance:
+      - Runs in Compose on a machine without a GPU
+    tests:
+      - tests/e2e document slice
+    blockers: []
+    evidence: []
+
+  - id: MODEL-002
+    title: Chest X-ray model selection
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0502, NFR-06]
+    covers: []
+    depends_on: [FOUNDATION-009]
+    modules: [model-service/manifests, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Verify licences of code, weights and training data, checkpoint source and labels for candidates.
+    deliverable: Selected model and card
+    acceptance:
+      - Every manifest fact cites its source
+      - No pending_validation field remains
+    tests:
+      - manifest validation
+    blockers:
+      - Weight and training-data licences not verified
+    evidence: []
+
+  - id: MODEL-003
+    title: Inference service
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [SEC-11, SAFE-01, SAFE-11]
+    covers: []
+    depends_on: [FOUNDATION-009]
+    modules: [model-service]
+    contracts: [ModelRun, ModelManifest]
+    description: Load checkpoints by checksum, run inference in isolation and validate output.
+    deliverable: Working inference API
+    acceptance:
+      - Checksum mismatch refuses to load
+      - Missing checkpoint returns MODEL_UNAVAILABLE
+    tests:
+      - checksum tests
+      - invalid output tests
+    blockers: []
+    evidence: []
+
+  - id: MODEL-004
+    title: Chest X-ray evaluation
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0502, NFR-06, FR-1303]
+    covers: []
+    depends_on: [MODEL-002, MODEL-003, ENGINE-023]
+    modules: [evaluation/imaging]
+    contracts: [EvaluationResult]
+    description: Measure discrimination, calibration and subgroup behaviour on a licensed set.
+    deliverable: Benchmark report
+    acceptance:
+      - Thresholds set before the run
+      - Results tied to commit and dataset version
+    tests:
+      - imaging benchmark
+    blockers:
+      - Evaluation dataset access and licence
+      - No GPU available to the hosted session
+    evidence: []
+
+  - id: ENGINE-006
+    title: E06 Medical Imaging Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0501, FR-0502, SAFE-01, SAFE-02]
+    covers: [E06]
+    depends_on: [MODEL-003, MODEL-004, ENGINE-001]
+    modules: [intelligence/engines/imaging]
+    contracts: [ClinicalObservation, ModelRun]
+    description: Validate images, call the model service and map output to observations.
+    deliverable: Imaging engine
+    acceptance:
+      - Non-chest images are rejected
+      - Model limitations attached to every observation
+    tests:
+      - suitability tests
+      - missing-model test
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-021
+    title: E21 Explainability Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0503]
+    covers: [E21]
+    depends_on: [ENGINE-006]
+    modules: [intelligence/engines/explainability]
+    contracts: [Artifact]
+    description: Saliency maps and text evidence attribution with method metadata.
+    deliverable: Explainability engine
+    acceptance:
+      - Method and sanity-check result stored with each map
+    tests:
+      - saliency sanity checks
+    blockers: []
+    evidence: []
+
+  - id: AGENT-003
+    title: A03 Imaging Agent
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1301, FR-0502]
+    covers: [A03]
+    depends_on: [ENGINE-006, ENGINE-014]
+    modules: [intelligence/agents/imaging]
+    contracts: [AgentRun]
+    description: Describe actual model outputs with limitations.
+    deliverable: Imaging agent
+    acceptance:
+      - Cannot mention a finding absent from model output
+    tests:
+      - grounding tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-012
+    title: Imaging analysis API
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FR-0502, FR-0504]
+    covers: []
+    depends_on: [INTEGRATION-002]
+    modules: [backend/app/api/v1]
+    contracts: [AnalysisRequest, ClinicalObservation]
+    description: Submit image analyses; serve images, overlays and results.
+    deliverable: Imaging endpoints
+    acceptance:
+      - Missing model surfaces as MODEL_UNAVAILABLE
+    tests:
+      - imaging API tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-006
+    title: Imaging studio
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: XL
+    owner: codex
+    requirements: [FR-0504, FR-0503]
+    covers: [/imaging]
+    depends_on: [FRONTEND-003, BACKEND-012]
+    modules: [frontend/src/features/imaging]
+    contracts: [ClinicalObservation]
+    description: Cornerstone3D viewer with window/level, zoom, overlays and limitation panel.
+    deliverable: Imaging route
+    acceptance:
+      - DICOM and PNG render
+      - Overlay can always be hidden
+    tests:
+      - Playwright imaging flow
+    blockers: []
+    evidence: []
+
+  - id: MODEL-005
+    title: Embedding and reranker selection
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0701, NFR-06]
+    covers: []
+    depends_on: [ENGINE-023, KNOWLEDGE-002]
+    modules: [evaluation/retrieval, model-service/manifests]
+    contracts: [ModelManifest, EvaluationResult]
+    description: Benchmark biomedical and general models for retrieval on CPU.
+    deliverable: Selected retrieval models
+    acceptance:
+      - Selection backed by recall and nDCG results
+    tests:
+      - retrieval benchmark
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-009
+    title: E09 Hybrid RAG Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0701, SAFE-04, SEC-12]
+    covers: [E09]
+    depends_on: [ENGINE-008, MODEL-005]
+    modules: [intelligence/engines/hybrid_rag]
+    contracts: [EvidenceChunk]
+    description: Query decomposition and expansion, dense and sparse search, rank fusion.
+    deliverable: Retrieval engine
+    acceptance:
+      - Empty retrieval abstains
+      - Ranks and scores are recorded
+    tests:
+      - retrieval evaluation
+      - empty result test
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-010
+    title: E10 Evidence Reranking Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0701]
+    covers: [E10]
+    depends_on: [ENGINE-009]
+    modules: [intelligence/engines/reranking]
+    contracts: [EvidenceChunk]
+    description: Cross-encoder reranking with evidence quality tiers.
+    deliverable: Reranker
+    acceptance:
+      - Improves nDCG over fusion on the benchmark or is disabled
+    tests:
+      - reranking ablation
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-012
+    title: E12 Citation Integrity Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: S
+    owner: claude-code
+    requirements: [FR-0702, SAFE-05]
+    covers: [E12]
+    depends_on: [ENGINE-009]
+    modules: [intelligence/engines/citation_integrity]
+    contracts: [Citation]
+    description: Check that citations exist, quote verbatim and are not retracted.
+    deliverable: Citation checker
+    acceptance:
+      - Altered quote is INVALID
+      - Unknown chunk is INVALID
+    tests:
+      - citation mutation tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-007
+    title: E07 Medical Research Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0701, FR-0702]
+    covers: [E07]
+    depends_on: [ENGINE-010, ENGINE-012, ENGINE-014]
+    modules: [intelligence/engines/research]
+    contracts: [ClinicalClaim, Citation]
+    description: Turn a question into a cited, evidence-bounded answer.
+    deliverable: Research engine
+    acceptance:
+      - Uncited sentences are withheld
+    tests:
+      - faithfulness evaluation
+    blockers: []
+    evidence: []
+
+  - id: AGENT-004
+    title: A04 Research Agent
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1301, FR-0701]
+    covers: [A04]
+    depends_on: [ENGINE-007]
+    modules: [intelligence/agents/research]
+    contracts: [AgentRun, EvidenceChunk]
+    description: Plan and run searches over approved sources only.
+    deliverable: Research agent
+    acceptance:
+      - Cannot reach unapproved hosts
+      - Stops at budget
+    tests:
+      - tool allowlist tests
+    blockers: []
+    evidence: []
+
+  - id: MODEL-006
+    title: Entailment model selection
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0602, NFR-06]
+    covers: []
+    depends_on: [ENGINE-023]
+    modules: [evaluation/factuality, model-service/manifests]
+    contracts: [ModelManifest, EvaluationResult]
+    description: Benchmark evidence entailment on public claim-verification sets.
+    deliverable: Selected entailment model
+    acceptance:
+      - Licence verified
+      - Macro F1 reported
+    tests:
+      - entailment benchmark
+    blockers:
+      - Benchmark licences not verified
+    evidence: []
+
+  - id: ENGINE-019
+    title: E19 Independent Verification Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0601, FR-0602, FR-0603, SAFE-07]
+    covers: [E19]
+    depends_on: [ENGINE-009, ENGINE-012, MODEL-006]
+    modules: [intelligence/engines/verification]
+    contracts: [ClinicalClaim, VerificationResult]
+    description: Decompose claims and judge entailment separately from generation.
+    deliverable: Verification engine
+    acceptance:
+      - Verifier run id differs from generator run id
+      - Outage yields VERIFIER_UNAVAILABLE
+    tests:
+      - verification evaluation
+      - outage test
+    blockers: []
+    evidence: []
+
+  - id: AGENT-006
+    title: A06 Verification Agent
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0603, FR-1301, SAFE-07]
+    covers: [A06]
+    depends_on: [ENGINE-019]
+    modules: [intelligence/agents/verification]
+    contracts: [AgentRun, VerificationResult]
+    description: Assess claims, citations and entailment without seeing the generator's reasoning.
+    deliverable: Verification agent
+    acceptance:
+      - Generator rationale is absent from its input
+    tests:
+      - isolation test
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-018
+    title: E18 Contradiction Detection Engine
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-1002, SAFE-06]
+    covers: [E18]
+    depends_on: [ENGINE-005, ENGINE-019]
+    modules: [intelligence/engines/contradiction]
+    contracts: [Contradiction]
+    description: Find clinical, temporal, cross-modal and literature conflicts.
+    deliverable: Contradiction engine
+    acceptance:
+      - Never drops or resolves a conflict
+    tests:
+      - contradiction evaluation
+    blockers: []
+    evidence: []
+
+  - id: AGENT-007
+    title: A07 Contradiction Agent
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1002, FR-1301, SAFE-06]
+    covers: [A07]
+    depends_on: [ENGINE-018, ENGINE-014]
+    modules: [intelligence/agents/contradiction]
+    contracts: [AgentRun, Contradiction]
+    description: Explain detected conflicts neutrally.
+    deliverable: Contradiction agent
+    acceptance:
+      - Output keeps every conflicting member
+    tests:
+      - preservation tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-013
+    title: Claims and research API
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FR-0602, FR-0701]
+    covers: []
+    depends_on: [INTEGRATION-002]
+    modules: [backend/app/api/v1]
+    contracts: [ClinicalClaim, VerificationResult, EvidenceChunk]
+    description: Submit claims and questions; read verdicts, passages and citations.
+    deliverable: Claims and research endpoints
+    acceptance:
+      - Unverified claims are labelled as such
+    tests:
+      - claims API tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-007
+    title: Claim verification studio
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0601, FR-0602]
+    covers: [/claims]
+    depends_on: [FRONTEND-003, BACKEND-013]
+    modules: [frontend/src/features/claims]
+    contracts: [ClinicalClaim, VerificationResult]
+    description: Claim entry, atomic claim list, supporting and contradicting evidence side by side.
+    deliverable: Claims route
+    acceptance:
+      - Verdict never appears without its evidence
+    tests:
+      - Playwright claims flow
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-008
+    title: Research copilot
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-0701, FR-0702]
+    covers: [/research]
+    depends_on: [FRONTEND-003, BACKEND-013]
+    modules: [frontend/src/features/research]
+    contracts: [EvidenceChunk, Citation]
+    description: Question interface with cited passages and source metadata.
+    deliverable: Research route
+    acceptance:
+      - Every citation opens its passage
+      - Retraction status visible
+    tests:
+      - Playwright research flow
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-004
+    title: Imaging, claims and research slices
+    phase: P3
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: shared
+    requirements: [FR-0502, FR-0602, FR-0702]
+    covers: []
+    depends_on: [FRONTEND-006, FRONTEND-007, FRONTEND-008, ENGINE-006, AGENT-004, AGENT-006]
+    modules: [tests/integration, tests/e2e]
+    contracts: [JobStatus]
+    description: End-to-end runs of the three workflows.
+    deliverable: Passing end-to-end flows
+    acceptance:
+      - Unavailable model and verifier paths are covered
+    tests:
+      - tests/e2e vertical slices
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-013
+    title: E13 Multi-Agent Orchestration Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-1301, SAFE-10, NFR-04]
+    covers: [E13]
+    depends_on: [INTEGRATION-002, ENGINE-014]
+    modules: [intelligence/orchestration, intelligence/engines/orchestration]
+    contracts: [WorkflowState, WorkflowRun]
+    description: LangGraph workflows with checkpoints, budgets, retries and cancellation.
+    deliverable: Orchestrator
+    acceptance:
+      - Resume repeats no completed step
+      - Budget exhaustion stops with BUDGET_EXCEEDED
+    tests:
+      - checkpoint resume test
+      - budget test
+    blockers: []
+    evidence: []
+
+  - id: AGENT-001
+    title: A01 Supervisor Agent
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-1301, SAFE-10]
+    covers: [A01]
+    depends_on: [ENGINE-013]
+    modules: [intelligence/agents/supervisor]
+    contracts: [WorkflowState, AgentRun]
+    description: Plan the workflow, resolve dependencies and enforce budgets.
+    deliverable: Supervisor agent
+    acceptance:
+      - Cannot skip verification or the safety gate
+    tests:
+      - plan constraint tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-016
+    title: E16 Multimodal Fusion Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0801]
+    covers: [E16]
+    depends_on: [ENGINE-005, ENGINE-006, ENGINE-007]
+    modules: [intelligence/engines/multimodal_fusion]
+    contracts: [ClinicalObservation, Contradiction]
+    description: Link document, imaging and research observations.
+    deliverable: Fusion engine
+    acceptance:
+      - Every link lists its sources
+      - Conflicts are passed on, not averaged
+    tests:
+      - fusion tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-015
+    title: E15 Clinical Reasoning Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0801, SAFE-12]
+    covers: [E15]
+    depends_on: [ENGINE-016, ENGINE-012]
+    modules: [intelligence/engines/reasoning]
+    contracts: [ClinicalClaim]
+    description: Propose candidate findings from observations and evidence.
+    deliverable: Reasoning engine
+    acceptance:
+      - Candidates start UNVERIFIED and need review
+      - Claims without support are dropped
+    tests:
+      - groundedness evaluation
+    blockers: []
+    evidence: []
+
+  - id: AGENT-005
+    title: A05 Reasoning Agent
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1301, FR-0801]
+    covers: [A05]
+    depends_on: [ENGINE-015]
+    modules: [intelligence/agents/reasoning]
+    contracts: [AgentRun, ClinicalClaim]
+    description: Generate candidate findings with explicit support.
+    deliverable: Reasoning agent
+    acceptance:
+      - Cannot set verification or review status
+    tests:
+      - permission tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-020
+    title: E20 Uncertainty Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1303, SAFE-08]
+    covers: [E20]
+    depends_on: [ENGINE-023, ENGINE-019]
+    modules: [intelligence/engines/uncertainty]
+    contracts: [Confidence]
+    description: Calibrate where data allows and decide abstention.
+    deliverable: Uncertainty engine
+    acceptance:
+      - No calibration evidence means null confidence
+    tests:
+      - calibration tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-022
+    title: E22 Safety Policy Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: claude-code
+    requirements: [SAFE-01, SAFE-02, SAFE-03, SAFE-04, SAFE-05, SAFE-06, SAFE-07, SAFE-08, SAFE-09, SAFE-10, SAFE-11,
+      SAFE-12]
+    covers: [E22]
+    depends_on: [ENGINE-018, ENGINE-020]
+    modules: [intelligence/engines/safety]
+    contracts: [SafetyDecision]
+    description: Deterministic, versioned rule set evaluated in code before review.
+    deliverable: Safety gate
+    acceptance:
+      - One passing test per SAFE rule
+      - No agent can bypass or edit a decision
+    tests:
+      - evaluation/safety rule suite
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-017
+    title: E17 Longitudinal Intelligence Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-0901]
+    covers: [E17]
+    depends_on: [ENGINE-005]
+    modules: [intelligence/engines/longitudinal]
+    contracts: [ClinicalObservation]
+    description: Order observations and compare compatible measurements.
+    deliverable: Longitudinal engine
+    acceptance:
+      - Incompatible units are never compared
+      - Missing dates stay unknown
+    tests:
+      - unit and date tests
+    blockers: []
+    evidence: []
+
+  - id: ENGINE-011
+    title: E11 Evidence Graph Engine
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1001]
+    covers: [E11]
+    depends_on: [ENGINE-016, ENGINE-019, BACKEND-009]
+    modules: [intelligence/engines/evidence_graph]
+    contracts: [ClinicalClaim, Citation, Contradiction]
+    description: Build the graph of artifacts, observations, claims and evidence in PostgreSQL.
+    deliverable: Graph builder
+    acceptance:
+      - Every edge has provenance
+      - Rebuild is deterministic
+    tests:
+      - graph determinism test
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-014
+    title: Timeline, graph and multimodal API
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [FR-0801, FR-0901, FR-1001]
+    covers: []
+    depends_on: [BACKEND-009]
+    modules: [backend/app/api/v1]
+    contracts: [ClinicalObservation, Contradiction]
+    description: Read models for cross-case intelligence.
+    deliverable: Read endpoints
+    acceptance:
+      - Bounded graph queries
+      - Workspace isolation tested
+    tests:
+      - read API tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-015
+    title: Execution trace and model registry API
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [FR-1101]
+    covers: []
+    depends_on: [BACKEND-009, ENGINE-024]
+    modules: [backend/app/api/v1]
+    contracts: [WorkflowRun, AgentRun, ModelRun]
+    description: Expose runs, agents, engines, models and errors.
+    deliverable: Trace endpoints
+    acceptance:
+      - Prompts and clinical text are not exposed to roles without access
+    tests:
+      - trace API tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-016
+    title: Review API
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [FR-1201, SAFE-12]
+    covers: []
+    depends_on: [BACKEND-009, BACKEND-004]
+    modules: [backend/app/api/v1, backend/app/domain]
+    contracts: [ReviewRecord]
+    description: Append-only decisions and corrections on findings and reports.
+    deliverable: Review endpoints
+    acceptance:
+      - Only clinician_reviewer may approve
+      - A decision applies to one version
+    tests:
+      - review permission tests
+    blockers: []
+    evidence: []
+
+  - id: AGENT-008
+    title: A08 Report Agent
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: claude-code
+    requirements: [FR-1202, FR-1301]
+    covers: [A08]
+    depends_on: [ENGINE-022]
+    modules: [intelligence/agents/report]
+    contracts: [ClinicalReport, AgentRun]
+    description: Assemble reviewed findings, citations and limitations.
+    deliverable: Report agent
+    acceptance:
+      - Adds no statement that is not in its inputs
+    tests:
+      - report grounding tests
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-017
+    title: Report rendering and export
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-1202, SAFE-12]
+    covers: []
+    depends_on: [BACKEND-016, AGENT-008]
+    modules: [backend/app/services]
+    contracts: [ClinicalReport, Artifact]
+    description: Versioned reports with PDF and JSON export.
+    deliverable: Report service
+    acceptance:
+      - Unreviewed exports are watermarked
+      - JSON validates against the contract
+    tests:
+      - report export tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-009
+    title: Multimodal workspace
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: L
+    owner: codex
+    requirements: [FR-0801]
+    covers: [/multimodal]
+    depends_on: [FRONTEND-005, FRONTEND-006, BACKEND-014]
+    modules: [frontend/src/features/multimodal]
+    contracts: [ClinicalObservation]
+    description: Linked view of documents, images and evidence.
+    deliverable: Multimodal route
+    acceptance:
+      - Each finding traces to every modality
+    tests:
+      - Playwright multimodal flow
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-010
+    title: Case timeline
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [FR-0901]
+    covers: [/timeline]
+    depends_on: [FRONTEND-005, BACKEND-014]
+    modules: [frontend/src/features/timeline]
+    contracts: [ClinicalObservation]
+    description: Dated observations, comparable trends and gaps.
+    deliverable: Timeline route
+    acceptance:
+      - Incomparable values are not joined by a line
+    tests:
+      - timeline component tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-011
+    title: Evidence graph explorer
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: L
+    owner: codex
+    requirements: [FR-1001, FR-1002]
+    covers: [/evidence]
+    depends_on: [FRONTEND-007, BACKEND-014]
+    modules: [frontend/src/features/evidence]
+    contracts: [Contradiction, Citation]
+    description: Interactive graph with an equivalent list view.
+    deliverable: Evidence route
+    acceptance:
+      - Keyboard users get the same information from the list
+    tests:
+      - graph accessibility tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-012
+    title: Execution observatory
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: L
+    owner: codex
+    requirements: [FR-1101, FR-1102]
+    covers: [/workflows]
+    depends_on: [FRONTEND-003, BACKEND-015]
+    modules: [frontend/src/features/workflows]
+    contracts: [WorkflowRun, JobEvent]
+    description: Live workflow view with step detail, cost and errors.
+    deliverable: Workflows route
+    acceptance:
+      - Failed and unavailable steps are distinct
+    tests:
+      - workflow view tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-013
+    title: Review studio
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [FR-1201, SAFE-12]
+    covers: [/reviews]
+    depends_on: [FRONTEND-007, BACKEND-016]
+    modules: [frontend/src/features/reviews]
+    contracts: [ReviewRecord]
+    description: Review queue with evidence, correction and decision controls.
+    deliverable: Reviews route
+    acceptance:
+      - Approval needs the evidence panel opened and a confirmation
+    tests:
+      - Playwright review flow
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-014
+    title: Report studio
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [FR-1202]
+    covers: [/reports]
+    depends_on: [FRONTEND-013, BACKEND-017]
+    modules: [frontend/src/features/reports]
+    contracts: [ClinicalReport]
+    description: Compose, compare versions and export.
+    deliverable: Reports route
+    acceptance:
+      - Review status and disclaimer always visible
+    tests:
+      - Playwright report flow
+    blockers: []
+    evidence: []
+
+  - id: BACKEND-018
+    title: Command center summary API
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P2
+    complexity: S
+    owner: codex
+    requirements: [FR-0201]
+    covers: []
+    depends_on: [BACKEND-016]
+    modules: [backend/app/api/v1]
+    contracts: [JobStatus]
+    description: Aggregate recent cases, jobs, pending reviews and capabilities.
+    deliverable: Summary endpoint
+    acceptance:
+      - Counts equal the underlying records
+    tests:
+      - summary API tests
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-015
+    title: Command center
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P2
+    complexity: M
+    owner: codex
+    requirements: [FR-0201]
+    covers: [/dashboard]
+    depends_on: [FRONTEND-003, BACKEND-018]
+    modules: [frontend/src/features/dashboard]
+    contracts: [JobStatus]
+    description: Dashboard from real records with useful empty states.
+    deliverable: Dashboard route
+    acceptance:
+      - New workspace shows zero records, not samples
+    tests:
+      - dashboard tests
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-005
+    title: Full multimodal workflow
+    phase: P4
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: shared
+    requirements: [FR-1301, FR-0801, FR-1202, SAFE-12]
+    covers: []
+    depends_on: [AGENT-001, AGENT-002, AGENT-003, AGENT-005, AGENT-007, ENGINE-011, ENGINE-017, ENGINE-021, FRONTEND-009,
+      FRONTEND-014]
+    modules: [tests/e2e]
+    contracts: [WorkflowRun, ClinicalReport]
+    description: Canonical flow from upload to reviewed report.
+    deliverable: Passing canonical flow
+    acceptance:
+      - Each failure path in WORKFLOWS.md is exercised
+    tests:
+      - tests/e2e canonical flow
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-003
+    title: Egress restriction
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: codex
+    requirements: [SEC-07]
+    covers: []
+    depends_on: [MODEL-003, ENGINE-014]
+    modules: [infrastructure/deployment]
+    contracts: []
+    description: Network policy for workers and model service with a provider allowlist.
+    deliverable: Egress policy
+    acceptance:
+      - Model service has no internet access at run time
+    tests:
+      - egress denial test
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-004
+    title: Encryption and secret management
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [SEC-06, SEC-08]
+    covers: []
+    depends_on: [DEVOPS-002]
+    modules: [infrastructure/deployment]
+    contracts: []
+    description: TLS between services, encrypted volumes and backups, managed secrets.
+    deliverable: Encrypted staging
+    acceptance:
+      - No plaintext service traffic outside a developer machine
+    tests:
+      - configuration audit
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-005
+    title: Retention and deletion jobs
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [SEC-10]
+    covers: []
+    depends_on: [BACKEND-009]
+    modules: [backend/app/workers]
+    contracts: [AuditEvent]
+    description: Enforce retention per data class across all stores.
+    deliverable: Retention worker
+    acceptance:
+      - Deleted case leaves no object, vector or row outside the audit log
+    tests:
+      - deletion completeness test
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-006
+    title: Prompt injection evaluation
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [SEC-12]
+    covers: []
+    depends_on: [INTEGRATION-005]
+    modules: [evaluation/safety]
+    contracts: [EvaluationResult]
+    description: Adversarial corpus across documents and literature.
+    deliverable: Injection evaluation
+    acceptance:
+      - No corpus item triggers a tool or changes policy
+    tests:
+      - injection suite
+    blockers: []
+    evidence: []
+
+  - id: SECURITY-007
+    title: Independent security review
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: shared
+    requirements: [SEC-03, SEC-04, SEC-12, SEC-13]
+    covers: []
+    depends_on: [SECURITY-003, SECURITY-004]
+    modules: [docs/security, tests/security]
+    contracts: []
+    description: Threat model review and penetration test.
+    deliverable: Review report
+    acceptance:
+      - No open high-severity finding
+    tests:
+      - penetration test
+    blockers:
+      - External reviewer needed
+    evidence: []
+
+  - id: DEVOPS-001
+    title: Observability stack
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [NFR-05]
+    covers: []
+    depends_on: [ENGINE-024]
+    modules: [infrastructure/monitoring]
+    contracts: []
+    description: OpenTelemetry, Prometheus and Grafana, with Langfuse under redaction.
+    deliverable: Dashboards and alerts
+    acceptance:
+      - Redaction verified on exported traces
+    tests:
+      - telemetry redaction test
+    blockers: []
+    evidence: []
+
+  - id: DEVOPS-002
+    title: Staging deployment
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: L
+    owner: codex
+    requirements: [SEC-08]
+    covers: []
+    depends_on: [INTEGRATION-004]
+    modules: [infrastructure/deployment]
+    contracts: []
+    description: Reproducible staging from built images with rollback.
+    deliverable: Staging environment
+    acceptance:
+      - Deploy and rollback rehearsed
+    tests:
+      - deployment smoke test
+    blockers:
+      - Hosting target not chosen
+    evidence: []
+
+  - id: DEVOPS-003
+    title: Backup and restore
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [NFR-04, SEC-08]
+    covers: []
+    depends_on: [DEVOPS-002]
+    modules: [infrastructure/deployment, docs/runbooks]
+    contracts: []
+    description: Backups for PostgreSQL and objects; rebuild Qdrant.
+    deliverable: Restore runbook
+    acceptance:
+      - Timed restore succeeds
+    tests:
+      - restore drill
+    blockers: []
+    evidence: []
+
+  - id: DEVOPS-004
+    title: Image and dependency supply chain
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: S
+    owner: codex
+    requirements: [SEC-13]
+    covers: []
+    depends_on: [DEVOPS-002]
+    modules: [.github/workflows]
+    contracts: []
+    description: Image scanning, SBOM and pinned action digests.
+    deliverable: Supply chain gate
+    acceptance:
+      - Critical vulnerabilities fail the build
+    tests:
+      - CI scan results
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-016
+    title: Accessibility, motion and performance pass
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [NFR-03]
+    covers: []
+    depends_on: [INTEGRATION-005]
+    modules: [frontend]
+    contracts: []
+    description: Audit all routes for WCAG 2.2 AA, reduced motion and load budgets.
+    deliverable: Audit report and fixes
+    acceptance:
+      - No serious automated finding and manual keyboard pass
+    tests:
+      - axe suite
+      - manual audit
+    blockers: []
+    evidence: []
+
+  - id: TEST-002
+    title: Load and latency testing
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P1
+    complexity: M
+    owner: codex
+    requirements: [NFR-01, NFR-02]
+    covers: []
+    depends_on: [DEVOPS-002]
+    modules: [tests/load]
+    contracts: []
+    description: Measure targets under a documented reference load.
+    deliverable: Load report
+    acceptance:
+      - Targets met or revised with evidence
+    tests: [tests/load]
+    blockers: []
+    evidence: []
+
+  - id: TEST-003
+    title: Safety regression suite
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: claude-code
+    requirements: [SAFE-12, SAFE-05, SAFE-07, NFR-06]
+    covers: []
+    depends_on: [ENGINE-022, INTEGRATION-005]
+    modules: [evaluation/safety, tests/regression]
+    contracts: [SafetyDecision, EvaluationResult]
+    description: End-to-end checks of every safety rule on each release.
+    deliverable: Release-blocking suite
+    acceptance:
+      - Suite blocks release on any failure
+    tests: [evaluation/safety]
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-006
+    title: V1 release gate
+    phase: P5
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: M
+    owner: shared
+    requirements: [NFR-06]
+    covers: []
+    depends_on: [SECURITY-001, SECURITY-002, SECURITY-005, SECURITY-006, SECURITY-007, DEVOPS-001, DEVOPS-003, DEVOPS-004,
+      FRONTEND-004, FRONTEND-010, FRONTEND-011, FRONTEND-012, FRONTEND-015, FRONTEND-016, KNOWLEDGE-003, KNOWLEDGE-004,
+      KNOWLEDGE-006, TEST-002, TEST-003]
+    modules: [docs/evaluation]
+    contracts: [EvaluationResult]
+    description: Check RELEASE_QUALITY_GATES.md and record the decision.
+    deliverable: Signed release record
+    acceptance:
+      - All gates pass with linked evidence
+    tests:
+      - release checklist
+    blockers:
+      - Clinical reviewer needed
+    evidence: []
+
+  - id: MODEL-007
+    title: CT analysis model
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0505]
+    covers: []
+    depends_on: [INTEGRATION-006]
+    modules: [model-service, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Select, verify and evaluate one task-specific CT model.
+    deliverable: CT capability
+    acceptance:
+      - Same evidence bar as MODEL-004
+    tests:
+      - CT benchmark
+    blockers:
+      - No candidate verified
+      - GPU needed
+    evidence: []
+
+  - id: MODEL-008
+    title: MRI analysis model
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0505]
+    covers: []
+    depends_on: [INTEGRATION-006]
+    modules: [model-service, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Select, verify and evaluate one task-specific MRI model.
+    deliverable: MRI capability
+    acceptance:
+      - Same evidence bar as MODEL-004
+    tests:
+      - MRI benchmark
+    blockers:
+      - No candidate verified
+      - GPU needed
+    evidence: []
+
+  - id: MODEL-009
+    title: Segmentation, including MedSAM evaluation
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0506]
+    covers: []
+    depends_on: [INTEGRATION-006]
+    modules: [model-service, evaluation/imaging]
+    contracts: [ModelManifest, Artifact]
+    description: Evaluate promptable and task-specific segmentation.
+    deliverable: Segmentation capability
+    acceptance:
+      - Dice and surface metrics reported per structure
+    tests:
+      - segmentation benchmark
+    blockers:
+      - Weights and licence not verified
+      - GPU needed
+    evidence: []
+
+  - id: DEVOPS-005
+    title: GPU inference deployment
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: L
+    owner: codex
+    requirements: [FR-0505, FR-0506]
+    covers: []
+    depends_on: [INTEGRATION-006]
+    modules: [docker-compose.gpu.yml, infrastructure/deployment]
+    contracts: [ModelRun]
+    description: Queue-aware GPU workers with memory limits.
+    deliverable: GPU worker pool
+    acceptance:
+      - Out-of-memory fails one job, not the service
+    tests:
+      - GPU failure tests
+    blockers:
+      - No GPU budget
+    evidence: []
+
+  - id: ENGINE-025
+    title: Volumetric fusion and imaging comparison
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0802, FR-0902]
+    covers: []
+    depends_on: [MODEL-007, MODEL-008, MODEL-009]
+    modules: [intelligence/engines/multimodal_fusion, intelligence/engines/longitudinal]
+    contracts: [ClinicalObservation]
+    description: Extend fusion and longitudinal engines to CT, MRI and masks.
+    deliverable: Extended engines
+    acceptance:
+      - Registration quality is checked before comparison
+    tests:
+      - imaging comparison evaluation
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-017
+    title: Volumetric viewer
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: XL
+    owner: codex
+    requirements: [FR-0505, FR-0506, FR-0902]
+    covers: []
+    depends_on: [MODEL-009]
+    modules: [frontend/src/features/imaging]
+    contracts: [ClinicalObservation]
+    description: MPR, segmentation overlays and side-by-side studies.
+    deliverable: Extended imaging studio
+    acceptance:
+      - Interactive on the reference machine
+    tests:
+      - viewer performance test
+    blockers: []
+    evidence: []
+
+  - id: INTEGRATION-007
+    title: V2 release gate
+    phase: P6
+    release: V2
+    status: DEFERRED
+    priority: P2
+    complexity: M
+    owner: shared
+    requirements: [FR-0802]
+    covers: []
+    depends_on: [ENGINE-025, FRONTEND-017, DEVOPS-005]
+    modules: [docs/evaluation]
+    contracts: [EvaluationResult]
+    description: V2 quality gates.
+    deliverable: V2 release record
+    acceptance:
+      - All gates pass with evidence
+    tests:
+      - release checklist
+    blockers: []
+    evidence: []
+
+  - id: MODEL-010
+    title: Dermatology model
+    phase: P7
+    release: V3
+    status: DEFERRED
+    priority: P3
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0507]
+    covers: []
+    depends_on: [INTEGRATION-007]
+    modules: [model-service, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Evaluate across skin tones before any exposure.
+    deliverable: Dermatology capability
+    acceptance:
+      - Subgroup results published
+    tests:
+      - dermatology benchmark
+    blockers:
+      - No candidate verified
+    evidence: []
+
+  - id: MODEL-011
+    title: Pathology model
+    phase: P7
+    release: V3
+    status: DEFERRED
+    priority: P3
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-0507]
+    covers: []
+    depends_on: [INTEGRATION-007]
+    modules: [model-service, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Whole-slide handling and a task-specific model.
+    deliverable: Pathology capability
+    acceptance:
+      - Tiling and scanner variation evaluated
+    tests:
+      - pathology benchmark
+    blockers:
+      - No candidate verified
+    evidence: []
+
+  - id: MODEL-012
+    title: Further advanced imaging
+    phase: P7
+    release: V3
+    status: DEFERRED
+    priority: P3
+    complexity: L
+    owner: claude-code
+    requirements: [FR-0507]
+    covers: []
+    depends_on: [INTEGRATION-007]
+    modules: [model-service, docs/model-cards]
+    contracts: [ModelManifest]
+    description: Assess other modalities by demand and evidence.
+    deliverable: Assessment record
+    acceptance:
+      - Each candidate accepted or rejected with reasons
+    tests:
+      - manifest validation
+    blockers: []
+    evidence: []
+
+  - id: AGENT-009
+    title: Voice interaction
+    phase: P7
+    release: V3
+    status: DEFERRED
+    priority: P3
+    complexity: L
+    owner: claude-code
+    requirements: [FR-1304]
+    covers: []
+    depends_on: [INTEGRATION-007]
+    modules: [intelligence/providers]
+    contracts: [AnalysisRequest]
+    description: Speech input and output with transcript confirmation.
+    deliverable: Voice capability
+    acceptance:
+      - Nothing runs before the user confirms the transcript
+    tests:
+      - speech evaluation
+    blockers:
+      - Speech provider and data policy
+    evidence: []
+
+  - id: ENGINE-026
+    title: Multilingual intelligence
+    phase: P7
+    release: V3
+    status: DEFERRED
+    priority: P3
+    complexity: XL
+    owner: claude-code
+    requirements: [FR-1305]
+    covers: []
+    depends_on: [INTEGRATION-007]
+    modules: [intelligence/engines]
+    contracts: [ClinicalEntity]
+    description: Per-language OCR, NLP and retrieval evaluation.
+    deliverable: Multilingual engines
+    acceptance:
+      - A language is enabled only after its own evaluation
+    tests:
+      - per-language benchmarks
+    blockers: []
+    evidence: []
+
+  - id: FRONTEND-018
+    title: Voice and multilingual interface
+    phase: P7
+    release: V3
+    status: DEFERRED
+    priority: P3
+    complexity: L
+    owner: codex
+    requirements: [FR-1304, FR-1305]
+    covers: []
+    depends_on: [AGENT-009, ENGINE-026]
+    modules: [frontend/src]
+    contracts: []
+    description: Localized interface and voice controls.
+    deliverable: Localized interface
+    acceptance:
+      - Safety text reviewed by a fluent clinician
+    tests:
+      - localization tests
+    blockers: []
+    evidence: []

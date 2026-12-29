@@ -1,0 +1,57 @@
+# PROPOSED. Not downloaded, not evaluated, not available. null = not verified.
+schema_version: 1.0.0
+model_id: torchxrayvision-densenet121-res224-all
+family: TorchXRayVision DenseNet-121
+version: null
+engine_ids:
+- E06
+modalities:
+- XRAY
+tasks:
+- chest_xray_multilabel_classification
+intended_use: 'Research and education: per-label scores for frontal chest X-rays, always reviewed by a person.'
+unsupported_uses:
+- Any clinical decision
+- Non-chest images
+- Lateral views until evaluated
+- Paediatric images until evaluated
+- CT or MRI
+checkpoint_source: null
+license:
+  code: Apache-2.0 (upstream LICENSE file)
+  weights: CC-BY-4.0 (upstream LICENSE file, main library weights)
+  training_data: null
+  verified: false
+checksum_sha256: null
+input_format: Single-channel frontal chest X-ray, 224x224, intensities scaled to [-1024, 1024] (upstream README)
+preprocessing:
+- Convert to single channel
+- Normalize to [-1024, 1024]
+- Center crop
+- Resize to 224x224
+output_schema: ClinicalObservation
+hardware:
+  accelerator: PENDING
+  min_memory_gb: null
+evaluation_datasets: []
+evaluation_result_ids: []
+known_limitations:
+- Scores are not calibrated for this product
+- Upstream training labels were largely derived from reports automatically (to be confirmed per dataset)
+- Performance on this product's data is unknown
+readiness_conditions:
+- License, checkpoint source and checksum verified by the owner
+- Evaluation recorded as an EvaluationResult
+- Preprocessing parity test passes
+- Upstream training-data terms reviewed, including datasets with restricted use
+release: V1
+implementation_status: NOT_STARTED
+availability: UNAVAILABLE
+pending_validation:
+- version
+- checkpoint_source
+- license
+- checksum_sha256
+- hardware
+- license.training_data
+- evaluation_datasets
