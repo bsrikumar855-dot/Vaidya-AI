@@ -14,10 +14,10 @@ Branch `feature/claude-intelligence`. Last updated 2026-12-29. Research prototyp
 | E04 Clinical NLP | PARTIAL | Lexicon and context rules (`RULE_BASED_NER`) | Not a trained model; English only |
 | E05 Normalization | PARTIAL | Unit conversion from a small table | Code mapping needs a supplied licensed terminology |
 | E06 Imaging | PARTIAL | Format, DICOM and suitability checks | No model available; `segment_image` not implemented |
-| E07 Research | PARTIAL | PubMed and Europe PMC connectors | Never called live; all sources disabled |
+| E07 Research | PARTIAL | PubMed and Europe PMC connectors | One live search and fetch each; all sources stay disabled until their terms are reviewed |
 | E08 Knowledge ingestion | PARTIAL | Licence gate, chunking, versioning | Qdrant not wired |
-| E09 Hybrid RAG | PARTIAL | BM25, fusion, dense when an embedder exists | No real embedding model has run |
-| E10 Reranking | PARTIAL | Quality grading; reranker interface | No reranker model has run |
+| E09 Hybrid RAG | PARTIAL | BM25, fusion, dense when an embedder exists | Embedding model has no manifest; floors are uncalibrated; index in memory |
+| E10 Reranking | PARTIAL | Quality grading; reranker interface | Reranker loaded once, not evaluated, no manifest |
 | E11 Evidence graph | PARTIAL | Build and lineage in memory | No persistence |
 | E12 Citation integrity | PARTIAL | Existence, verbatim, hash, retraction | Acceptance needs platform store |
 | E13 Orchestration | PARTIAL | `start` through LangGraph | `resume` needs a durable checkpoint store; `cancel` is on the facade |
@@ -44,6 +44,7 @@ A01 to A08 are PARTIAL: deterministic coordinators with engine permissions, budg
 | Chest X-ray (TorchXRayVision DenseNet) | UNAVAILABLE. Not downloaded: needs owner approval ([model card](../model-cards/torchxrayvision-densenet121-res224-all.md)) |
 | All other manifests | UNAVAILABLE |
 | rapidocr PP-OCRv4 (bundled in the package) | Runs; has no manifest and its licence is not recorded yet |
+| FastEmbed `BAAI/bge-small-en-v1.5`, `Xenova/ms-marco-MiniLM-L-6-v2` | Run locally; no manifests, licences not reviewed |
 | Groq `openai/gpt-oss-120b`, Gemini `gemini-2.5-flash` | Called live with synthetic text only; not configured by default |
 
 ## Evidence (2026-12-29)

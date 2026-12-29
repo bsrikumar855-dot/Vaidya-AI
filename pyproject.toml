@@ -24,6 +24,7 @@ dev = [
   "pip-audit>=2.10,<3",
   "pytest>=9.2,<10",
   "ruff>=0.17.8,<0.18",
+  "types-defusedxml",
   "types-jsonschema",
   "types-pyyaml",
 ]

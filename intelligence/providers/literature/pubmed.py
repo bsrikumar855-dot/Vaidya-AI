@@ -5,8 +5,11 @@ Abstracts have no per-record licence, so records carry license=None and ingestio
 
 import json
 import re
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 - types only; defusedxml parses
 from typing import Any
+
+from defusedxml.common import DefusedXmlException
+from defusedxml.ElementTree import fromstring
 
 from intelligence.providers.literature.base import (
     Connector,
@@ -54,8 +57,8 @@ class PubMedConnector(Connector):
         if b"<!ENTITY" in body:
             raise ConnectorError("PUBMED response declares XML entities; rejected")
         try:
-            root = ET.fromstring(body)  # noqa: S314 - size capped and entity declarations rejected
-        except ET.ParseError as exc:
+            root = fromstring(body)
+        except (ET.ParseError, DefusedXmlException) as exc:
             raise ConnectorError("PUBMED returned unreadable XML") from exc
         return [r for r in (_record(a) for a in root.findall("PubmedArticle")) if r]
 

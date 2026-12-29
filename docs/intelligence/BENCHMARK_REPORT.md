@@ -18,7 +18,13 @@ Text-note identifier recall 0.833. Entity recall and negation accuracy 1.000, on
 
 ## Retrieval (12 invented passages, 14 queries)
 
-Sparse only: recall@3 0.917, MRR 0.833, abstention on 2 unanswerable queries 1.000. Dense and hybrid: **not measured**, the embedding model could not be downloaded.
+| Retriever | recall@3 | MRR | Abstention on 2 unanswerable queries |
+| --- | --- | --- | --- |
+| Sparse (BM25) | 0.917 | 0.833 | 1.000 |
+| Dense (`BAAI/bge-small-en-v1.5`) | 1.000 | 0.917 | 1.000 |
+| Hybrid | 1.000 | 0.917 | 1.000 |
+
+The sample is too small to compare the retrievers. The reranker (`Xenova/ms-marco-MiniLM-L-6-v2`) was loaded and scored one relevant and one irrelevant passage correctly (9.22, -11.31); it has no evaluation.
 
 ## Claim verdicts (16 synthetic cases, author-labelled)
 

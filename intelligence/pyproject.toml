@@ -11,8 +11,8 @@ requires-python = ">=3.11"
 dependencies = ["jsonschema>=4.23,<5", "pydantic>=2.14,<3", "pyyaml>=6.0.2,<7", "vaidya-contracts"]
 
 [project.optional-dependencies]
-documents = ["pypdfium2>=4.30,<6", "rapidocr-onnxruntime>=1.4,<2", "pillow>=11,<13", "numpy>=2,<3", "pydicom>=3,<4"]
-literature = ["httpx>=0.28,<1"]
+documents = ["pypdfium2>=4.30,<6", "rapidocr-onnxruntime>=1.4,<2", "pillow>=13,<14", "numpy>=2,<3", "pydicom>=3,<4"]
+literature = ["defusedxml>=0.7,<1", "httpx>=0.28,<1"]
 orchestration = ["langgraph>=1,<2"]
 embeddings = ["fastembed>=0.7,<1"]
 
