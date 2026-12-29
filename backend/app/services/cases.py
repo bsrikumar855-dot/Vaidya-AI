@@ -14,13 +14,16 @@ from app.database.case_records import CaseRecord
 from app.repositories import cases as repository
 from app.repositories import workspaces as workspace_repository
 from app.repositories.audit import record_event
-from app.schemas.cases import CaseCreate, CasePage, CaseUpdate
+from app.repositories.idempotency import lock_creation
+from app.repositories.membership import lock_workspace_access
+from app.schemas.cases import CaseAccess, CaseCreate, CasePage, CaseUpdate
 from app.services import workspaces
 from app.services.identity import AuthenticatedSession
 from vaidya_contracts import parse
 from vaidya_contracts.models import ClinicalCase, ErrorCode
 
 EDITORS = frozenset({"owner", "admin", "clinician_reviewer", "researcher"})
+CASE_ADMINISTRATORS = frozenset({"owner", "admin"})
 
 
 def _view(case: CaseRecord) -> ClinicalCase:
@@ -79,6 +82,41 @@ def _get(db: Session, user_id: UUID, workspace_id: UUID, case_id: UUID) -> CaseR
     return case
 
 
+def _record_overrides(
+    db: Session, user_id: UUID, workspace_id: UUID, cases: list[CaseRecord]
+) -> bool:
+    restricted = [case.id for case in cases if case.restricted]
+    if not restricted:
+        return False
+    assigned = repository.assigned_cases(db, workspace_id, user_id, restricted)
+    overrides = [case_id for case_id in restricted if case_id not in assigned]
+    for case_id in overrides:
+        record_event(
+            db,
+            action="case.access_override",
+            resource_type="case",
+            outcome="SUCCESS",
+            user_id=user_id,
+            workspace_id=workspace_id,
+            case_id=case_id,
+            resource_id=case_id,
+        )
+    return bool(overrides)
+
+
+def _can_manage_case(roles: set[str], case: CaseRecord, user_id: UUID) -> bool:
+    return bool(CASE_ADMINISTRATORS.intersection(roles)) or (
+        "researcher" in roles and case.created_by == user_id
+    )
+
+
+def _check_version(case: CaseRecord, if_match: str | None) -> None:
+    if if_match is None:
+        raise AppError(428, ErrorCode.VALIDATION_FAILED, "Send the case ETag in If-Match.")
+    if if_match != f'"{case.version}"':
+        raise AppError(412, ErrorCode.CONFLICT, "Case changed. Reload it before retrying.")
+
+
 def list_cases(
     db: Session,
     identity: AuthenticatedSession,
@@ -88,7 +126,8 @@ def list_cases(
     *,
     include_archived: bool,
 ) -> CasePage:
-    _scope(db, identity.user_id, workspace_id)
+    lock_workspace_access(db, workspace_id, shared=True)
+    roles = _scope(db, identity.user_id, workspace_id)
     cursor_scope = b"cases:" + workspace_id.bytes + (b":all" if include_archived else b":active")
     records = repository.list_cases(
         db,
@@ -101,27 +140,52 @@ def list_cases(
     if len(records) > limit:
         last = records[limit - 1]
         next_cursor = encode_cursor(identity.cursor_key, cursor_scope, (last.created_at, last.id))
-    return CasePage(items=[_view(case) for case in records[:limit]], next_cursor=next_cursor)
+    visible = records[:limit]
+    result = CasePage(items=[_view(case) for case in visible], next_cursor=next_cursor)
+    if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+        db, identity.user_id, workspace_id, visible
+    ):
+        db.commit()
+    return result
 
 
 def get_case(db: Session, user_id: UUID, workspace_id: UUID, case_id: UUID) -> ClinicalCase:
-    _scope(db, user_id, workspace_id)
-    return _view(_get(db, user_id, workspace_id, case_id))
+    lock_workspace_access(db, workspace_id, shared=True)
+    roles = _scope(db, user_id, workspace_id)
+    case = _get(db, user_id, workspace_id, case_id)
+    result = _view(case)
+    if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+        db, user_id, workspace_id, [case]
+    ):
+        db.commit()
+    return result
 
 
 def create_case(
     db: Session, user_id: UUID, workspace_id: UUID, key: str, body: CaseCreate
 ) -> ClinicalCase:
-    if not _scope(db, user_id, workspace_id).intersection(EDITORS):
+    lock_creation(db, f"case-create:{workspace_id}:{user_id}", key)
+    lock_workspace_access(db, workspace_id)
+    roles = _scope(db, user_id, workspace_id)
+    if not roles.intersection(EDITORS):
         raise _deny(db, user_id, workspace_id, None)
     digest = sha256(body.model_dump_json().encode()).hexdigest()
     creation = repository.reserve_creation(db, workspace_id, user_id, key, digest)
+    saved = repository.creation_response(db, creation) if creation.has_response else None
+    if creation.has_response and saved is None:
+        raise _deny(db, user_id, workspace_id, None, missing=True)
     if creation.request_digest != digest:
         raise AppError(
             409, ErrorCode.CONFLICT, "That idempotency key was used for a different case."
         )
-    if creation.response is not None:
-        return parse(ClinicalCase, creation.response)
+    if saved is not None:
+        replay = parse(ClinicalCase, saved)
+        replayed_case = _get(db, user_id, workspace_id, replay.id)
+        if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+            db, user_id, workspace_id, [replayed_case]
+        ):
+            db.commit()
+        return replay
     correlation_id = correlation_id_var.get()
     case = repository.create_case(
         db, workspace_id, user_id, UUID(correlation_id) if correlation_id else uuid4(), body
@@ -141,7 +205,7 @@ def create_case(
         resource_id=case.id,
     )
     output = _view(case)
-    creation.response = output.model_dump(mode="json")
+    repository.save_creation_response(db, creation, case.id, output.model_dump(mode="json"))
     db.commit()
     return output
 
@@ -154,26 +218,25 @@ def edit_case(
     if_match: str | None,
     body: CaseUpdate | None = None,
 ) -> ClinicalCase:
+    lock_workspace_access(db, workspace_id)
     roles = _scope(db, user_id, workspace_id)
     case = _get(db, user_id, workspace_id, case_id)
     archiving = body is None
     allowed = (
-        (
-            bool(roles.intersection({"owner", "admin"}))
-            or ("researcher" in roles and case.created_by == user_id)
-        )
-        if archiving
-        else bool(roles.intersection(EDITORS))
+        _can_manage_case(roles, case, user_id) if archiving else bool(roles.intersection(EDITORS))
     )
     if not allowed:
         raise _deny(db, user_id, workspace_id, case_id)
-    if if_match is None:
-        raise AppError(428, ErrorCode.VALIDATION_FAILED, "Send the case ETag in If-Match.")
-    if if_match != f'"{case.version}"':
-        raise AppError(412, ErrorCode.CONFLICT, "Case changed. Reload it before retrying.")
+    _check_version(case, if_match)
+    override = bool(CASE_ADMINISTRATORS.intersection(roles)) and _record_overrides(
+        db, user_id, workspace_id, [case]
+    )
     if case.status == "ARCHIVED":
         if archiving:
-            return _view(case)
+            result = _view(case)
+            if override:
+                db.commit()
+            return result
         raise AppError(409, ErrorCode.CONFLICT, "Archived cases cannot be edited.")
     try:
         repository.change_case(
@@ -194,3 +257,69 @@ def edit_case(
     output = _view(case)
     db.commit()
     return output
+
+
+def read_case_access(
+    db: Session,
+    user_id: UUID,
+    workspace_id: UUID,
+    case_id: UUID,
+) -> tuple[CaseAccess, int]:
+    lock_workspace_access(db, workspace_id, shared=True)
+    roles = _scope(db, user_id, workspace_id)
+    case = _get(db, user_id, workspace_id, case_id)
+    if not _can_manage_case(roles, case, user_id):
+        raise _deny(db, user_id, workspace_id, case_id)
+    result = CaseAccess(
+        restricted=case.restricted, user_ids=repository.access_members(db, workspace_id, case_id)
+    )
+    version = case.version
+    if CASE_ADMINISTRATORS.intersection(roles) and _record_overrides(
+        db, user_id, workspace_id, [case]
+    ):
+        db.commit()
+    return result, version
+
+
+def change_case_access(
+    db: Session,
+    user_id: UUID,
+    workspace_id: UUID,
+    case_id: UUID,
+    if_match: str | None,
+    body: CaseAccess,
+) -> tuple[CaseAccess, int]:
+    lock_workspace_access(db, workspace_id)
+    roles = _scope(db, user_id, workspace_id)
+    case = _get(db, user_id, workspace_id, case_id)
+    if not _can_manage_case(roles, case, user_id):
+        raise _deny(db, user_id, workspace_id, case_id)
+    _check_version(case, if_match)
+    if body.user_ids and set(body.user_ids) != repository.active_users(
+        db, workspace_id, body.user_ids
+    ):
+        raise AppError(422, ErrorCode.VALIDATION_FAILED, "Select active members of this workspace.")
+    if (
+        body.restricted
+        and not CASE_ADMINISTRATORS.intersection(roles)
+        and user_id not in body.user_ids
+    ):
+        raise AppError(
+            422, ErrorCode.VALIDATION_FAILED, "Keep your own access when restricting this case."
+        )
+    if CASE_ADMINISTRATORS.intersection(roles):
+        _record_overrides(db, user_id, workspace_id, [case])
+    repository.replace_access(db, case, body.restricted, body.user_ids)
+    version = case.version
+    record_event(
+        db,
+        action="case.access_changed",
+        resource_type="case",
+        outcome="SUCCESS",
+        user_id=user_id,
+        workspace_id=workspace_id,
+        case_id=case_id,
+        resource_id=case_id,
+    )
+    db.commit()
+    return CaseAccess(restricted=body.restricted, user_ids=sorted(body.user_ids)), version

@@ -4,7 +4,7 @@ Owner: Codex (platform). The operation list lives only in [openapi.yaml](openapi
 
 ## What exists today
 
-`x-implementation-status: IMPLEMENTED` marks registered endpoints. The Phase 1 checkpoint registers health and capabilities, OIDC and sessions, workspace creation, read and rename, core case management, and the workspace audit query. Unregistered paths return 404 `NOT_FOUND`. A contract test compares these markers with actual routes.
+`x-implementation-status: IMPLEMENTED` marks registered endpoints. The Phase 1 checkpoint includes health and capabilities, OIDC and sessions, workspace management and invitations, core case management and access lists, and the workspace audit query. Unregistered paths return 404 `NOT_FOUND`. A contract test compares these markers with actual routes.
 
 The rules below apply to implemented operations. Asynchronous jobs, clinical review and artifact transport are planned.
 
@@ -36,6 +36,16 @@ The workspace is always in the path. The caller's roles come from the database, 
 | Can see the resource, but the role forbids the action | 403 |
 
 404 is used wherever 403 would reveal that something exists. Every denial is audited (SAFE-09), whichever status is returned.
+
+### Membership and invitations
+
+Owners and administrators manage membership through the workspace members endpoints. Only an owner may grant ownership or modify an owner. Removing or demoting the last active owner returns 409. Readers with the clinician reviewer or researcher role see active members. Pending invitations appear only to owners and administrators.
+
+Invitation creation returns a member-shaped response with status `INVITED`. In that state `user_id` is the invitation handle for editing roles or revoking the invitation. The user ID identifies the actual user once the membership is active. Invitations are accepted in onboarding after signing in with the matching verified email and OIDC issuer. Email domain matching is case-insensitive. The local part is matched exactly. Pending invitations expire after seven days. Delivery is in-app.
+
+### Restricted cases
+
+The case access endpoints use the case ETag. A restricted case is visible to named active workspace members with the required role permission. Owners and administrators can override the access list, with an audit event on access. Researchers can manage access to their own visible cases and must retain their access when restricting them. Removal from a workspace also removes its case grants. The 404 behavior applies to reads, edits, archive attempts and retried case creations.
 
 ## Asynchronous work
 

@@ -246,6 +246,77 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+  /api/v1/auth/invitations:
+    get:
+      operationId: listWorkspaceInvitations
+      tags:
+      - Workspaces
+      summary: List pending invitations for the signed-in verified identity
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FR-0102
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Pending invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkspaceInvitation'
+                  next_cursor:
+                    type: [string, 'null']
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/v1/auth/invitations/{invitation_id}/accept:
+    post:
+      operationId: acceptWorkspaceInvitation
+      tags:
+      - Workspaces
+      summary: Accept a pending workspace invitation for the signed-in verified identity
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FR-0102
+      security:
+      - oidc: []
+      parameters:
+      - name: invitation_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Membership activated
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
   /api/v1/workspaces:
     get:
       operationId: listWorkspaces
@@ -492,8 +563,8 @@ paths:
       operationId: listMembers
       tags:
       - Workspaces
-      summary: List members
-      x-implementation-status: PLANNED
+      summary: List active members and pending invitations visible to managers
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0104
       x-roles:
@@ -542,6 +613,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -551,7 +624,8 @@ paths:
       tags:
       - Workspaces
       summary: Invite a member with roles
-      x-implementation-status: PLANNED
+      description: The recipient accepts in the application after signing in with the exact verified mailbox and provider. Invitations expire after seven days.
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0102
       - FR-0104
@@ -607,8 +681,8 @@ paths:
       tags:
       - Workspaces
       summary: Replace the roles of a member
-      description: The last owner cannot be demoted; an admin cannot change an owner.
-      x-implementation-status: PLANNED
+      description: The last owner cannot be demoted. Administrators cannot grant ownership or change an owner. Pending invitations use their invitation ID as the member handle.
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0104
       x-roles:
@@ -666,7 +740,7 @@ paths:
       tags:
       - Workspaces
       summary: Remove a member
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0104
       x-roles:
@@ -3081,12 +3155,58 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/access:
+    get:
+      operationId: getCaseAccess
+      tags:
+      - Cases
+      summary: Read the case access list
+      description: Researchers may manage only their own visible cases.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-03
+      x-roles:
+      - owner
+      - admin
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Current case restrictions
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseAccess'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
     put:
       operationId: replaceCaseAccess
       tags:
       - Cases
-      summary: Restrict a case to named members
-      x-implementation-status: PLANNED
+      summary: Set or clear case restrictions
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - SEC-03
       x-roles:
@@ -3147,7 +3267,7 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
-      description: Researchers may manage only their own cases.
+      description: Researchers may manage their own visible cases and must retain their access when setting restrictions.
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/archive:
     post:
       operationId: archiveCase
@@ -3852,6 +3972,17 @@ components:
           enum:
           - INVITED
           - ACTIVE
+    WorkspaceInvitation:
+      type: object
+      additionalProperties: false
+      required: [id, workspace_name, roles]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        workspace_name:
+          type: string
+        roles:
+          $ref: '#/components/schemas/Roles'
     MemberInvite:
       type: object
       additionalProperties: false
@@ -4158,6 +4289,9 @@ components:
           type: boolean
         user_ids:
           type: array
+          description: Active workspace members. Clear the list when unrestricted.
+          uniqueItems: true
+          maxItems: 80
           items:
             $ref: '#/components/schemas/Uuid'
     CaseAnalysis:

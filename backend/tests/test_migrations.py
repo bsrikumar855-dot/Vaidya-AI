@@ -129,7 +129,7 @@ class TestMigrations:
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version", "users", "workspaces", "workspace_members", "audit_events",
             "auth_sessions", "oidc_login_attempts", "workspace_creations",
-            "cases", "case_creations",
+            "cases", "case_creations", "case_creation_responses", "case_members", "workspace_invitations",
         }  # fmt: skip
 
     def test_wrong_revision_is_not_ready(self, engine: Engine) -> None:

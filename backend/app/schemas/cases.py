@@ -1,4 +1,5 @@
 from typing import Annotated, Literal, Self
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -33,3 +34,18 @@ class CaseUpdate(BaseModel):
 class CasePage(BaseModel):
     items: list[ClinicalCase]
     next_cursor: str | None
+
+
+class CaseAccess(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    restricted: bool
+    user_ids: list[UUID] = Field(max_length=80)
+
+    @model_validator(mode="after")
+    def check_list(self) -> Self:
+        if len(self.user_ids) != len(set(self.user_ids)):
+            raise ValueError("List each member once.")
+        if not self.restricted and self.user_ids:
+            raise ValueError("An unrestricted case has an empty access list.")
+        return self

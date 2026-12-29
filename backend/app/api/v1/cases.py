@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Query, Response
 
 from app.api.v1.workspaces import Database, Identity, WriteIdentity
-from app.schemas.cases import CaseCreate, CasePage, CaseUpdate
+from app.schemas.cases import CaseAccess, CaseCreate, CasePage, CaseUpdate
 from app.services import cases
 from vaidya_contracts.models import ClinicalCase
 
@@ -77,3 +77,29 @@ def archive_case(
     if_match: IfMatch = None,
 ) -> ClinicalCase:
     return _etag(response, cases.edit_case(db, identity.user_id, workspace_id, case_id, if_match))
+
+
+@router.get("/{case_id}/access", operation_id="getCaseAccess")
+def get_case_access(
+    workspace_id: UUID, case_id: UUID, response: Response, db: Database, identity: Identity
+) -> CaseAccess:
+    access, version = cases.read_case_access(db, identity.user_id, workspace_id, case_id)
+    response.headers["ETag"] = f'"{version}"'
+    return access
+
+
+@router.put("/{case_id}/access", operation_id="replaceCaseAccess")
+def replace_case_access(
+    workspace_id: UUID,
+    case_id: UUID,
+    body: CaseAccess,
+    response: Response,
+    db: Database,
+    identity: WriteIdentity,
+    if_match: IfMatch = None,
+) -> CaseAccess:
+    access, version = cases.change_case_access(
+        db, identity.user_id, workspace_id, case_id, if_match, body
+    )
+    response.headers["ETag"] = f'"{version}"'
+    return access

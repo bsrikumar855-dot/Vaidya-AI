@@ -47,6 +47,7 @@ class CaseRecord(Base):
     subject_pseudonym: Mapped[str] = mapped_column(String(64))
     data_classification: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="OPEN", server_default="OPEN")
+    restricted: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     version: Mapped[int] = mapped_column(default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(
@@ -54,6 +55,22 @@ class CaseRecord(Base):
     )
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy configuration
+
+
+class CaseMember(Base):
+    __tablename__ = "case_members"
+    __table_args__ = (
+        ForeignKeyConstraint(["workspace_id", "case_id"], ["cases.workspace_id", "cases.id"]),
+        ForeignKeyConstraint(
+            ["workspace_id", "user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+        ),
+        Index("ix_case_members_workspace_user", "workspace_id", "user_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(primary_key=True)
+    case_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
 
 
 class CaseCreation(Base):
@@ -70,5 +87,25 @@ class CaseCreation(Base):
     user_id: Mapped[UUID] = mapped_column(primary_key=True)
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     request_digest: Mapped[str] = mapped_column(String(64))
-    response: Mapped[dict[str, Any] | None]
+    has_response: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     expires_at: Mapped[datetime]
+
+
+class CaseCreationResponse(Base):
+    __tablename__ = "case_creation_responses"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "user_id", "key"],
+            ["case_creations.workspace_id", "case_creations.user_id", "case_creations.key"],
+        ),
+        ForeignKeyConstraint(["workspace_id", "case_id"], ["cases.workspace_id", "cases.id"]),
+        Index("ix_case_creation_responses_workspace_case", "workspace_id", "case_id"),
+        Index("ix_case_creation_responses_expires_at", "expires_at"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(primary_key=True)
+    case_id: Mapped[UUID]
+    response: Mapped[dict[str, Any]]

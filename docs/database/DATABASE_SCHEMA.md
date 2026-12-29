@@ -2,7 +2,7 @@
 
 Target PostgreSQL 17 schema. PostgreSQL is authoritative ([ADR index](../decisions/README.md)); Qdrant holds only rebuildable indexes and object storage only bytes.
 
-Migrations `0001`–`0004` implement users, workspaces, memberships, audit events, OIDC attempts, sessions, cases and creation retry records. Intelligence, file, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
+Migrations `0001`–`0005` implement users, workspaces, memberships, invitations, audit events, OIDC attempts, sessions, cases, case access lists and creation retry records. Intelligence, file, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
 
 ## Conventions
 
@@ -25,7 +25,7 @@ Three layers, all required (SEC-02, SEC-03); role rules are in [AUTHORIZATION_MA
 
 | State | Tables |
 | --- | --- |
-| RLS implemented with non-owner integration tests | `workspaces`, `workspace_members`, `audit_events`, `cases`, creation retry records |
+| RLS implemented with non-owner integration tests | `workspaces`, `workspace_members`, `workspace_invitations`, `audit_events`, `cases`, `case_members`, creation retry records |
 | Global identity and session tables | `users`, `auth_sessions`, `oidc_login_attempts` |
 | RLS required in the migration that creates the table | every PLANNED table with `workspace_id` |
 
@@ -76,7 +76,11 @@ Audit: `workspace.created`, `workspace.updated`, `workspace.archived`.
 | status | varchar(16) | `INVITED`, `ACTIVE`, `REMOVED` |
 | created_at, updated_at | timestamptz | |
 
-"At least one active owner" is a service rule checked under a row lock on the workspace; it is not yet implemented. RLS lets a user read their own memberships in all workspaces and everything in the current one. Audit: `workspace.member_added`, `workspace.member_roles_changed`, `workspace.member_removed`.
+Membership mutations serialize per workspace using a transaction advisory lock. The service checks that another active owner exists before removing or demoting an owner. RLS lets a user read their own memberships across workspaces and scope authorized queries to the current one. Member creation, role changes, removal and refusals produce audit events.
+
+### workspace_invitations
+
+Pending invitations carry a workspace, a normalized email, the issuer, the assigned roles and a seven-day expiry. A unique pending-email index prevents duplicate invitations. Acceptance changes the invitation state and inserts or reactivates the recipient's membership in the same transaction. PostgreSQL limits managers to their selected workspace and recipient queries to the verified email and provider set from the authenticated user.
 
 ### audit_events
 The AuditEvent contract, append-only. `UPDATE`, `DELETE` and `TRUNCATE` raise an error for every role, including the owner.
@@ -112,7 +116,7 @@ Envelope without `case_id` and `execution_id`. Contract: ClinicalCase.
 | created_by | uuid | →T workspace_members |
 | version, updated_at | integer, timestamptz | optimistic lock |
 
-Case-level authorization (SEC-03) starts as workspace membership plus role. A restricted-case access list is an open design item, listed below.
+The `restricted` flag enables a case access list. The `case_members` table references both the case and the workspace membership with composite tenant keys. PostgreSQL hides restricted rows from callers outside the access list and permits owner and admin overrides. Revoking membership removes case grants and advances the affected case versions. Restricted case creation responses are subject to the same row-visibility check.
 
 ### artifacts
 Envelope; `case_id` →T cases. Contract: Artifact.
@@ -382,5 +386,5 @@ Global, no workspace: evaluation never uses workspace data. Contract: Evaluation
 ## Open items
 
 - Four contracts have no table in the brief's 23-table list: EngineResult, SafetyDecision, JobEvent and ClinicalEntity. FR-1101, SAFE-10 and SSE resume need the first three to be durable. Recommendation: add `engine_runs`, `safety_decisions`, `job_events` and `clinical_entities` through an ADR before the execution migration (`BACKEND-020`, which blocks `BACKEND-009`). Until then `model_runs.engine_run_id` has no foreign key.
-- Case-restricted access lists need a `case_members` table if membership plus role proves too coarse.
+- Invitation and retry history still need an operational retention policy. Revision `0005` refuses to downgrade while restricted cases exist because removing case access policies would change visibility.
 - `audit_events` retention needs time partitioning, because the append-only trigger blocks row deletion ([DATA_LIFECYCLE.md](DATA_LIFECYCLE.md)).
