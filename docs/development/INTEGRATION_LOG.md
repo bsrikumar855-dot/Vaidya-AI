@@ -2,6 +2,10 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Platform API contract and request limits
+
+- Added body caps and Redis request budgets. Future job endpoints should also declare their limits. The generated SDK prototype is pending a dependency tree that passes audit. [Security controls](../security/SECURITY_POLICY.md#request-limits)
+
 ## 2026-12-29 — Codex — Platform retention and offline replay
 
 - Migration `0009` gives a dedicated offline restore login workspace-scoped replay rights. The retention sweep verifies versioned storage deletion. Future analysis stores still require their own replay and deletion rules. [Data lifecycle](../database/DATA_LIFECYCLE.md)

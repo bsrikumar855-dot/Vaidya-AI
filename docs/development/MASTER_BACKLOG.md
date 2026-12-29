@@ -328,7 +328,7 @@ Migrations for runs, observations, evidence, claims, graph, reviews, reports and
 
 ### SECURITY-001 — Rate and size limits
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity S
+**PARTIAL** · owner codex · priority P1 · V1 · complexity S
 
 Per-user and per-workspace limits in Redis with fail-closed login limits.
 
@@ -340,7 +340,7 @@ Per-user and per-workspace limits in Redis with fail-closed login limits.
 - Deliverable: Limiter dependency
 - Acceptance: 429 uses RATE_LIMITED with Retry-After
 - Tests: rate limit tests
-- Blockers: None
+- Blockers: Production edge configuration for anonymous traffic and end-to-end Redis verification remain. Analysis submission controls depend on the job endpoints.
 
 ### SECURITY-002 — Malware scanning and quarantine
 
@@ -360,7 +360,7 @@ Scan uploads before they leave quarantine.
 
 ### INTEGRATION-001 — Generated API client
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity S
+**BLOCKED** · owner codex · priority P0 · V1 · complexity S
 
 Generate the TypeScript client from the served OpenAPI document and check drift.
 
@@ -372,7 +372,7 @@ Generate the TypeScript client from the served OpenAPI document and check drift.
 - Deliverable: packages/api-client
 - Acceptance: CI fails on breaking API changes
 - Tests: OpenAPI diff check
-- Blockers: None
+- Blockers: The tested SDK generator dependency trees failed the npm security audit. A replacement must support TypeScript 6 and pass the audit.
 
 ### FRONTEND-001 — Design system components
 

@@ -4,9 +4,9 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
-- **State:** Platform core is on `feature/codex-platform`, based on the approved foundation at `4130adc`. Retention sweeps, offline replay and verified object-version deletion are implemented at `2199316`. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
+- **State:** Platform core is on `feature/codex-platform`, based on the approved foundation at `4130adc`. API request and identity limits are implemented at `6493ed1`. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
 - **Waiting for:** a Docker-capable environment for live OIDC and Compose checks, and a decision on [ADR-0021](../decisions/ADR-0021-durable-execution-records.md).
-- **Next:** approve the retention policy, install the schedule on the deployment host and test a provider recovery drill. Establish independent backup capture, rotation and access to a sufficiently current replay source. Coordinate cancellation and cross-store erasure with the durable execution schema. Provision live identity and production scanning.
+- **Next:** complete ADR-0021 review, then implement durable jobs, events, cancellation and intelligence migrations. Select an audited SDK generator and run the stack against real Redis, live Keycloak and maintained ClamAV signatures. The production retention schedule and recovery drill still need deployment decisions.
 - **Integration:** the owner-approved branch and platform branch require reviewed integration into the common development baseline.
 
 ## Resuming

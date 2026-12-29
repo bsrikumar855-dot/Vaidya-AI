@@ -491,7 +491,7 @@ tasks:
     title: Rate and size limits
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: S
     owner: codex
@@ -506,8 +506,10 @@ tasks:
       - 429 uses RATE_LIMITED with Retry-After
     tests:
       - rate limit tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Production edge configuration for anonymous traffic and end-to-end Redis verification remain. Analysis submission controls depend on the job endpoints."
+    evidence:
+      - "API middleware bounds ordinary bodies and preserves the existing multipart limit. Redis counters provide per-peer identity, per-user and per-workspace budgets with RATE_LIMITED and Retry-After."
 
   - id: SECURITY-002
     title: Malware scanning and quarantine
@@ -539,7 +541,7 @@ tasks:
     title: Generated API client
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: BLOCKED
     priority: P0
     complexity: S
     owner: codex
@@ -554,8 +556,10 @@ tasks:
       - CI fails on breaking API changes
     tests:
       - OpenAPI diff check
-    blockers: []
-    evidence: []
+    blockers:
+      - "The tested SDK generator dependency trees failed the npm security audit. A replacement must support TypeScript 6 and pass the audit."
+    evidence:
+      - "A local prototype verified typed case requests, multipart uploads, binary downloads and detection of removed case routes. The prototype awaits an acceptable generator."
 
   - id: FRONTEND-001
     title: Design system components
