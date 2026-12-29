@@ -2,6 +2,10 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Audited platform API client
+
+- The typed fetch client is generated from the served OpenAPI schema with an isolated generator that passes npm audit. CI checks snapshot drift and compares against the PR base once it contains a snapshot. [Client guide](../../packages/api-client/README.md)
+
 ## 2026-12-29 — Codex — Platform API contract and request limits
 
 - Added body caps and Redis request budgets. Future job endpoints should also declare their limits. The generated SDK prototype is pending a dependency tree that passes audit. [Security controls](../security/SECURITY_POLICY.md#request-limits)

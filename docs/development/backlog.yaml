@@ -541,7 +541,7 @@ tasks:
     title: Generated API client
     phase: P1
     release: V1
-    status: BLOCKED
+    status: PARTIAL
     priority: P0
     complexity: S
     owner: codex
@@ -557,9 +557,9 @@ tasks:
     tests:
       - OpenAPI diff check
     blockers:
-      - "The tested SDK generator dependency trees failed the npm security audit. A replacement must support TypeScript 6 and pass the audit."
+      - "The pull request base needs the first generated snapshot before hosted CI can compare revisions."
     evidence:
-      - "A local prototype verified typed case requests, multipart uploads, binary downloads and detection of removed case routes. The prototype awaits an acceptable generator."
+      - "An isolated and audited generator produces the served OpenAPI snapshot and typed client. Local compatibility checks detect removed case routes."
 
   - id: FRONTEND-001
     title: Design system components

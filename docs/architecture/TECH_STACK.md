@@ -24,6 +24,7 @@ For everything not installed, only registry metadata (version, Python requiremen
 | Backend | FastAPI 0.170.1, Pydantic 2.14.4, pydantic-settings 2.16.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.11, redis 8.2.1, HTTPX 0.29.0, Uvicorn 0.58.0 |
 | OIDC token validation | PyJWT (MIT), with cryptography (Apache-2.0 or BSD-3-Clause) |
 | Contracts and registry | jsonschema 4.26.0, PyYAML 6.0.5, datamodel-code-generator 0.118.0, json-schema-to-typescript 17.0.2, Ajv 8.21.0, ajv-formats 3.0.1 |
+| Platform API client | openapi-typescript 7.13.0 and openapi-fetch 0.15.0 (MIT), TypeScript 5.9.3 for generation only (Apache-2.0), and oasdiff 1.18.6 for CI compatibility checks (Apache-2.0) |
 | Quality | pytest 9.2.0, Ruff 0.17.8, mypy 2.5.0, Bandit 1.9.4, pip-audit 2.10.1, detect-secrets, Vitest 5.1.2, TypeScript 6.0.3 |
 | Frontend | See `frontend/package.json`. Baseline: Next.js 16.5.3, React 19, Tailwind CSS 4.3 |
 | Frontend accessibility tests | axe-core 4.14.1, MPL-2.0 |

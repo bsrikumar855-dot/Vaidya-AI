@@ -360,7 +360,7 @@ Scan uploads before they leave quarantine.
 
 ### INTEGRATION-001 — Generated API client
 
-**BLOCKED** · owner codex · priority P0 · V1 · complexity S
+**PARTIAL** · owner codex · priority P0 · V1 · complexity S
 
 Generate the TypeScript client from the served OpenAPI document and check drift.
 
@@ -372,7 +372,7 @@ Generate the TypeScript client from the served OpenAPI document and check drift.
 - Deliverable: packages/api-client
 - Acceptance: CI fails on breaking API changes
 - Tests: OpenAPI diff check
-- Blockers: The tested SDK generator dependency trees failed the npm security audit. A replacement must support TypeScript 6 and pass the audit.
+- Blockers: The pull request base needs the first generated snapshot before hosted CI can compare revisions.
 
 ### FRONTEND-001 — Design system components
 

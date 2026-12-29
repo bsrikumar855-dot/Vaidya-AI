@@ -22,6 +22,8 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
 
+The generated API client passed TypeScript 6 type checking and request tests. Its isolated generation dependencies reported zero vulnerabilities in npm audit. The pinned compatibility command accepted identical schemas and failed on a fixture with the case route removed. The first hosted compatibility comparison requires a base revision with a generated snapshot.
+
 The request-limit checkpoint exercised 287 Python tests with disposable PostgreSQL, SeaweedFS, ClamAV and a Redis-compatible TCP fixture. After separating the SDK prototype, the branch rerun passed 238 Python tests and 158 JavaScript tests. The rerun skipped 49 fixture-dependent Python tests. Bandit passed, and npm reported zero vulnerabilities on the published lockfile. The SDK prototype's compatibility check detected removed case operations. Its dependency audit blocked publication of the prototype. Live Keycloak and production Redis and ClamAV verification remain blocked.
 
 The retention and restore checkpoint passed 282 Python tests and 158 JavaScript tests, lint, types, contracts, the production build and Bandit. A local `pg_dump`/`pg_restore` drill replayed a completed erasure into an older PostgreSQL snapshot and removed the restored synthetic object. An independent SeaweedFS drill deleted three historical versions and a delete marker while preserving a neighboring key. The Windows host lacked Docker and systemd, so timer startup and Compose remain unverified.

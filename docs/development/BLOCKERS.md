@@ -27,8 +27,9 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-21 | [ADR-0021](../decisions/ADR-0021-durable-execution-records.md) awaits review | `BACKEND-020`, `BACKEND-009`, durable execution integration | Repository owner and intelligence division | Continue independent platform work. Execution tables remain pending |
 | B-22 | Production ClamAV service and signatures are unverified | Production artifact acceptance and `SECURITY-002` | A private deployment with maintained signatures and matching stream limits | Unavailable scanning leaves files quarantined. Native ClamAV coverage uses a benign fixture signature |
 | B-23 | Production retention policy, scheduler activation and provider recovery drill are pending | Production erasure, `SECURITY-005` and `DEVOPS-003` | Repository owner and deployment operator | Schedule templates, offline replay and version deletion cover platform data. Backup capture, rotation and recovery when the newer source is lost need deployment controls |
-| B-24 | Tested SDK generator releases failed the npm dependency audit | `INTEGRATION-001` | Platform division | Existing API client remains available. The prototype needs a TypeScript 6-compatible generator that passes the audit |
 
 ## Closed
 
-None.
+| ID | Resolution |
+| --- | --- |
+| B-24 | The isolated OpenAPI generator and typed fetch client passed npm audit. The application compiler remains on TypeScript 6. |
