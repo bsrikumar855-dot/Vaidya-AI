@@ -1,0 +1,23 @@
+# No GitHub identities have been supplied, so this file intentionally assigns nobody.
+# Inventing usernames would either break review rules or notify strangers.
+# Ownership paths until then: docs/development/OWNERSHIP_MATRIX.md
+#
+# When real accounts or teams exist, replace OWNER_* and uncomment. The last matching line wins.
+#
+# *                              OWNER_REPOSITORY
+# /intelligence/                 OWNER_INTELLIGENCE
+# /model-service/                OWNER_INTELLIGENCE
+# /knowledge/                    OWNER_INTELLIGENCE
+# /datasets/                     OWNER_INTELLIGENCE
+# /evaluation/                   OWNER_INTELLIGENCE
+# /docs/intelligence/            OWNER_INTELLIGENCE
+# /docs/model-cards/             OWNER_INTELLIGENCE
+# /frontend/                     OWNER_PLATFORM
+# /backend/                      OWNER_PLATFORM
+# /infrastructure/               OWNER_PLATFORM
+# /packages/api-client/          OWNER_PLATFORM
+# /packages/design-system/       OWNER_PLATFORM
+# /scripts/                      OWNER_PLATFORM
+# /.github/                      OWNER_PLATFORM
+# /packages/shared-contracts/    OWNER_INTELLIGENCE OWNER_PLATFORM
+# /docs/security/                OWNER_INTELLIGENCE OWNER_PLATFORM
