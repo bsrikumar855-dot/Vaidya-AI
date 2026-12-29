@@ -209,7 +209,7 @@ tasks:
       - GitHub Actions run
     blockers: []
     evidence:
-      - "GitHub Actions jobs python, contracts, frontend, validate, security and docker pass at 645b816 (2026-12-29)"
+      - "GitHub Actions jobs python, contracts, frontend, validate, security and docker pass at 5fad8a4 (2026-12-29)"
 
   - id: FOUNDATION-009
     title: Owner review of the foundation

@@ -8,7 +8,7 @@ The repository held a README. It now holds a runnable, tested skeleton, versione
 
 ## B. Repository changes
 
-- One file modified (`README.md`); all others are new. Nothing of the owner's was removed. List: `git diff --stat f53645d HEAD`.
+- One file modified (`README.md`); all others are new. Nothing of the owner's was removed. List: `git diff --stat d1fdeb6 HEAD`.
 - Dependencies: [TECH_STACK.md](../architecture/TECH_STACK.md) separates installed, selected, proposed and deferred ones.
 - Architecture: 20 [decision records](../decisions/README.md), 18 required by the brief plus ADR-0019 (SeaweedFS, because MinIO images are no longer published) and ADR-0020.
 
@@ -65,7 +65,7 @@ Until `BACKEND-003`, the API connects as the database owner, which bypasses the 
 
 ## L. Git summary
 
-Branch `claude/vibrant-dirac-xr04ec`, merged into `main` through the branch `santheesh73` at the owner's request (`156a9f1`). The hosted session required this branch instead of `chore/phase-0-foundation`. Nothing was force-pushed. Commit list: `git log --oneline f53645d..HEAD`.
+Branch `claude/vibrant-dirac-xr04ec`, merged into `main` through the branch `santheesh73` at the owner's request (`8f90422`). The hosted session required this branch instead of `chore/phase-0-foundation`. The owner later asked for the commits to carry their name, so `main` and `develop` were rewritten once and force-pushed. File contents did not change. Commit list: `git log --oneline d1fdeb6..HEAD`.
 
 GitGuardian's check is red because of false positives (B-19).
 

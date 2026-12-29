@@ -28,7 +28,7 @@ Conventional commits: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, 
 
 ## Never
 
-Force-push, rewrite published history, `reset --hard` or `clean` over work you did not create, skip hooks, commit secrets, weights or patient data, or resolve a conflict by discarding the other side without reading it. If a secret is committed, rotate it at once; deleting the commit is not enough on a public repository.
+Force-push, rewrite published history (done once, at the owner's explicit request; see [INTEGRATION_LOG.md](INTEGRATION_LOG.md)), `reset --hard` or `clean` over work you did not create, skip hooks, commit secrets, weights or patient data, or resolve a conflict by discarding the other side without reading it. If a secret is committed, rotate it at once; deleting the commit is not enough on a public repository.
 
 ## Migrations
 
