@@ -30,6 +30,9 @@ def records(request: EngineRequest, key: str, model: type[M], *, required: bool 
         for field in ("workspace_id", "case_id"):
             if field in model.model_fields and getattr(parsed, field) != getattr(request, field):
                 raise InputValidationError(f"payload.{key} holds a record of another {field[:-3]}")
+        mode = getattr(parsed, "execution_mode", None)
+        if mode is not None and mode.value != "LIVE":
+            raise InputValidationError(f"payload.{key} holds a record that is not LIVE")
         ident: UUID = parsed.id  # type: ignore[attr-defined]
         if ident in seen:
             raise InputValidationError(f"payload.{key} holds a duplicate id")

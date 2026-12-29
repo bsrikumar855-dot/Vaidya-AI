@@ -2,6 +2,10 @@
 
 **Gate:** start after `FOUNDATION-009`. Common rules: [AGENTS.md](../../AGENTS.md).
 
+## Current state (2026-12-29)
+
+Phase 1 intelligence work is on `feature/claude-intelligence`. Read the [implementation status](../development/CLAUDE_IMPLEMENTATION_STATUS.md) first. Next: run live literature and embedding checks once their hosts are allowed, then the chest X-ray model if the owner approves it.
+
 ## Scope
 
 E01–E24, A01–A08, the model service, knowledge ingestion, datasets and AI evaluation. Paths: [OWNERSHIP_MATRIX.md](../development/OWNERSHIP_MATRIX.md). You are also accountable for `packages/shared-contracts/`, with Codex reviewing every change.

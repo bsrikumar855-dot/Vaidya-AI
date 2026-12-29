@@ -110,7 +110,7 @@ class WorkflowRunner:
             payload=payload
             | (
                 {"data_classification": self.data_classification}
-                if self.data_classification and engine in ("E14", "E15", "E19")
+                if self.data_classification and engine in ("E07", "E09", "E14", "E15", "E19")
                 else {}
             ),
             timeout_ms=remaining_ms,
@@ -208,6 +208,9 @@ class WorkflowRunner:
                 else result.status.value
             )
             self._log(step, status, result.run_id, 1)
+        if self.services.cancelled():
+            self.stop(JobState.CANCELLED, ErrorCode.CANCELLED, "The run was cancelled.")
+            return False
         if step.essential and not produced:
             last = self.results[-1]
             abstained = last.status in (
@@ -268,8 +271,16 @@ class WorkflowRunner:
     def _gate(self) -> None:
         """Every run that produced subjects passes E22. A gate failure fails the job."""
         ctx = self.context
+        if self.services.cancelled():
+            self.stop(JobState.CANCELLED, ErrorCode.CANCELLED, "The run was cancelled.")
+            return
+        over = self.cost > self.max_cost or (time.monotonic() - self.clock) * 1000 >= self.max_ms
         if self.state is JobState.PROCESSING:
             self.move(JobState.VERIFYING)
+        if over:
+            self.stop(JobState.ABSTAINED, ErrorCode.BUDGET_EXCEEDED, "Run budget exhausted.")
+            ctx["budget_exceeded"] = True
+            return
         subjects = ctx["claims"] or ctx["observations"]
         if not subjects:
             if ctx["evidence"] or self.request.analysis_type.value in (

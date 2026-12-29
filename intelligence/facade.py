@@ -48,17 +48,21 @@ class Intelligence:
             raise ValueError(f"no workflow for {request.analysis_type.value}; use report()")
         self._check_inputs(request, inputs or {})
         key = job_id or request.id
+        outer = self.services.cancelled
         services = Services(
-            **{**self.services.__dict__, "cancelled": lambda: key in self._cancelled}
+            **{**self.services.__dict__, "cancelled": lambda: key in self._cancelled or outer()}
         )
-        return WorkflowRunner(
-            request,
-            services,
-            inputs=inputs,
-            allow_external_providers=allow_external_providers,
-            job_id=job_id,
-            data_classification=data_classification,
-        ).run()
+        try:
+            return WorkflowRunner(
+                request,
+                services,
+                inputs=inputs,
+                allow_external_providers=allow_external_providers,
+                job_id=job_id,
+                data_classification=data_classification,
+            ).run()
+        finally:
+            self._cancelled.discard(key)
 
     def cancel(self, job_id: UUID) -> None:
         """Ask a running job (job_id, or request id) to stop before its next step."""

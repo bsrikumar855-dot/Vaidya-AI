@@ -57,6 +57,10 @@ def _status(members: list[Obs], window_days: float) -> tuple[str, str | None]:
         if len({q.value for q in values}) > 1:
             same_day = len(dates) == len(members) and len({d.date() for d in dates}) == 1
             return ("DISAGREE", "VALUE") if same_day else ("UNDETERMINED", "VALUES_DIFFER")
+    texts = {_norm(o.text_value) for o in members if o.text_value}
+    if len(texts) > 1:
+        same_day = len(dates) == len(members) and len({d.date() for d in dates}) == 1
+        return ("DISAGREE", "VALUE") if same_day else ("UNDETERMINED", "VALUES_DIFFER")
     if assertions == {"PRESENT"} or assertions == {"ABSENT"}:
         return "AGREE", None
     return "UNDETERMINED", "UNASSERTED"

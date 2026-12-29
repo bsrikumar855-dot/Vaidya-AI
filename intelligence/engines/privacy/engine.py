@@ -12,7 +12,7 @@ from intelligence.engines.document.reading import MIN_READABLE_SCORE, UNREADABLE
 from intelligence.engines.ingestion.engine import load_artifact, sniff
 from vaidya_contracts.models import Artifact, EngineRequest, ErrorCode, Limitation
 
-DATE = r"(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}[ \-]?[A-Z][a-z]{2,8}[ \-,]*\d{4})"
+DATE = r"(?:[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2,8},? \d{4}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}[ \-]?[A-Z][a-z]{2,8}[ \-,]*\d{4})"
 NAME_WORD = r"[A-Z](?:[a-z'\-]+|[A-Z'\-]+|\.)"
 NAME = rf"{NAME_WORD}(?:[ \t]?{NAME_WORD}){{0,3}}"
 # (type, pattern); group 1, when present, is the identifier itself.
@@ -25,8 +25,12 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("SSN", r"\b\d{3}-\d{2}-\d{4}\b"),
         ("NATIONAL_ID", r"\b\d{4} \d{4} \d{4}\b"),
         (
+            "NATIONAL_ID",
+            r"(?i:\b(?:aadhaar|aadhar)(?:\s*(?:no\.?|number))?)\s*[:#\-]?\s*(\d{4}[ \-]?\d{4}[ \-]?\d{4})",
+        ),
+        (
             "MRN",
-            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital\s*no\.?))\s*[:#]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
+            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital)(?:\s*(?:no\.?|number))?)\s*[:#\-]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
         ),
         (
             "DATE_OF_BIRTH",
@@ -41,12 +45,22 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
             "PHONE",
             r"(?i:\b(?:phone|tel|mobile|contact)(?:\s*(?:no\.?|number))?)\s*[:#]\s*(\+?\d[\d ()\-.]{5,}\d)",
         ),
-        ("ADDRESS", r"(?i:\baddress)\s*[:\-]\s*([^\n]+)"),
+        (
+            "ADDRESS",
+            r"(?i:\baddress)\s*[:\-]\s*([^\n]+(?:\n(?![^\n:]{2,30}:)[^\n]*(?:,|\b\d{5,6}\b)[^\n]*)*)",
+        ),
+        (
+            "NAME",
+            r"(?i:\b(?:patient\s*name|name|pt))\s*[:\-][ \t]*((?=[A-Za-z])(?:(?![ \t]{2})[^\n,;|:]){2,60})",
+        ),
         (
             "NAME",
             rf"(?i:\b(?:patient\s*name|name|patient|guardian|next\s*of\s*kin))\s*:\s*({NAME})",
         ),
-        ("NAME", rf"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?[ \t]+({NAME})"),
+        (
+            "NAME",
+            rf"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?[ \t]+({NAME_WORD}(?:[ \t]{{1,3}}{NAME_WORD}){{0,3}})",
+        ),
     )
 )
 DICOM_TAGS = (
@@ -63,6 +77,25 @@ DICOM_TAGS = (
     "InstitutionAddress",
     "OperatorsName",
 )
+
+
+CUE = re.compile(
+    r"(?i)\b(?:patient\s*name|name|dob|date\s*of\s*birth|uhid|mrn|aadhaar|aadhar)\b(?:\s*(?:no\.?|number))?\s*[:#\-]"
+)
+
+
+def unparsed_cues(text: str) -> int:
+    """Identifier labels with no detected value on their line. Any one fails eligibility closed."""
+    spans = find_identifiers(text)
+    missed = 0
+    for cue in CUE.finditer(text):
+        end = text.find("\n", cue.end())
+        end = len(text) if end < 0 else end
+        if text[cue.end() : end].strip() and not any(
+            cue.start() < e and s < end for s, e, _ in spans
+        ):
+            missed += 1
+    return missed
 
 
 def find_identifiers(text: str) -> list[tuple[int, int, str]]:
@@ -171,6 +204,11 @@ class PrivacyEngine(BaseEngine):
                 ErrorCode.SAFETY_BLOCKED,
                 "Unreadable or weakly read content cannot be redacted reliably.",
             )
+        if any(unparsed_cues(t) for _, t in texts):
+            raise EngineFailure(
+                ErrorCode.SAFETY_BLOCKED,
+                "An identifier label has a value that was not recognised; nothing was redacted.",
+            )
         redacted = "\f".join(redact_text(t) for _, t in texts)
         if find_identifiers(redacted):
             raise EngineFailure(ErrorCode.SAFETY_BLOCKED, "Identifiers remain after redaction.")
@@ -227,6 +265,8 @@ class PrivacyEngine(BaseEngine):
             reasons.append(f"{len(found)} possible direct identifiers detected.")
         if not complete:
             reasons.append("Some content could not be read reliably.")
+        if missed := sum(unparsed_cues(t) for _, t in texts):
+            reasons.append(f"{missed} identifier label(s) have a value that was not recognised.")
         if artifact and artifact.media_type.startswith(("image/", "application/dicom")):
             reasons.append("Image pixels are not checked for burned-in identifiers.")
         eligible = not reasons

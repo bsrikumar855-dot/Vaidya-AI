@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from intelligence.contracts.base import BaseEngine, EngineFailure, Operation, Outcome
 from intelligence.contracts.build import dump, record, stable_id
 from intelligence.contracts.engine import InputValidationError
-from intelligence.engines.safety.inputs import check_owner, items, one
+from intelligence.engines.safety.inputs import ADVICE, check_owner, items, one
 from vaidya_contracts.models import (
     ClinicalClaim,
     ClinicalObservation,
@@ -209,6 +209,14 @@ class SafetyEngine(BaseEngine):
         )
         if verification is not None and verification.claim_id != claim.id:
             verification = None
+        if (
+            verification is not None
+            and verification.execution_mode.value != "LIVE"
+            and verification.verdict.value != "VERIFIER_UNAVAILABLE"
+        ):
+            add(claim.id, "SAFE-01", BLOCK)
+        if claim.origin.value == "GENERATED" and ADVICE.search(claim.text):
+            add(claim.id, "SAFE-11", BLOCK)
         citations = list(claim.citations)
         independent = False
         if verification is not None:

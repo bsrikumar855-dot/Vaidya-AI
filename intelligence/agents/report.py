@@ -31,6 +31,19 @@ def _value(o: dict[str, Any]) -> str:
     return str(o["text_value"] or "no value recorded")
 
 
+def _line(o: dict[str, Any]) -> str:
+    """Readability, reference range and limitations travel with every printed value."""
+    text = f"- {o['label']}: {_value(o)} ({o['assertion']})"
+    if o["readability"] != "READABLE":
+        text += f" [{o['readability']}: verify against the source]"
+    q = o["quantity"]
+    if q and (q.get("reference_low") is not None or q.get("reference_high") is not None):
+        text += f" [reference {q.get('reference_low')} to {q.get('reference_high')}]"
+    if o["limitations"]:
+        text += f" [{', '.join(x['code'] for x in o['limitations'])}]"
+    return text
+
+
 def assemble_report(outcome: WorkflowOutcome, title: str) -> ClinicalReport:
     """Only subjects the safety gate allowed appear; withheld ones are counted, not restated."""
     ctx, allowed = outcome.context, _allowed(outcome)
@@ -39,9 +52,7 @@ def assemble_report(outcome: WorkflowOutcome, title: str) -> ClinicalReport:
     sections = [
         {
             "heading": "Observations",
-            "body": "\n".join(
-                f"- {o['label']}: {_value(o)} ({o['assertion']})" for o in observations
-            ),
+            "body": "\n".join(_line(o) for o in observations),
             "observation_ids": [o["id"] for o in observations],
             "claim_ids": [],
             "citations": [],

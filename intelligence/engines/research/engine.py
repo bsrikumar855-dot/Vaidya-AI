@@ -63,6 +63,11 @@ class ResearchEngine(BaseEngine):
         if not isinstance(sources, list) or not all(isinstance(s, str) for s in sources):
             raise InputValidationError("sources must be a list of source systems")
         self._guard(request)
+        if request.payload.get("data_classification") not in ("SYNTHETIC", "DEIDENTIFIED"):
+            raise unavailable(
+                ErrorCode.FORBIDDEN,
+                "Only SYNTHETIC or DEIDENTIFIED text may be sent to a literature service.",
+            )
 
         records: list[SourceRecord] = []
         failures: list[tuple[str, str]] = []

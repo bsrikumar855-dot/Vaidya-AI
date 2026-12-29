@@ -1,5 +1,6 @@
 """Reading contract objects out of an engine payload, with the ownership check."""
 
+import re
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -41,3 +42,13 @@ def one(request: EngineRequest, model: type[M], data: Any) -> M:
 
 def many(request: EngineRequest, key: str, model: type[M]) -> list[M]:
     return [one(request, model, x) for x in items(request, key)]
+
+
+# Text a generated claim may not contain: instructions, urgency or dosing (presentation rule 6).
+ADVICE = re.compile(
+    r"\b(you should|we recommend|is recommended that|should (be )?(take|taken|start|started|stop|"
+    r"stopped|prescribed|given|administered)|seek (urgent|immediate|emergency)|immediately|urgently)\b"
+    r"|^\s*(start|stop|take|give|administer|prescribe|increase|decrease|discontinue)\b"
+    r"|\b\d+(\.\d+)?\s?(mg|mcg|g|ml|units|iu)\b.*\b(daily|twice|hourly|weekly|bd|tds|od|bid|tid)\b",
+    re.I,
+)

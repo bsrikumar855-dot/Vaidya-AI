@@ -96,6 +96,16 @@ class KnowledgeIngestionEngine(BaseEngine):
             chunks = build_chunks(
                 request, self.engine_id, self.version, source, text, tier, [str(t) for t in types]
             )
+        earlier = store.source(source.id)
+        others = self._versions(store, source)
+        if source.retracted is True:
+            for old in others:
+                store.add(
+                    old.model_copy(update={"retracted": True}),
+                    [c for c in store.chunks() if c.evidence_source_id == old.id],
+                )
+        elif any(o.retracted is True for o in [*others, *([earlier] if earlier else [])]):
+            source = source.model_copy(update={"retracted": True})
         store.add(source, chunks)
         if chunks:
             self._index(request, chunks, out)
@@ -110,6 +120,18 @@ class KnowledgeIngestionEngine(BaseEngine):
         out.evidence = chunks
         out.output = {"source": dump(source), "chunk_ids": [str(c.id) for c in chunks]}
         return out
+
+    @staticmethod
+    def _versions(store: Any, source: Any) -> list[Any]:
+        """Other stored versions of the same publication."""
+        found = [store.source(i) for i in {c.evidence_source_id for c in store.chunks()}]
+        return [
+            s
+            for s in found
+            if s is not None
+            and s.id != source.id
+            and (s.source_system, s.external_id) == (source.source_system, source.external_id)
+        ]
 
     def _refresh(self, request: EngineRequest) -> Outcome:
         store = self._store()

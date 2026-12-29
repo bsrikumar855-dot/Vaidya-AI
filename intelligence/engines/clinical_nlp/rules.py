@@ -63,16 +63,16 @@ UNCERTAIN_NEGATION = _cues(
     r"(?:cannot|can't|could not) (?:be )?(?:rule[d]? out|exclude[d]?)|not (?:been )?(?:ruled out|excluded)"
 )
 PRE_NEGATION = _cues(
-    r"no|not|denies|denied|without|negative for|absence of|free of|never(?: had)?|ruled out|no evidence of|no signs? of|no history of|unremarkable for"
+    r"no|not|neither|nor|denies|denied|without|negative for|absence of|free of|never(?: had)?|ruled out|no evidence of|no signs? of|no history of|unremarkable for"
 )
 POST_NEGATION = _cues(
-    r"(?:was|is|has been|been)? ?ruled out|(?:was |is |has been |been )excluded|not (?:detected|seen|present|found|identified|evident)|(?:is |was )?absent|(?:is |was )?negative|: ?(?:no|none|nil)"
+    r"(?:was|is|has been|been)? ?ruled out|(?:was |is |has been |been )excluded|not (?:detected|seen|present|found|identified|evident)|(?:is |was )?absent|(?:is |was )?negative|denied|[:\-\u2013] ?(?:no|none|nil|negative|denied)"
 )
 PRE_UNCERTAIN = _cues(
-    r"possible|possibly|probable|probably|likely|suspected|suspicious for|suggestive of|may have|may be|might(?: be| have)?|"
+    r"unlikely|possible|possibly|probable|probably|likely|suspected|suspicious for|suggestive of|may have|may be|might(?: be| have)?|"
     r"concern for|questionable|rule out|r/o|differential(?: diagnosis)? includes?|query|\?"
 )
-POST_UNCERTAIN = _cues(r"(?:is |was )?(?:suspected|possible|likely|not certain)")
+POST_UNCERTAIN = _cues(r"(?:is |was )?(?:suspected|possible|likely|unlikely|not certain)")
 HYPOTHETICAL = _cues(
     r"if|in case of|return for|watch for|risk of|screening for|prevention of|prophylaxis|to be evaluated for"
 )

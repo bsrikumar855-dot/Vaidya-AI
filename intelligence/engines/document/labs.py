@@ -73,7 +73,8 @@ def parse_row(row: dict[str, Any]) -> LabRow | None:
     if found and UNREADABLE not in rest:
         has_range = bool(found["low"] or found["bound"])
         unit = found["unit"] or ""
-        if not has_range and (not unit or unit.lower() in ("years", "year", "yrs")):
+        dose = ("mg", "mcg", "g", "ml", "iu", "units", "\u00b5g", "years", "year", "yrs")
+        if not has_range and (not unit or unit.lower() in dose):
             return None
         if found["cmp"]:
             text_value = f"{found['cmp']}{found['value']}"
@@ -82,6 +83,8 @@ def parse_row(row: dict[str, Any]) -> LabRow | None:
         # OCR can drop a decimal point with a high score, and no score threshold has been
         # evaluated, so nothing read by OCR is ever READABLE.
         readability = "UNCERTAIN" if scores else "READABLE"
+        if value is not None and not abs(value) < 1e12:
+            value, readability = None, "UNREADABLE"
         bounds = (found["low"], found["high"], found["bound"])
         if scores and "." not in found["value"] and any("." in b for b in bounds if b):
             # "28" beside a range of "3.5-5.1" is likely a lost decimal point: withhold it.

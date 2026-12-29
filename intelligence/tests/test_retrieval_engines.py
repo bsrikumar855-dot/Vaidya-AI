@@ -60,6 +60,8 @@ def request(
 
 
 def run(engine: str, operation: str, payload: dict[str, Any], services: Services) -> EngineResult:
+    if (engine, operation) == ("E07", "search_sources"):
+        payload = {"data_classification": "SYNTHETIC"} | payload
     return run_engine(request(engine, operation, payload), services)
 
 
@@ -389,3 +391,24 @@ def test_citations_valid_and_fabricated() -> None:
     foreign = good.model_dump(mode="json") | {"workspace_id": str(uuid4())}
     refused = run("E12", "check_citations", {"citations": [foreign]}, services)
     assert refused.errors[0].code is ErrorCode.VALIDATION_FAILED and not refused.citations
+
+
+def test_unclassified_text_is_never_sent_to_a_literature_service_or_external_embedder() -> None:
+    searched = run_engine(
+        request("E07", "search_sources", {"query": "zorvane"}),
+        Services(literature={"PUBMED": None}),
+    )
+    assert searched.status is S.UNAVAILABLE and searched.errors[0].code.value == "FORBIDDEN"
+
+    class External(FakeEmbedder):
+        external = True
+
+        def embed(self, texts: Sequence[str], *, query: bool = False) -> list[list[float]]:
+            raise AssertionError("text left the platform")
+
+    services = Services(evidence=MemoryEvidenceStore(), embedder=External())
+    ingest(
+        services, "e1", "Zorvane lowers synthetic blood pressure in adults.", license="CC BY 4.0"
+    )
+    found = run("E09", "retrieve", {"query": "zorvane blood pressure"}, services)
+    assert found.status in (S.SUCCEEDED, S.PARTIAL)

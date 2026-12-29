@@ -657,7 +657,7 @@ tasks:
     title: Synthetic clinical dataset
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -680,7 +680,7 @@ tasks:
     title: E23 Evaluation Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -703,7 +703,7 @@ tasks:
     title: E24 Observability Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -750,7 +750,7 @@ tasks:
     title: E01 Ingestion Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -774,7 +774,7 @@ tasks:
     title: E02 Privacy Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -821,7 +821,7 @@ tasks:
     title: E03 Document Intelligence Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: XL
     owner: claude-code
@@ -846,7 +846,7 @@ tasks:
     title: E04 Clinical NLP Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -870,7 +870,7 @@ tasks:
     title: E05 Clinical Normalization Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -893,7 +893,7 @@ tasks:
     title: A02 Document Agent
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -917,7 +917,7 @@ tasks:
     title: E14 Dynamic Model Routing Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -942,7 +942,7 @@ tasks:
     title: Knowledge source registry
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -965,7 +965,7 @@ tasks:
     title: PubMed, PMC OA and Europe PMC connectors
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1079,7 +1079,7 @@ tasks:
     title: E08 Knowledge Ingestion Engine
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1195,7 +1195,7 @@ tasks:
     title: Inference service
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1244,7 +1244,7 @@ tasks:
     title: E06 Medical Imaging Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1268,7 +1268,7 @@ tasks:
     title: E21 Explainability Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -1290,7 +1290,7 @@ tasks:
     title: A03 Imaging Agent
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -1379,7 +1379,7 @@ tasks:
     title: E09 Hybrid RAG Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1403,7 +1403,7 @@ tasks:
     title: E10 Evidence Reranking Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -1425,7 +1425,7 @@ tasks:
     title: E12 Citation Integrity Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: S
     owner: claude-code
@@ -1448,7 +1448,7 @@ tasks:
     title: E07 Medical Research Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1470,7 +1470,7 @@ tasks:
     title: A04 Research Agent
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -1517,7 +1517,7 @@ tasks:
     title: E19 Independent Verification Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: XL
     owner: claude-code
@@ -1541,7 +1541,7 @@ tasks:
     title: A06 Verification Agent
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -1563,7 +1563,7 @@ tasks:
     title: E18 Contradiction Detection Engine
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1585,7 +1585,7 @@ tasks:
     title: A07 Contradiction Agent
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -1696,7 +1696,7 @@ tasks:
     title: E13 Multi-Agent Orchestration Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: XL
     owner: claude-code
@@ -1720,7 +1720,7 @@ tasks:
     title: A01 Supervisor Agent
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1742,7 +1742,7 @@ tasks:
     title: E16 Multimodal Fusion Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1765,7 +1765,7 @@ tasks:
     title: E15 Clinical Reasoning Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: XL
     owner: claude-code
@@ -1788,7 +1788,7 @@ tasks:
     title: A05 Reasoning Agent
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -1810,7 +1810,7 @@ tasks:
     title: E20 Uncertainty Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -1832,7 +1832,7 @@ tasks:
     title: E22 Safety Policy Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: claude-code
@@ -1856,7 +1856,7 @@ tasks:
     title: E17 Longitudinal Intelligence Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -1879,7 +1879,7 @@ tasks:
     title: E11 Evidence Graph Engine
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -1970,7 +1970,7 @@ tasks:
     title: A08 Report Agent
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -2458,7 +2458,7 @@ tasks:
     title: Safety regression suite
     phase: P5
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code

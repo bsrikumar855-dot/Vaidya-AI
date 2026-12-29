@@ -1,5 +1,6 @@
 """Base class for implemented engines: operation dispatch, result envelopes and failures."""
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -69,6 +70,7 @@ class Outcome:
 
 
 Operation = Callable[[EngineRequest], Outcome]
+logger = logging.getLogger(__name__)
 
 
 class BaseEngine:
@@ -113,6 +115,12 @@ class BaseEngine:
             )
         except EngineFailure as exc:
             return self._failed(request, exc, started)
+        except Exception as exc:  # malformed input must end in an explicit failure, not a crash
+            logger.error("engine %s failed: %s", self.engine_id, type(exc).__name__)
+            failure = EngineFailure(
+                ErrorCode.INTERNAL_ERROR, "The engine could not process the input."
+            )
+            return self._failed(request, failure, started)
         status = EngineRunStatus.PARTIAL if outcome.partial else EngineRunStatus.SUCCEEDED
         return self._result(
             request,

@@ -1,6 +1,7 @@
 """E15: schema-bound, grounded candidate claims. Every claim starts UNVERIFIED."""
 
 import re
+from collections import Counter
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -16,7 +17,7 @@ from intelligence.contracts.base import (
 from intelligence.contracts.build import dump, limitation, record, stable_id
 from intelligence.contracts.engine import InputValidationError
 from intelligence.contracts.services import LLMResponse
-from intelligence.engines.safety.inputs import items, many
+from intelligence.engines.safety.inputs import ADVICE, items, many
 from intelligence.prompts import data_block, load
 from intelligence.providers.llm.base import ProviderError
 from intelligence.providers.llm.policy import external_refusal
@@ -70,10 +71,8 @@ GENERATE_SCHEMA: dict[str, Any] = {
         "missing_information": _STRINGS,
     },
 }
-_ADVICE = re.compile(
-    r"\b(you should|we recommend|is recommended that|should (be )?(take|taken|start|started|stop|"
-    r"stopped|prescribed|given|administered)|seek (urgent|immediate|emergency))\b",
-    re.I,
+_QUALIFIER = re.compile(
+    r"\b(?:not|no|never|without|cannot|neither|nor|unlikely|less|more|only|may|might)\b|n't", re.I
 )
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
@@ -97,9 +96,15 @@ class ReasoningEngine(BaseEngine):
             raise InputValidationError(f"payload.text must be 1 to {MAX_TEXT} characters")
         response = self._complete(request, PROMPT_DECOMPOSE, {"text": text}, DECOMPOSE_SCHEMA)
         source_words, numbers = _words(text), set(_NUMBER.findall(text))
+        parts = [p.strip() for p in response.data["claims"]]
+        original = Counter(q.lower() for q in _QUALIFIER.findall(text))
+        kept = Counter(q.lower() for p in parts for q in _QUALIFIER.findall(p))
+        if original - kept or set(kept) - set(original):
+            raise EngineFailure(
+                ErrorCode.MODEL_OUTPUT_INVALID, "Decomposition changed a negation or qualifier."
+            )
         claims = []
-        for part in response.data["claims"]:
-            part = part.strip()
+        for part in parts:
             words = _words(part)
             faithful = (
                 part
@@ -155,7 +160,7 @@ class ReasoningEngine(BaseEngine):
                 citations.append(self._citation(request, chunk, cited["quote"]))
             used = [i for i in dict.fromkeys(item["observation_ids"]) if i in by_id]
             text = item["text"].strip()
-            if not text or not (citations or used) or _ADVICE.search(text):
+            if not text or not (citations or used) or ADVICE.search(text):
                 dropped_claims += 1
                 continue
             claims.append(self._claim(request, text, "GENERATED", citations, used))

@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+from dataclasses import replace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -10,6 +11,9 @@ import pytest
 from intelligence.agents.runtime import AgentPermissionError, AgentSession
 from intelligence.contracts.build import dump, now, provenance, record, sha256_text
 from intelligence.contracts.services import LLMResponse, Services
+from intelligence.engines.clinical_nlp.rules import mentions
+from intelligence.engines.privacy.engine import redact_text, unparsed_cues
+from intelligence.engines.verification.engine import _substantive
 from intelligence.facade import Intelligence
 from intelligence.providers.storage.memory import MemoryArtifactStore, MemoryEvidenceStore
 from vaidya_contracts import CONTRACT_VERSION, validate
@@ -378,3 +382,97 @@ def test_orchestration_evaluation_and_observability_engines() -> None:
         )
     )
     assert set(delta.output["deltas"].values()) == {0.0}
+
+
+# Regressions for defects found by the independent safety audit (2026-12-29).
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Hypertension - no",
+        "Fever: denied",
+        "Fever - nil",
+        "Neither fever nor cough",
+        "Unlikely pneumonia",
+        "Pneumonia is unlikely",
+    ],
+)
+def test_negated_or_doubted_problem_is_never_present(text: str) -> None:
+    found = [assertion for *_, assertion in mentions(text)]
+    assert found and "PRESENT" not in found
+
+
+@pytest.mark.parametrize(
+    ("text", "secret"),
+    [
+        ("DOB: March 5, 1980", "1980"),
+        ("Date of Birth: 5th March 1980", "1980"),
+        ("Patient Name: ravi kumar", "kumar"),
+        ("Name - Ravi Kumar", "Kumar"),
+        ("Pt: Ravi Kumar", "Kumar"),
+        ("UHID No: AB1234", "AB1234"),
+        ("MRN No. 12345", "12345"),
+        ("Aadhaar: 123412341234", "123412341234"),
+        ("Mrs. Sunita  Devi", "Devi"),
+    ],
+)
+def test_common_identifier_formats_are_redacted(text: str, secret: str) -> None:
+    assert secret not in redact_text(text)
+
+
+def test_unrecognised_identifier_value_is_reported_and_lab_pt_is_not_a_name() -> None:
+    assert unparsed_cues("DOB: the fifth of spring") == 1
+    assert redact_text("PT: 12.5 s") == "PT: 12.5 s"
+
+
+def test_a_short_or_unrelated_quote_cannot_carry_a_verdict() -> None:
+    assert not _substantive("the", CLAIM)
+    assert not _substantive("The weather was mild all week.", CLAIM)
+
+
+def test_decomposition_that_drops_a_negation_is_rejected() -> None:
+    models = Services(
+        evidence=evidence_store(),
+        generator=Scripted("scripted-flip", lambda _: {"claims": [CLAIM]}),
+        verifier=verifier("SUPPORTS"),
+    )
+    negated = f"It is not true that {CLAIM}"
+    done = Intelligence(models).analyze(analysis("CLAIM_VERIFICATION", claim_text=negated))
+    assert all(c["verification_status"] != "SUPPORTED" for c in done.context["claims"])
+
+
+def test_spend_over_budget_on_the_last_step_abstains() -> None:
+    class Costly(Scripted):
+        def complete_json(self, *args: object, **kwargs: object) -> LLMResponse:
+            return replace(super().complete_json(*args, **kwargs), cost_usd=50.0)
+
+    costly = Costly("scripted-verifier", verifier("SUPPORTS").answer)
+    done = run_claim(Services(evidence=evidence_store(), generator=generator(), verifier=costly))
+    assert done.run.state is JobState.ABSTAINED
+
+
+def test_platform_cancel_signal_is_honoured() -> None:
+    done = run_claim(
+        Services(
+            evidence=evidence_store(),
+            generator=generator(),
+            verifier=verifier("SUPPORTS"),
+            cancelled=lambda: True,
+        )
+    )
+    assert done.run.state is JobState.CANCELLED
+
+
+def test_a_weakly_quoted_objection_never_leaves_the_claim_supported() -> None:
+    both = Scripted(
+        "scripted-verifier",
+        lambda _: {
+            "labels": [
+                {"passage_id": "p1", "stance": "SUPPORTS", "quote": PASSAGE},
+                {"passage_id": "p1", "stance": "CONTRADICTS", "quote": PASSAGE.split()[0]},
+            ]
+        },
+    )
+    done = run_claim(Services(evidence=evidence_store(), generator=generator(), verifier=both))
+    assert all(c["verification_status"] != "SUPPORTED" for c in done.context["claims"])

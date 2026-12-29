@@ -59,6 +59,16 @@ SCHEMA: dict[str, Any] = {
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
+def _stems(text: str) -> set[str]:
+    return {w[:4] for w in re.findall(r"[a-z]{4,}", text.casefold())}
+
+
+def _substantive(quote: str, claim: str) -> bool:
+    """A quote of a word or two, or sharing no terms with the claim, cannot carry a verdict."""
+    wanted = _stems(claim)
+    return len(quote.split()) >= 3 and bool(_stems(quote) & wanted)
+
+
 def derive_verdict(supporting: int, contradicting: int) -> str:
     """The verdict table of CLAIM_VERIFICATION.md. There is no majority vote."""
     if supporting and contradicting:
@@ -202,7 +212,14 @@ class VerificationEngine(BaseEngine):
         store = self.services.evidence
         if store is None:
             raise unavailable(ErrorCode.DEPENDENCY_UNAVAILABLE, "No evidence store is configured.")
-        result = self._call(request, "E09", "retrieve", query=claim.text, top_k=TOP_K)
+        result = self._call(
+            request,
+            "E09",
+            "retrieve",
+            query=claim.text,
+            top_k=TOP_K,
+            data_classification=request.payload.get("data_classification"),
+        )
         if result.status.value not in ("SUCCEEDED", "PARTIAL", "ABSTAINED"):
             raise unavailable(
                 ErrorCode.DEPENDENCY_UNAVAILABLE, "Evidence retrieval is unavailable."
@@ -242,6 +259,7 @@ class VerificationEngine(BaseEngine):
         notes: dict[str, str] = {}
         found: dict[Any, Citation] = {}
         numbers = set(_NUMBER.findall(claim.text))
+        weak_against = False
         for label in response.data["labels"]:
             chunk = passages.get(label["passage_id"])
             stance, quote = label["stance"], label["quote"].strip()
@@ -256,6 +274,10 @@ class VerificationEngine(BaseEngine):
             if stance == "SUPPORTS" and not numbers <= set(_NUMBER.findall(quote)):
                 notes["NUMBER_NOT_IN_QUOTE"] = "A number in the claim is absent from the quote."
                 continue
+            if not _substantive(quote, claim.text):
+                notes["QUOTE_TOO_WEAK"] = "A quote too short or unrelated to the claim was ignored."
+                weak_against = weak_against or stance != "SUPPORTS"
+                continue
             found[(chunk.id, stance)] = record(
                 Citation,
                 request,
@@ -269,6 +291,9 @@ class VerificationEngine(BaseEngine):
                 integrity_status="UNCHECKED",
                 stance=stance,
             )
+        if weak_against:
+            # Ignoring an objection must never leave the claim looking supported.
+            found = {key: c for key, c in found.items() if key[1] != "SUPPORTS"}
         return list(found.values()), notes
 
     def _unavailable(

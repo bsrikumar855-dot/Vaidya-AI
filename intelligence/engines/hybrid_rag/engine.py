@@ -8,6 +8,7 @@ from intelligence.contracts.build import limitation, now
 from intelligence.contracts.engine import InputValidationError, Readiness
 from intelligence.engines.hybrid_rag import search
 from intelligence.providers.embeddings import index as vectors
+from intelligence.providers.llm.policy import external_refusal
 from vaidya_contracts.models import EngineRequest, ErrorCode, EvidenceChunk
 
 PER_SOURCE = 3
@@ -55,8 +56,8 @@ class HybridRAGEngine(BaseEngine):
         embedder = self.services.embedder
         if embedder is None:
             return None, "no embedding model is configured"
-        if embedder.external and not request.allow_external_providers:
-            return None, "the embedder is external and this request does not allow it"
+        if refusal := external_refusal(embedder, request, self.services):
+            return None, f"the external embedder was refused: {refusal}"
         try:
             passages = vectors.index(embedder, chunks)
             wanted = embedder.embed([query], query=True)[0]
