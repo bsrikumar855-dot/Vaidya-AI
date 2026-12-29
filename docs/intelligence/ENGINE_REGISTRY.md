@@ -548,7 +548,7 @@ Convert permitted source content into versioned chunks and retrieval indexes.
 | Requirements | FR-0703, SEC-12 |
 | Input | `EngineRequest` referring to `EvidenceSource` |
 | Output | `EngineResult` carrying `EvidenceChunk` |
-| Dependencies | E07, PostgreSQL, Qdrant |
+| Dependencies | PostgreSQL, Qdrant |
 | Models | medcpt-article-encoder |
 
 #### Operations
@@ -936,7 +936,7 @@ Execute workflow graphs across engines and agents with checkpoints, budgets and 
 
 | When | Error code | Rule | Behaviour |
 | --- | --- | --- | --- |
-| Budget exhausted | `BUDGET_EXCEEDED` | SAFE-10 | Stop, keep the checkpoint, end FAILED or ABSTAINED. |
+| Budget exhausted | `BUDGET_EXCEEDED` | SAFE-10 | Stop, keep the checkpoint, end ABSTAINED. |
 | Illegal state change requested | `INVALID_STATE_TRANSITION` | - | Refuse and log. |
 | Step exceeds its deadline | `TIMEOUT` | - | Retry within policy, then fail. |
 
@@ -1254,7 +1254,7 @@ Find and preserve disagreements between observations, modalities, time points an
 | Requirements | FR-1002, SAFE-06 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalClaim`, `EvidenceChunk` |
 | Output | `EngineResult` carrying `Contradiction` |
-| Dependencies | E16, E17, E19 |
+| Dependencies | E05, E19 |
 | Models | nli-entailment |
 
 #### Operations
@@ -1466,7 +1466,7 @@ Produce documented explanation artifacts for model outputs and evidence chains.
 | Requirements | FR-0503, FR-0405 |
 | Input | `EngineRequest` referring to `ModelRun`, `Artifact` |
 | Output | `EngineResult` carrying `Artifact` |
-| Dependencies | E06, E11, model-service, object storage |
+| Dependencies | E06, model-service, object storage |
 | Models | none (deterministic) |
 
 #### Operations

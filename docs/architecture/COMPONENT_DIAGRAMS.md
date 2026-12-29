@@ -62,6 +62,8 @@ flowchart LR
   G -- BLOCK --> FL["FAILED with SAFETY_BLOCKED"]
 ```
 
+The drawing shows a job with one subject. For several, see the [job outcome table](../security/MEDICAL_SAFETY_POLICY.md#job-outcome).
+
 There is no path from a model output to a reader-facing approved finding that skips the gate and a human (SAFE-12).
 
 ## Model service

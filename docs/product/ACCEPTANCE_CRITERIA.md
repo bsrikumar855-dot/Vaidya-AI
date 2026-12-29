@@ -6,7 +6,7 @@ Module-level acceptance. Task-level criteria are in [MASTER_BACKLOG.md](../devel
 
 **M02** — A new workspace shows zeros and guidance. Each count equals a query on the same records.
 
-**M03** — A concurrent edit returns `CONFLICT` and loses nothing. A rejected file shows its reason and never reaches an engine.
+**M03** — A stale edit is refused with HTTP 412 and loses nothing. A rejected file shows its reason and never reaches an engine.
 
 **M04** — Every displayed value has a span that highlights the right place. A degraded scan yields `UNCERTAIN` or `UNREADABLE`, not a number. "No evidence of X" is stored as `ABSENT`. An ambiguous unit stays unnormalized.
 

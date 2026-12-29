@@ -32,10 +32,11 @@ Your division's handoff ([Claude Code](docs/handoff/CLAUDE_CODE_HANDOFF.md), [Co
 | Lint, format, types | `make lint` / `format` / `typecheck` | `python scripts/dev.py lint` and so on |
 | Tests | `make test` / `make test-contracts` | `python scripts/dev.py test` / `test-contracts` |
 | Regenerate contracts and documents | `make generate` | `python scripts/dev.py generate` |
-| Everything CI checks locally | `make validate` | `python scripts/dev.py validate` |
+| Generated files, links, structure, secrets, compose | `make validate` | `python scripts/dev.py validate` |
+| Lint, types, tests, contracts, builds and `validate` together | `make check` | `python scripts/dev.py check` |
 | Check a running stack | `make health` | `python scripts/dev.py health` |
 
-Run `make validate` before every push.
+Run `make check` before every push. CI additionally runs Bandit, dependency audits, database tests and the full stack.
 
 ## Architecture boundaries
 

@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-Owner: Codex. Status: shell `WORKING` (see [e2e tests](../../tests/e2e/README.md)); every product feature `NOT_STARTED`.
+Owner: Codex. Status: shell verified, evidence in [IMPLEMENTATION_STATUS.md](../development/IMPLEMENTATION_STATUS.md); every product feature `NOT_STARTED`.
 
 ## Stack in use
 

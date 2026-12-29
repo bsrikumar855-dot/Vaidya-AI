@@ -24,7 +24,7 @@ Frontend, backend, database, identity, isolation, files, jobs, infrastructure, C
 2. `BACKEND-002` — workspaces and roles.
 3. `BACKEND-003` — row-level security. No case data is stored before this passes.
 4. `BACKEND-004` — audit log.
-5. `BACKEND-009` — intelligence tables. Claude Code waits for this one.
+5. `BACKEND-020` — ADR for the four record types without a table, then `BACKEND-009` — intelligence tables. Claude Code waits for this one.
 6. `BACKEND-005` — cases, then `INTEGRATION-001` — generated API client.
 7. `BACKEND-006` with `SECURITY-002` — uploads and scanning.
 8. `BACKEND-007`, `BACKEND-008` — jobs, events and cancellation.

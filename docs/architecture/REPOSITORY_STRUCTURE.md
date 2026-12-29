@@ -9,7 +9,7 @@ The layout follows the [Phase 0 brief](../product/source/PHASE_0_MASTER_BRIEF.md
 | `intelligence/` | `intelligence` (`vaidya-intelligence`) | Protocol, registries, engines, agents, providers |
 | `model-service/` | `model_service` (`vaidya-model-service`) | Isolated inference process and manifests |
 | `packages/shared-contracts/` | `vaidya_contracts`, `@vaidya/shared-contracts` | Canonical schemas and generated types |
-| `packages/api-client/`, `packages/design-system/` | npm workspaces when implemented | Planned |
+| `packages/api-client/`, `packages/design-system/` | `@vaidya/api-client`, `@vaidya/design-system` | Typed client for the three implemented endpoints; design tokens |
 | `knowledge/`, `datasets/`, `evaluation/` | — | Source registry, dataset manifests, evaluation suites |
 | `infrastructure/`, `scripts/` | — | Container, monitoring and developer tooling |
 | `tests/` | — | Cross-division tests |

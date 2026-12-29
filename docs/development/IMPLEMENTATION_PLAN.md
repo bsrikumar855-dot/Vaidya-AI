@@ -18,8 +18,8 @@ flowchart LR
 | P0 | — | Foundation | `FOUNDATION-009`: owner approval |
 | P1 | Identity, isolation, cases, uploads, jobs, API client, first screens | Start `TEST-001`, `KNOWLEDGE-001`, `MODEL-002`, `MODEL-003`, which depend only on P0 | Isolation suite passes; a job runs and is cancelled end to end |
 | P2 | Document API and studio | E01–E05, E08, E14, E23, E24, A02 | `INTEGRATION-003` passes in Compose without a GPU |
-| P3 | Imaging, claims and research APIs and studios | E06, E07, E09, E10, E12, E18, E19, E21; A03, A04, A06, A07; model evaluations | `INTEGRATION-004` passes, including unavailable-model and unavailable-verifier paths |
-| P4 | Remaining studios, review and report services | E11, E13, E15–E17, E20, E22; A01, A05, A08 | `INTEGRATION-005`: canonical flow from upload to reviewed report |
+| P3 | Imaging, claims and research APIs and studios | E06, E07, E09, E10, E12, E18, E19, E21; A03, A04, A06; model evaluations | `INTEGRATION-004` passes, including unavailable-model and unavailable-verifier paths |
+| P4 | Remaining studios, review and report services | E11, E13, E15–E17, E20, E22; A01, A05, A08, A07 | `INTEGRATION-005`: canonical flow from upload to reviewed report |
 | P5 | Egress, encryption, retention, staging, load | Injection and safety regression suites | `INTEGRATION-006`: V1 gate |
 | P6, P7 | Viewer and GPU deployment, localization | V2 and V3 models | `INTEGRATION-007`, then per-capability gates |
 

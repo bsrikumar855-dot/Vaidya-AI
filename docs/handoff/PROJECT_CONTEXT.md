@@ -10,7 +10,7 @@ It is **not** a validated diagnostic system, an autonomous practitioner or an ap
 
 ## Where things stand
 
-Phase 0 (foundation) only. No medical functionality exists. Every engine, agent and model reports `NOT_IMPLEMENTED` or `UNAVAILABLE`. Current detail: [IMPLEMENTATION_STATUS.md](../development/IMPLEMENTATION_STATUS.md). Phase 1 must not start until the foundation has been reviewed and approved by the repository owner.
+Phase 0 (foundation) only. No medical functionality exists. `/capabilities` reports implementation status (engines and agents `SCAFFOLDED`, modules and models `NOT_STARTED`, nothing available); calling an engine returns `NOT_IMPLEMENTED`. Current detail: [IMPLEMENTATION_STATUS.md](../development/IMPLEMENTATION_STATUS.md). Phase 1 must not start until the foundation has been reviewed and approved by the repository owner.
 
 No separate PRD was found in the repository. The requirements come from the [Phase 0 master brief](../product/source/PHASE_0_MASTER_BRIEF.md) and are registered in [requirements.yaml](../product/requirements.yaml). If a fuller PRD appears, reconcile it there first.
 

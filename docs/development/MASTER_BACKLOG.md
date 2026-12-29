@@ -9,10 +9,10 @@ Priority P0 blocks its phase; P3 is optional. Complexity is relative: S, M, L, X
 | Phase | Scope | Tasks |
 | --- | --- | --- |
 | P0 | Foundation | 9 |
-| P1 | Platform core | 17 |
+| P1 | Platform core | 18 |
 | P2 | Documents and knowledge ingestion | 19 |
-| P3 | Imaging, retrieval and verification | 25 |
-| P4 | Orchestration, fusion, review and reports | 24 |
+| P3 | Imaging, retrieval and verification | 24 |
+| P4 | Orchestration, fusion, review and reports | 25 |
 | P5 | Hardening and V1 release | 13 |
 | P6 | V2 advanced imaging | 7 |
 | P7 | V3 further modalities, voice and languages | 6 |
@@ -294,6 +294,22 @@ SSE stream with Last-Event-ID resume, plus cooperative cancellation.
 - Tests: SSE resume test; cancellation test
 - Blockers: None
 
+### BACKEND-020 — ADR for durable execution and safety records
+
+**NOT_STARTED** · owner codex · priority P0 · V1 · complexity S
+
+Decide on engine_runs, safety_decisions, job_events and clinical_entities, which the brief's table list lacks.
+
+- Requirements: FR-1101, FR-1102, SAFE-10
+- Delivers: No engine, agent or route
+- Depends on: None
+- Modules: `docs/decisions`, `docs/database`
+- Contracts: EngineResult, SafetyDecision, JobEvent, ClinicalEntity
+- Deliverable: Accepted ADR and updated target schema
+- Acceptance: Every contract that must be durable has a table
+- Tests: document review
+- Blockers: None
+
 ### BACKEND-009 — Intelligence schema migrations
 
 **NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
@@ -302,7 +318,7 @@ Migrations for runs, observations, evidence, claims, graph, reviews, reports and
 
 - Requirements: FR-1101, FR-1001
 - Delivers: No engine, agent or route
-- Depends on: BACKEND-003
+- Depends on: BACKEND-003, BACKEND-020
 - Modules: `backend/migrations`, `backend/app/database`
 - Contracts: WorkflowRun, AgentRun, ModelRun, ClinicalObservation
 - Deliverable: Reviewed migration set
@@ -1068,22 +1084,6 @@ Find clinical, temporal, cross-modal and literature conflicts.
 - Tests: contradiction evaluation
 - Blockers: None
 
-### AGENT-007 — A07 Contradiction Agent
-
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
-
-Explain detected conflicts neutrally.
-
-- Requirements: FR-1002, FR-1301, SAFE-06
-- Delivers: `A07`
-- Depends on: ENGINE-018, ENGINE-014
-- Modules: `intelligence/agents/contradiction`
-- Contracts: AgentRun, Contradiction
-- Deliverable: Contradiction agent
-- Acceptance: Output keeps every conflicting member
-- Tests: preservation tests
-- Blockers: None
-
 ### BACKEND-013 — Claims and research API
 
 **NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
@@ -1165,6 +1165,22 @@ Refresh sources, detect retractions and re-index.
 - Deliverable: Scheduled refresh
 - Acceptance: Retracted sources are flagged in existing results
 - Tests: retraction propagation test
+- Blockers: None
+
+### AGENT-007 — A07 Contradiction Agent
+
+**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+
+Explain detected conflicts neutrally.
+
+- Requirements: FR-1002, FR-1301, SAFE-06
+- Delivers: `A07`
+- Depends on: ENGINE-018, ENGINE-014
+- Modules: `intelligence/agents/contradiction`
+- Contracts: AgentRun, Contradiction
+- Deliverable: Contradiction agent
+- Acceptance: Output keeps every conflicting member
+- Tests: preservation tests
 - Blockers: None
 
 ### ENGINE-013 — E13 Multi-Agent Orchestration Engine

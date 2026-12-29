@@ -4,7 +4,7 @@
 
 - [ ] Acceptance criteria in the backlog are met, each shown by a test or a recorded manual check.
 - [ ] Failure paths are tested, not only the successful one.
-- [ ] `make validate` passes; CI is green.
+- [ ] `make check` passes; CI is green.
 - [ ] Contracts, OpenAPI, migrations and documents match the code.
 - [ ] No new dependency without a licence check and a `TECH_STACK.md` entry.
 - [ ] `backlog.yaml` has honest `status`, `evidence` and `blockers`; generated documents are current.

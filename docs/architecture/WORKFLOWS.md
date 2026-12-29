@@ -55,8 +55,8 @@ flowchart LR
 
 **Steps**
 
-1. Frontend redirects to the provider and returns with a code.
-2. Backend exchanges the code, validates issuer, audience, signature, nonce and expiry, and opens a server-side session.
+1. The browser opens `/auth/login`; the backend redirects it to the provider with PKCE.
+2. The provider returns to `/auth/callback`; the backend exchanges the code, validates issuer, audience, signature, nonce and expiry, and opens a server-side session.
 3. Backend upserts `users` by issuer and subject.
 4. A user without membership is sent to `/onboarding` and names a workspace.
 5. Workspace and `owner` membership are written in one transaction.
@@ -69,9 +69,11 @@ sequenceDiagram
   participant I as OIDC provider
   participant D as PostgreSQL
   U->>F: Sign in
-  F->>I: Authorization request with PKCE
-  I-->>F: Code
-  F->>B: Code
+  F->>B: GET /auth/login
+  B-->>F: Redirect with PKCE challenge
+  F->>I: Authorization request
+  I-->>F: Redirect to /auth/callback with code
+  F->>B: GET /auth/callback
   B->>I: Exchange code
   I-->>B: Tokens
   B->>B: Validate tokens
@@ -129,7 +131,7 @@ flowchart LR
 
 - Viewer role: `FORBIDDEN`.
 - Suspected identifier: `VALIDATION_FAILED` naming the field, not the value.
-- Stale `version` on update: `CONFLICT`.
+- Stale `If-Match` on update: HTTP 412, `VALIDATION_FAILED`.
 
 **Acceptance criteria**
 
@@ -432,7 +434,7 @@ flowchart TD
 
 - Nothing relevant: `EVIDENCE_NOT_FOUND`, abstain.
 - Qdrant down: `DEPENDENCY_UNAVAILABLE`; sparse-only results are allowed only when labelled as a limitation.
-- Reranker missing: fused order with limitation `RERANKER_UNAVAILABLE`.
+- Reranker missing: fused order with limitation `NOT_RERANKED`.
 
 **Acceptance criteria**
 
@@ -487,7 +489,7 @@ sequenceDiagram
 
 - Question or opinion submitted: stays `UNVERIFIED` with limitation `NOT_CHECKABLE`.
 - Verifier down: `VERIFIER_UNAVAILABLE`, status stays `UNVERIFIED`.
-- Bad citation: `CITATION_INVALID`, citation removed and claim reassessed.
+- Bad citation: the claim is rejected with `CITATION_INVALID` and its record kept (SAFE-05).
 
 **Acceptance criteria**
 
@@ -605,7 +607,7 @@ flowchart TD
 
 | | |
 | --- | --- |
-| Trigger | `AnalysisRequest` of type `TIMELINE`. |
+| Trigger | `POST …/analyses/timeline` (`AnalysisRequest` type `TIMELINE`). |
 | Preconditions | Two or more dated observations in a case. |
 | Inputs | `ClinicalObservation` with `observed_at`, codes and units. |
 | Engines | E05, E17, E18 |
@@ -649,7 +651,7 @@ flowchart LR
 
 | | |
 | --- | --- |
-| Trigger | A workflow produces observations, claims or citations; or type `EVIDENCE_GRAPH`. |
+| Trigger | A workflow produces observations, claims or citations; or `POST …/analyses/graph` (type `EVIDENCE_GRAPH`). |
 | Preconditions | Source rows exist in PostgreSQL. |
 | Inputs | Artifacts, observations, claims, citations, contradictions. |
 | Engines | E11, E12 |
@@ -775,7 +777,7 @@ sequenceDiagram
 
 - Verifier unavailable: `VERIFIER_UNAVAILABLE`, claim stays `UNVERIFIED`.
 - Malformed output: `MODEL_OUTPUT_INVALID`, one retry, then unavailable.
-- Same model for both roles: limitation `SAME_MODEL_VERIFIER`.
+- Same model for both roles: refused with `VERIFIER_UNAVAILABLE` ([ADR-0012](../decisions/ADR-0012-independent-verification.md)).
 
 **Acceptance criteria**
 
@@ -791,7 +793,7 @@ sequenceDiagram
 | Inputs | Claims, verdicts, contradictions, limitations, confidence. |
 | Engines | E20, E22 |
 | Agents | None; agents cannot change the outcome |
-| State transitions | `VERIFYING` → `AWAITING_REVIEW`, or `ABSTAINED`. |
+| State transitions | `VERIFYING` → `AWAITING_REVIEW`, `ABSTAINED` or `FAILED`, by the [job outcome table](../security/MEDICAL_SAFETY_POLICY.md#job-outcome). |
 | Outputs | `SafetyDecision`. |
 | Recovery | Fix the policy and re-evaluate stored inputs; earlier decisions are kept. |
 | Audit events | `safety.evaluated`, `safety.abstained`, `safety.blocked` |
