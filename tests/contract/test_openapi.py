@@ -82,7 +82,7 @@ def test_operation_ids_are_unique() -> None:
 
 def test_analysis_submissions_are_asynchronous() -> None:
     submissions = [op for (m, p), op in OPERATIONS.items() if m == "post" and "/analyses/" in p]
-    assert len(submissions) == 5
+    assert len(submissions) == 7
     for op in submissions:
         schema = op["responses"]["202"]["content"]["application/json"]["schema"]
         assert schema == {"$ref": "#/components/schemas/JobStatus"}
