@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/artifact.schema.json",
+  "title": "Artifact",
+  "description": "Uploaded or generated file. Bytes live in object storage; this is the authoritative metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "CLINICAL_DOCUMENT",
+        "MEDICAL_IMAGE",
+        "DICOM",
+        "STRUCTURED_DATA",
+        "EXPLAINABILITY_MAP",
+        "REPORT_EXPORT"
+      ]
+    },
+    "modality": {
+      "$ref": "common.schema.json#/$defs/Modality"
+    },
+    "filename": {
+      "type": "string",
+      "description": "Sanitized original name.",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "media_type": {
+      "type": "string",
+      "description": "Type detected from content, not from the client header.",
+      "minLength": 1
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "storage_key": {
+      "type": "string",
+      "description": "Opaque object key. Never a public URL.",
+      "minLength": 1
+    },
+    "data_classification": {
+      "type": "string",
+      "description": "UNCLASSIFIED artifacts may not be processed by external providers.",
+      "enum": [
+        "SYNTHETIC",
+        "DEIDENTIFIED",
+        "UNCLASSIFIED"
+      ]
+    },
+    "validation_status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "ACCEPTED",
+        "REJECTED"
+      ]
+    },
+    "rejection_error": {
+      "anyOf": [
+        {
+          "$ref": "engine-error.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "kind",
+    "modality",
+    "filename",
+    "media_type",
+    "size_bytes",
+    "sha256",
+    "storage_key",
+    "data_classification",
+    "validation_status",
+    "rejection_error"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "validation_status": {
+            "const": "REJECTED"
+          }
+        },
+        "required": [
+          "validation_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rejection_error": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

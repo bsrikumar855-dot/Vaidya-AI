@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/workflow-run.schema.json",
+  "title": "WorkflowRun",
+  "description": "One execution of a named workflow.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "workflow_id": {
+      "type": "string",
+      "description": "WF-01 through WF-20.",
+      "pattern": "^WF-(0[1-9]|1[0-9]|20)$"
+    },
+    "workflow_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "job_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "state": {
+      "$ref": "common.schema.json#/$defs/JobState"
+    },
+    "usage": {
+      "$ref": "common.schema.json#/$defs/CostUsage"
+    },
+    "started_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "$ref": "engine-error.schema.json"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "workflow_id",
+    "workflow_version",
+    "job_id",
+    "state",
+    "usage",
+    "started_at",
+    "completed_at",
+    "execution_mode",
+    "errors"
+  ]
+}

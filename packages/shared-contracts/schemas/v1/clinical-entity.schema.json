@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/clinical-entity.schema.json",
+  "title": "ClinicalEntity",
+  "description": "Entity mention extracted from clinical text.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "PROBLEM",
+        "MEDICATION",
+        "TEST",
+        "PROCEDURE",
+        "ANATOMY",
+        "DOSE",
+        "DATE",
+        "OTHER"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assertion": {
+      "type": "string",
+      "enum": [
+        "PRESENT",
+        "ABSENT",
+        "POSSIBLE",
+        "HISTORICAL",
+        "FAMILY",
+        "UNKNOWN"
+      ]
+    },
+    "normalized_code_system": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "normalized_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_span": {
+      "$ref": "common.schema.json#/$defs/SourceSpan"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Confidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Limitation"
+      }
+    },
+    "requires_review": {
+      "type": "boolean",
+      "description": "True whenever the object carries clinical content that no human has reviewed."
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "entity_type",
+    "text",
+    "assertion",
+    "normalized_code_system",
+    "normalized_code",
+    "source_span",
+    "confidence",
+    "execution_mode",
+    "limitations",
+    "requires_review"
+  ]
+}

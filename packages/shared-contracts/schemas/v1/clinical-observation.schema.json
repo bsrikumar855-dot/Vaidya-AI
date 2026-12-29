@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/clinical-observation.schema.json",
+  "title": "ClinicalObservation",
+  "description": "One structured, source-linked clinical fact, measurement or model output.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "LABORATORY",
+        "VITAL_SIGN",
+        "CONDITION",
+        "MEDICATION",
+        "PROCEDURE",
+        "IMAGING",
+        "OTHER"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "description": "Name as written in the source.",
+      "minLength": 1
+    },
+    "code_system": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "LOINC",
+            "RXNORM",
+            "ICD10",
+            "SNOMEDCT",
+            "OTHER"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quantity": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Quantity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "text_value": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assertion": {
+      "type": "string",
+      "enum": [
+        "PRESENT",
+        "ABSENT",
+        "POSSIBLE",
+        "HISTORICAL",
+        "UNKNOWN"
+      ]
+    },
+    "observed_at": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_spans": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/SourceSpan"
+      }
+    },
+    "model_run_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Confidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "readability": {
+      "type": "string",
+      "enum": [
+        "READABLE",
+        "UNCERTAIN",
+        "UNREADABLE"
+      ]
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Limitation"
+      }
+    },
+    "requires_review": {
+      "type": "boolean",
+      "description": "True whenever the object carries clinical content that no human has reviewed."
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "category",
+    "label",
+    "code_system",
+    "code",
+    "quantity",
+    "text_value",
+    "assertion",
+    "observed_at",
+    "source_spans",
+    "model_run_id",
+    "confidence",
+    "readability",
+    "execution_mode",
+    "limitations",
+    "requires_review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "readability": {
+            "const": "UNREADABLE"
+          }
+        },
+        "required": [
+          "readability"
+        ]
+      },
+      "then": {
+        "properties": {
+          "quantity": {
+            "type": "null"
+          },
+          "text_value": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "model_run_id": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "model_run_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source_spans": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

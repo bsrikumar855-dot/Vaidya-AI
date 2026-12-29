@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/safety-decision.schema.json",
+  "title": "SafetyDecision",
+  "description": "Output of the deterministic safety gate. No model or agent may override it.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "subject_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      },
+      "minItems": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "ALLOW_FOR_REVIEW",
+        "ABSTAIN",
+        "BLOCK"
+      ]
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "triggered_rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Rule id such as SAFE-04.",
+        "pattern": "^SAFE-[0-9]{2}$"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requires_review": {
+      "const": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "subject_ids",
+    "decision",
+    "policy_version",
+    "triggered_rules",
+    "reason",
+    "requires_review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "ABSTAIN",
+              "BLOCK"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "triggered_rules": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

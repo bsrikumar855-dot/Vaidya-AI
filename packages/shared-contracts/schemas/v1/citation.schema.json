@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/citation.schema.json",
+  "title": "Citation",
+  "description": "Link from a statement to an exact evidence passage.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "evidence_source_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "evidence_chunk_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "quoted_text": {
+      "type": "string",
+      "description": "Must occur verbatim in the referenced chunk.",
+      "minLength": 1
+    },
+    "integrity_status": {
+      "type": "string",
+      "enum": [
+        "UNCHECKED",
+        "VALID",
+        "INVALID"
+      ]
+    },
+    "stance": {
+      "type": "string",
+      "enum": [
+        "SUPPORTS",
+        "CONTRADICTS",
+        "NEUTRAL",
+        "UNASSESSED"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "evidence_source_id",
+    "evidence_chunk_id",
+    "quoted_text",
+    "integrity_status",
+    "stance"
+  ]
+}

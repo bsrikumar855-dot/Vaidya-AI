@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/clinical-report.schema.json",
+  "title": "ClinicalReport",
+  "description": "Immutable report version. Approval creates a ReviewRecord, it never edits content.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "report_series_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supersedes_report_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string"
+          },
+          "observation_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/Uuid"
+            }
+          },
+          "claim_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/Uuid"
+            }
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "citation.schema.json"
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "body",
+          "observation_ids",
+          "claim_ids",
+          "citations"
+        ]
+      }
+    },
+    "unresolved_contradiction_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "review_status": {
+      "$ref": "common.schema.json#/$defs/ReviewStatus"
+    },
+    "review_record_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "disclaimer": {
+      "type": "string",
+      "description": "Research and educational use statement; always rendered.",
+      "minLength": 1
+    },
+    "export_artifact_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      }
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Limitation"
+      }
+    },
+    "requires_review": {
+      "type": "boolean",
+      "description": "True whenever the object carries clinical content that no human has reviewed."
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "report_series_id",
+    "version",
+    "supersedes_report_id",
+    "title",
+    "sections",
+    "unresolved_contradiction_ids",
+    "review_status",
+    "review_record_id",
+    "disclaimer",
+    "export_artifact_ids",
+    "execution_mode",
+    "limitations",
+    "requires_review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "review_status": {
+            "const": "APPROVED"
+          }
+        },
+        "required": [
+          "review_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "review_record_id": {
+            "type": "string"
+          },
+          "execution_mode": {
+            "const": "LIVE"
+          },
+          "requires_review": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

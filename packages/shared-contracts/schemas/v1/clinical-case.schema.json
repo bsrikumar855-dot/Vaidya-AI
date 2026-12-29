@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/clinical-case.schema.json",
+  "title": "ClinicalCase",
+  "description": "Container for the artifacts, analyses and reviews about one synthetic or de-identified subject.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "subject_pseudonym": {
+      "type": "string",
+      "description": "Pseudonymous label. Direct identifiers are forbidden.",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "data_classification": {
+      "type": "string",
+      "enum": [
+        "SYNTHETIC",
+        "DEIDENTIFIED"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "CLOSED",
+        "ARCHIVED"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optimistic concurrency version."
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "correlation_id",
+    "created_at",
+    "provenance",
+    "title",
+    "subject_pseudonym",
+    "data_classification",
+    "status",
+    "version",
+    "updated_at"
+  ]
+}

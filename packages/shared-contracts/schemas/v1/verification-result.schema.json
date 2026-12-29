@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/verification-result.schema.json",
+  "title": "VerificationResult",
+  "description": "Independent assessment of one claim. The verifier run must differ from the run that generated the claim.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "claim_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "SUPPORTED",
+        "REFUTED",
+        "CONFLICTING",
+        "INSUFFICIENT_EVIDENCE",
+        "VERIFIER_UNAVAILABLE"
+      ]
+    },
+    "verifier_run_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "generator_run_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verifier_model": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/ModelReference"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "supporting_citations": {
+      "type": "array",
+      "items": {
+        "$ref": "citation.schema.json"
+      }
+    },
+    "contradicting_citations": {
+      "type": "array",
+      "items": {
+        "$ref": "citation.schema.json"
+      }
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Confidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "$ref": "engine-error.schema.json"
+      }
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Limitation"
+      }
+    },
+    "requires_review": {
+      "type": "boolean",
+      "description": "True whenever the object carries clinical content that no human has reviewed."
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "claim_id",
+    "verdict",
+    "verifier_run_id",
+    "generator_run_id",
+    "verifier_model",
+    "supporting_citations",
+    "contradicting_citations",
+    "rationale",
+    "confidence",
+    "errors",
+    "execution_mode",
+    "limitations",
+    "requires_review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "SUPPORTED"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verifier_run_id": {
+            "type": "string"
+          },
+          "supporting_citations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "REFUTED"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verifier_run_id": {
+            "type": "string"
+          },
+          "contradicting_citations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "CONFLICTING"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verifier_run_id": {
+            "type": "string"
+          },
+          "supporting_citations": {
+            "minItems": 1
+          },
+          "contradicting_citations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "VERIFIER_UNAVAILABLE"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verifier_run_id": {
+            "type": "null"
+          },
+          "errors": {
+            "minItems": 1
+          },
+          "confidence": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
