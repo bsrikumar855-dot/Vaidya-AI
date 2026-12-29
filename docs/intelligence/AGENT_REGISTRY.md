@@ -8,7 +8,7 @@ The eight **runtime** agents of the product. They are unrelated to Claude Code, 
 | --- | --- | --- | --- | --- |
 | A01 | Supervisor Agent | E13, E14, E22, E24 | V1 | `SCAFFOLDED` |
 | A02 | Document Agent | E03, E04, E05 | V1 | `SCAFFOLDED` |
-| A03 | Imaging Agent | E06, E20, E21 | V1 | `SCAFFOLDED` |
+| A03 | Imaging Agent | E06, E21 | V1 | `SCAFFOLDED` |
 | A04 | Research Agent | E07, E09, E10 | V1 | `SCAFFOLDED` |
 | A05 | Reasoning Agent | E15, E16, E17 | V1 | `SCAFFOLDED` |
 | A06 | Verification Agent | E09, E10, E12, E19 | V1 | `SCAFFOLDED` |
@@ -120,7 +120,7 @@ Describes real specialized-model outputs. Turn E06 results into careful text tha
 | Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0502, SAFE-01, SAFE-08 |
-| Engines | E06, E20, E21 |
+| Engines | E06, E21 |
 | Input / output | `ClinicalObservation`, `ModelRun` / `ClinicalClaim` |
 | Allowed tools | `read_model_run`, `read_observations`, `read_limitations` |
 | Timeout, retries (proposed) | 45 s, 1 |

@@ -72,7 +72,7 @@ Audit: `workspace.created`, `workspace.updated`, `workspace.archived`.
 | status | varchar(16) | `INVITED`, `ACTIVE`, `REMOVED` |
 | created_at, updated_at | timestamptz | |
 
-"At least one active owner" is a service rule checked under a row lock on the workspace; it is not yet implemented. RLS lets a user read their own memberships in all workspaces and everything in the current one. Audit: `member.invited`, `member.roles_changed`, `member.removed`.
+"At least one active owner" is a service rule checked under a row lock on the workspace; it is not yet implemented. RLS lets a user read their own memberships in all workspaces and everything in the current one. Audit: `workspace.member_added`, `workspace.member_roles_changed`, `workspace.member_removed`.
 
 ### audit_events
 The AuditEvent contract, append-only. `UPDATE`, `DELETE` and `TRUNCATE` raise an error for every role, including the owner.
@@ -153,7 +153,7 @@ Envelope. Contracts: AnalysisRequest and JobStatus.
 | analysis_type, state, review_status | text | contract enums |
 | request | jsonb | validated AnalysisRequest |
 | requested_by | uuid | →T workspace_members |
-| idempotency_key | varchar(128) | unique `(workspace_id, requested_by, idempotency_key)` |
+| idempotency_key | varchar(128) | unique `(workspace_id, requested_by, analysis_type, idempotency_key)` |
 | progress_message | text NULL | no clinical content |
 | result_ids | uuid[] | |
 | errors | jsonb | non-empty when `FAILED` |
@@ -311,11 +311,11 @@ A projection of the tables above, rebuildable per case. Not authoritative.
 | Column | Table | Type | Constraint |
 | --- | --- | --- | --- |
 | id, workspace_id, case_id, created_at | both | | tenant keys |
-| node_type | nodes | text | `ARTIFACT`, `OBSERVATION`, `CLAIM`, `CITATION`, `EVIDENCE`, `CONTRADICTION` |
+| node_type | nodes | text | `ARTIFACT`, `OBSERVATION`, `CLAIM`, `EVIDENCE_SOURCE`, `EVIDENCE_CHUNK`, `VERIFICATION`, `CONTRADICTION`, `REVIEW` |
 | ref_id | nodes | uuid | unique `(workspace_id, case_id, node_type, ref_id)` |
 | label | nodes | text | |
 | source_node_id, target_node_id | edges | uuid | `(workspace_id, case_id, id)` → graph_nodes, cascade |
-| edge_type | edges | text | `EXTRACTED_FROM`, `SUPPORTS`, `CONTRADICTS`, `CITES`, `DERIVED_FROM`, `PRECEDES`; unique with both endpoints |
+| edge_type | edges | text | `CONTAINS`, `DERIVED_FROM`, `HAS_PASSAGE`, `SUPPORTS`, `CONTRADICTS`, `ASSESSED_BY`, `MEMBER_OF`, `REVIEWED_BY`, `PRECEDES`; unique with both endpoints |
 
 Indexes on `(source_node_id, edge_type)` and `(target_node_id, edge_type)` serve recursive queries.
 
@@ -332,7 +332,7 @@ Envelope without `execution_id`. Contract: ReviewRecord. Append-only.
 | comment | varchar(4000) NULL | required unless `APPROVED` |
 | corrections | jsonb | |
 
-`subject_id` is polymorphic, so its existence is checked by the service. The latest record decides the current status. Audit: `review.submitted`.
+`subject_id` is polymorphic, so its existence is checked by the service. The latest record decides the current status. Audit: `review.approved`, `review.rejected`, `review.correction_requested`.
 
 ### reports
 Envelope + AI. Contract: ClinicalReport. One row per version, content immutable.
@@ -347,7 +347,7 @@ Envelope + AI. Contract: ClinicalReport. One row per version, content immutable.
 | review_status | text | contract enum |
 | review_record_id | uuid NULL | →T review_records; required for `APPROVED`, which also needs `LIVE` (SAFE-12) |
 
-After insert only the review columns, `requires_review` and `export_artifact_ids` change. Audit: `report.created`, `report.exported`.
+After insert only the review columns, `requires_review` and `export_artifact_ids` change. Audit: `report.generated`, `report.exported`.
 
 ### evaluation_runs
 Global, no workspace: evaluation never uses workspace data. Contract: EvaluationResult. Append-only.
@@ -377,6 +377,6 @@ Global, no workspace: evaluation never uses workspace data. Contract: Evaluation
 
 ## Open items
 
-- Four contracts have no table in the brief's 23-table list: EngineResult, SafetyDecision, JobEvent and ClinicalEntity. FR-1101, SAFE-10 and SSE resume need the first three to be durable. Recommendation: add `engine_runs`, `safety_decisions`, `job_events` and `clinical_entities` through an ADR before the execution migration. Until then `model_runs.engine_run_id` has no foreign key.
+- Four contracts have no table in the brief's 23-table list: EngineResult, SafetyDecision, JobEvent and ClinicalEntity. FR-1101, SAFE-10 and SSE resume need the first three to be durable. Recommendation: add `engine_runs`, `safety_decisions`, `job_events` and `clinical_entities` through an ADR before the execution migration (`BACKEND-020`, which blocks `BACKEND-009`). Until then `model_runs.engine_run_id` has no foreign key.
 - Case-restricted access lists need a `case_members` table if membership plus role proves too coarse.
 - `audit_events` retention needs time partitioning, because the append-only trigger blocks row deletion ([DATA_LIFECYCLE.md](DATA_LIFECYCLE.md)).

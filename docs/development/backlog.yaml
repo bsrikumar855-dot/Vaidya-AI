@@ -416,6 +416,28 @@ tasks:
     blockers: []
     evidence: []
 
+  - id: BACKEND-020
+    title: ADR for durable execution and safety records
+    phase: P1
+    release: V1
+    status: NOT_STARTED
+    priority: P0
+    complexity: S
+    owner: codex
+    requirements: [FR-1101, FR-1102, SAFE-10]
+    covers: []
+    depends_on: []
+    modules: [docs/decisions, docs/database]
+    contracts: [EngineResult, SafetyDecision, JobEvent, ClinicalEntity]
+    description: Decide on engine_runs, safety_decisions, job_events and clinical_entities, which the brief's table list lacks.
+    deliverable: Accepted ADR and updated target schema
+    acceptance:
+      - Every contract that must be durable has a table
+    tests:
+      - document review
+    blockers: []
+    evidence: []
+
   - id: BACKEND-009
     title: Intelligence schema migrations
     phase: P1
@@ -426,7 +448,7 @@ tasks:
     owner: codex
     requirements: [FR-1101, FR-1001]
     covers: []
-    depends_on: [BACKEND-003]
+    depends_on: [BACKEND-003, BACKEND-020]
     modules: [backend/migrations, backend/app/database]
     contracts: [WorkflowRun, AgentRun, ModelRun, ClinicalObservation]
     description: Migrations for runs, observations, evidence, claims, graph, reviews, reports and evaluation tables.
@@ -1550,7 +1572,7 @@ tasks:
 
   - id: AGENT-007
     title: A07 Contradiction Agent
-    phase: P3
+    phase: P4
     release: V1
     status: NOT_STARTED
     priority: P1

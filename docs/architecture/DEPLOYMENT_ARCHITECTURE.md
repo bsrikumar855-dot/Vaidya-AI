@@ -16,7 +16,7 @@ flowchart LR
       RD[(redis)]
       QD[(qdrant)]
       S3[(seaweedfs)]
-      MS["model-service (GPU override file)"]
+      MS["model-service (inference profile, optional GPU override)"]
       KC["keycloak (optional profile)"]
     end
   end

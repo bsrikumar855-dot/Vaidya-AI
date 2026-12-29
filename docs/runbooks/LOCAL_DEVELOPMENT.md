@@ -20,7 +20,7 @@ make health
 | --- | --- | --- |
 | `/api/v1/health/live` 200 | Process is running | None |
 | `/api/v1/health/ready` 503 | A required dependency failed its check | Read the named check, then the table below |
-| `/api/v1/capabilities` lists `NOT_IMPLEMENTED` | Correct in Phase 0 | None. It is not an outage |
+| `/api/v1/capabilities` lists everything as `available: false` | Correct in Phase 0 | None. It is not an outage |
 
 ## Common problems
 

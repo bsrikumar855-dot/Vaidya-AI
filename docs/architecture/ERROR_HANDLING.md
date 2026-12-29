@@ -1,6 +1,6 @@
 # Error Handling
 
-One error shape everywhere: `EngineError` ([schema](../../packages/shared-contracts/schemas/v1/engine-error.schema.json)). Codes and HTTP mapping: [ERROR_CODES.md](../api/ERROR_CODES.md).
+Engines, jobs and runs use `EngineError` ([schema](../../packages/shared-contracts/schemas/v1/engine-error.schema.json)). HTTP responses use `ApiError`, which shares its codes. Codes and HTTP mapping: [ERROR_CODES.md](../api/ERROR_CODES.md).
 
 ## Principles
 

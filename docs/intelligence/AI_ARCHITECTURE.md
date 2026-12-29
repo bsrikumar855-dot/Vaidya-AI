@@ -32,7 +32,7 @@ flowchart LR
   E17 --> E18
   E18 --> E22{E22 Safety gate}
   E22 -->|allow for review| R[Human review]
-  E22 -->|abstain or block| X[ABSTAINED or FAILED]
+  E22 -->|abstain or block| X[ABSTAINED or FAILED, see safety policy]
   E19 --> E11[E11 Evidence graph]
   E18 --> E11
 ```

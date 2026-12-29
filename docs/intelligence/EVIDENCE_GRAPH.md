@@ -6,19 +6,22 @@ The graph is a projection of authoritative tables. It adds navigation, not facts
 
 | Node | Row it points to |
 | --- | --- |
-| `artifact`, `observation`, `claim` | Same named tables |
-| `evidence_source`, `evidence_chunk` | Knowledge tables |
-| `verification`, `contradiction`, `review` | Result tables |
+| `ARTIFACT`, `OBSERVATION`, `CLAIM` | Same named tables |
+| `EVIDENCE_SOURCE`, `EVIDENCE_CHUNK` | Knowledge tables |
+| `VERIFICATION`, `CONTRADICTION`, `REVIEW` | Result tables |
 
 | Edge | From → to |
 | --- | --- |
-| `contains` | artifact → observation |
-| `derived_from` | observation or claim → observation |
-| `has_passage` | evidence source → chunk |
-| `supports`, `contradicts` | chunk or observation → claim |
-| `assessed_by` | claim → verification |
-| `member_of` | observation, claim or chunk → contradiction |
-| `reviewed_by` | claim or observation → review |
+| `CONTAINS` | artifact → observation |
+| `DERIVED_FROM` | observation or claim → observation |
+| `HAS_PASSAGE` | evidence source → chunk |
+| `SUPPORTS`, `CONTRADICTS` | chunk or observation → claim |
+| `ASSESSED_BY` | claim → verification |
+| `MEMBER_OF` | observation, claim or chunk → contradiction |
+| `REVIEWED_BY` | claim or observation → review |
+| `PRECEDES` | observation → later comparable observation |
+
+These names match `EvidenceGraph` in [openapi.yaml](../api/openapi.yaml), which is canonical.
 
 Rules:
 

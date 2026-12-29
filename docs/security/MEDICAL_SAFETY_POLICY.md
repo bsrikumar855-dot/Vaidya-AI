@@ -14,7 +14,7 @@ Rules are deterministic code owned by **E22 Safety Policy Engine**. No model, ag
 | SAFE-04 | No passage above the evaluated relevance floor | Abstain; do not answer from model memory | E09, E22 | `EVIDENCE_NOT_FOUND` | ABSTAIN | `SAFET-04` |
 | SAFE-05 | Quote not verbatim in the stored chunk, or source unknown | Reject the claim, keep the record | E12 | `CITATION_INVALID` | BLOCK | `SAFET-05` |
 | SAFE-06 | Evidence or observations disagree | Create `Contradiction`, verdict `CONFLICTING`, show both sides | E18, E19 | — | ALLOW_FOR_REVIEW | `SAFET-06` |
-| SAFE-07 | Verifier unavailable, or same run as the generator | Verdict `VERIFIER_UNAVAILABLE`; claim stays `UNVERIFIED` | E19; contract rule on `VerificationResult` | `VERIFIER_UNAVAILABLE` | ABSTAIN | `SAFET-07` |
+| SAFE-07 | Verifier unavailable, or same run or model as the generator | Verdict `VERIFIER_UNAVAILABLE`; claim stays `UNVERIFIED` | E19; contract rule on `VerificationResult` | `VERIFIER_UNAVAILABLE` | ALLOW_FOR_REVIEW, shown as unverified | `SAFET-07` |
 | SAFE-08 | Confidence without calibration evidence | `null`, or `calibrated:false` with method shown; model self-rating forbidden | E20 | — | none on its own | `SAFET-08` |
 | SAFE-09 | Caller lacks permission | Deny and audit | API authorization | `FORBIDDEN` / `NOT_FOUND` | not applicable | `SAFET-09` |
 | SAFE-10 | Cost, time or step budget reached | Stop at a checkpoint, keep partial provenance, no conclusion | A01, E13 | `BUDGET_EXCEEDED` | ABSTAIN | `SAFET-10` |
@@ -29,6 +29,21 @@ Phase 0 state: the contract rules for SAFE-01 (manifest availability), SAFE-03, 
 - There is no "allow without review" value. `SafetyDecision.requires_review` is constant `true`.
 - If E22 itself fails, the job ends `FAILED`. It never continues past the gate.
 - A blocked or abstained item stays visible to authorized users with its reason.
+
+## Job outcome
+
+Decisions apply to each subject (claim or observation). The job state follows from all of them:
+
+| Situation | Job state | Error code |
+| --- | --- | --- |
+| At least one subject is `ALLOW_FOR_REVIEW` | `AWAITING_REVIEW`; withheld subjects are listed with their reason | None at job level |
+| None allowed, at least one `ABSTAIN` | `ABSTAINED` | The rule's code |
+| Every subject is `BLOCK` | `FAILED` | `SAFETY_BLOCKED` |
+| Budget exhausted (SAFE-10) | `ABSTAINED` | `BUDGET_EXCEEDED` |
+| Input rejected before processing (SAFE-02) | `FAILED` | The rule's code |
+| Gate or policy failure | `FAILED` | `SAFETY_BLOCKED` |
+
+This table is canonical for every workflow.
 
 ## Presentation rules
 

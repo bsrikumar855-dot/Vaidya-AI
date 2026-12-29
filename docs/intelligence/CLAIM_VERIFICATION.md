@@ -24,13 +24,13 @@ There is no majority vote. Retracted sources count on neither side. The strength
 
 1. Verifier run id differs from generator run id.
 2. The verifier sees the claim and passages, not the generator's reasoning or proposed verdict.
-3. A different model is preferred. If the same model is used, add `SAME_MODEL_VERIFIER`.
+3. A different model is required. If only one is configured, the verdict is `VERIFIER_UNAVAILABLE`.
 4. The verifier may search again; it may not edit the claim.
 
 Shared training data can still make two models wrong together. Independence lowers risk; human review remains mandatory.
 
 ## Citation integrity (E12)
 
-A citation is `VALID` only if the chunk exists, its hash matches, `quoted_text` occurs in it after whitespace normalization only, and the source is permitted. Otherwise it is `INVALID` and removed; a claim left without citations returns to verification or is rejected with `CITATION_INVALID`. Identifiers produced by a model are never looked up and "repaired".
+A citation is `VALID` only if the chunk exists, its hash matches, `quoted_text` occurs in it after whitespace normalization only, and the source is permitted. Otherwise it is `INVALID` and the claim is rejected with `CITATION_INVALID`; the record is kept (SAFE-05). Identifiers produced by a model are never looked up and "repaired".
 
 Evaluation: verdict macro-F1, false-`SUPPORTED` rate (the release gate), citation validity, abstention quality and adversarial claims with altered numbers or negation.

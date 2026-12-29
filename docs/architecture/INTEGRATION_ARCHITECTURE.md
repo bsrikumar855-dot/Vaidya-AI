@@ -27,7 +27,7 @@ S4 is the boundary between the divisions. Codex implements the Celery task that 
 
 ## Delivery semantics
 
-- **Submission** is idempotent on `(workspace_id, idempotency_key)`. A repeat returns the existing job; the same key with a different body returns `CONFLICT`.
+- **Submission** is idempotent per user, workspace, operation and key ([API_CONTRACTS.md](../api/API_CONTRACTS.md)). A repeat returns the existing job; the same key with a different body returns `CONFLICT`.
 - **Enqueue** happens after commit. A periodic sweep re-enqueues `QUEUED` rows whose message was lost.
 - **Delivery** is at least once. The worker takes a row lock and exits when the state has already moved on.
 - **Results** are written in the same transaction as the state change and its `JobEvent`.

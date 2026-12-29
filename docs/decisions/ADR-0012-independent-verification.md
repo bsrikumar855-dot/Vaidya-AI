@@ -10,7 +10,7 @@ A generator grading its own output repeats its own mistakes.
 
 ## Decision
 
-A separate run (E19, A06) assesses each claim, sees the claim and evidence but not the generator's reasoning, and records a different `verifier_run_id`. A different model family is preferred; using the same one must be disclosed as a limitation. No verifier means no verified status (SAFE-07).
+A separate run (E19, A06) assesses each claim, sees the claim and evidence but not the generator's reasoning, and records a different `verifier_run_id`. The verifier must use a different model; if only one is configured, the verdict is `VERIFIER_UNAVAILABLE`. A different model family is preferred. No verifier means no verified status (SAFE-07).
 
 ## Alternatives
 
@@ -19,11 +19,11 @@ A separate run (E19, A06) assesses each claim, sees the claim and evidence but n
 
 ## Rationale
 
-Separation of inputs and runs is testable, even where models are shared.
+Separation of inputs, runs and models is testable. One model checking itself repeats its own errors, so refusing is safer than disclosing.
 
 ## Consequences
 
-- Higher cost and latency.
+- Higher cost and latency. A deployment with one model cannot verify claims.
 - The schema requires a verifier run for a supported verdict; inequality with the generator run must be checked in code.
 
 ## Review conditions
