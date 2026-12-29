@@ -2,7 +2,7 @@
 
 Independent audit of the Phase 0 foundation against the [Phase 0 master brief](../product/source/PHASE_0_MASTER_BRIEF.md). The auditor did not write the repository and changed nothing except this file. The Status column was filled in afterwards by the author of the fixes, not by the auditor; the fixes have not been audited again.
 
-- **Date:** 2026-12-29. **Branch:** `claude/vibrant-dirac-xr04ec`. **Commit:** `0df6660` (part of the reading was done one commit earlier, at `579c311`; cited lines were rechecked at `0df6660`).
+- **Date:** 2026-12-29. **Branch:** `claude/vibrant-dirac-xr04ec`. **Commit:** `7ce8c2a` (part of the reading was done one commit earlier, at `e5cddd5`; cited lines were rechecked at `7ce8c2a`).
 - **Result:** 28 findings: 4 High, 14 Medium, 10 Low. No medical functionality is presented as working and no claim of clinical validity was found. The main weakness is that several unsafe states the documents call impossible are accepted by the shared contracts.
 
 ## Scope and method

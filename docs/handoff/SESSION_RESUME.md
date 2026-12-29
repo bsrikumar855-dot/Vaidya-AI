@@ -4,10 +4,10 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
-- **State:** Phase 0 foundation is on `claude/vibrant-dirac-xr04ec`. Verified; results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).
-- **Waiting for:** the merge of the foundation pull request, and the decisions in [BLOCKERS.md](../development/BLOCKERS.md), first B-01, B-02, B-04 and B-08.
-- **Approved:** the owner approved the foundation on 2026-12-29.
-- **Next:** the owner merges, then create `develop`, set up [worktrees](../development/PARALLEL_DEVELOPMENT_STRATEGY.md), then start from the [Claude Code](CLAUDE_CODE_HANDOFF.md) and [Codex](CODEX_HANDOFF.md) handoffs.
+- **State:** Phase 0 is complete, approved by the owner and merged into `main` on 2026-12-29 (`8f90422`). `develop` was created from that commit. Results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).
+- **Intelligence division:** no Phase 1 work has started, and the owner asked not to build anything further for now. When the owner asks to continue, begin with `TEST-001` ([handoff](CLAUDE_CODE_HANDOFF.md)).
+- **Platform division:** Codex works on `feature/codex-platform`; its state is recorded there.
+- **Open decisions:** [BLOCKERS.md](../development/BLOCKERS.md), first B-01, B-02, B-04 and B-08.
 - **Do not:** merge into `main` without the owner's explicit request.
 
 ## Resuming
