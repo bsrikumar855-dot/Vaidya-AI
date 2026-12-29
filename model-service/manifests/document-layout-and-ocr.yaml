@@ -1,0 +1,49 @@
+# PROPOSED. Not downloaded, not evaluated, not available. null = not verified.
+schema_version: 1.0.0
+model_id: document-layout-and-ocr
+family: Docling and PaddleOCR (candidates)
+version: null
+engine_ids:
+- E03
+modalities:
+- DOCUMENT
+tasks:
+- layout_detection
+- table_structure
+- ocr
+intended_use: Extract text, layout and tables from synthetic or de-identified medical PDFs.
+unsupported_uses:
+- Any clinical decision
+- Handwriting until evaluated
+checkpoint_source: null
+license:
+  code: MIT (Docling); Apache-2.0 (PaddleOCR), per PyPI metadata
+  weights: null
+  training_data: null
+  verified: false
+checksum_sha256: null
+input_format: null
+preprocessing: []
+output_schema: ClinicalObservation
+hardware:
+  accelerator: PENDING
+  min_memory_gb: null
+evaluation_datasets: []
+evaluation_result_ids: []
+known_limitations:
+- Accuracy on medical laboratory tables is unknown
+readiness_conditions:
+- License, checkpoint source and checksum verified by the owner
+- Evaluation recorded as an EvaluationResult
+- Preprocessing parity test passes
+- One pipeline selected by benchmark
+release: V1
+implementation_status: NOT_STARTED
+availability: UNAVAILABLE
+pending_validation:
+- version
+- checkpoint_source
+- license
+- checksum_sha256
+- input_format
+- hardware

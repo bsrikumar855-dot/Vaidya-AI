@@ -1,0 +1,558 @@
+# Canonical engine registry. Edit here, then run `make generate`.
+# Every operation takes an EngineRequest and returns an EngineResult; input/output below name the
+# contracts referenced by the payload and carried in findings/evidence/citations/output.
+# Metrics are what will be measured. Numeric targets are proposals until an EvaluationResult exists.
+version: 0.1.0
+engines:
+  - id: E01
+    name: Ingestion Engine
+    directory: ingestion
+    group: data_document
+    purpose: Turn an accepted upload into a trusted, hashed, typed artifact that downstream engines can process.
+    requirements: [FR-0302, FR-0501, SEC-04, SAFE-02]
+    operations: {inspect_artifact: "Detect true media type, page/frame count and modality from bytes.", split_document: "Create page-level references for long PDFs without copying content."}
+    responsibilities: [Content-based type and modality detection, SHA-256 verification against Artifact.sha256, DICOM header and transfer-syntax inspection, Input suitability decision per analysis type]
+    non_responsibilities: [HTTP upload handling and malware scanning (platform), De-identification (E02), Text extraction (E03)]
+    input: [Artifact]
+    output: [Artifact]
+    depends_on: {engines: [], infrastructure: [object storage]}
+    models: []
+    workflow: [Load object by storage_key, Recompute and compare hash, Sniff type and parse container, Classify modality from container metadata, Emit accepted or rejected Artifact]
+    failure_modes:
+      - {when: "Type is not on the allow-list", code: UNSUPPORTED_MEDIA_TYPE, then: "Reject artifact."}
+      - {when: "Modality has no registered engine", code: UNSUPPORTED_MODALITY, rule: SAFE-02, then: "Reject artifact; name the supported modalities."}
+      - {when: "Container is corrupt, encrypted or hash differs", code: VALIDATION_FAILED, then: "Reject artifact; never repair silently."}
+    readiness: [Object storage reachable, Parser versions recorded]
+    security: ["Parse in a worker without network egress, with page, pixel and decompression limits", Never trust client filename or content type]
+    safety: [Ambiguous modality is rejected rather than guessed]
+    metrics: [Type detection accuracy on a synthetic corpus, Malformed-file rejection rate, p95 latency per MB]
+    acceptance: [Mislabelled and decompression-bomb fixtures are rejected with the stated code, Accepted artifacts keep the original hash]
+    release: V1
+  - id: E02
+    name: Privacy Engine
+    directory: privacy
+    group: data_document
+    purpose: Detect and remove direct identifiers before content reaches models, indexes or external providers.
+    requirements: [FR-0302, SEC-07, SEC-10, NFR-05]
+    operations: {scan_identifiers: "Locate direct identifiers in text and DICOM metadata.", redact: "Write a redacted derivative artifact.", classify: "Propose a data_classification for the artifact."}
+    responsibilities: [Identifier detection in text and DICOM tags, Burned-in annotation detection for images, Redacted derivative creation with lineage, Provider eligibility signal]
+    non_responsibilities: [Legal determination that data is de-identified, Access control (platform), Retention jobs (platform)]
+    input: [Artifact]
+    output: [Artifact]
+    depends_on: {engines: [E01], infrastructure: [object storage]}
+    models: []
+    workflow: [Extract candidate text and tags, Apply pattern and NER detectors, Merge spans, Redact to a new artifact, Propose classification for policy check]
+    failure_modes:
+      - {when: "Detector is not loaded", code: ENGINE_UNAVAILABLE, then: "Artifact stays UNCLASSIFIED and blocked from external providers."}
+      - {when: "Residual identifier risk above policy", code: SAFETY_BLOCKED, then: "Stop the workflow before any model call."}
+    readiness: [Detector configuration version pinned, Recall evaluated on a synthetic identifier corpus]
+    security: ["Log counts and span types only, never matched text", Redaction map is stored encrypted or not at all]
+    safety: [Fails closed, No claim of complete de-identification]
+    metrics: [Identifier recall by type (primary), Precision, DICOM tag coverage]
+    acceptance: [All seeded synthetic identifiers in the regression set are detected or the run fails, UNCLASSIFIED content never reaches an external provider]
+    release: V1
+  - id: E03
+    name: Document Intelligence Engine
+    directory: document
+    group: data_document
+    purpose: Convert digital and scanned medical PDFs into text, layout and tables with exact page coordinates.
+    requirements: [FR-0401, FR-0402, FR-0404, FR-0405, SAFE-03]
+    operations: {parse_document: "Text, layout blocks and tables with coordinates.", ocr_pages: "OCR for pages without a reliable text layer.", extract_lab_rows: "Raw laboratory rows from tables."}
+    responsibilities: [Text-layer versus OCR decision per page, Layout and table reconstruction, Readability classification, Source spans for every value]
+    non_responsibilities: [Entity interpretation (E04), Unit conversion (E05), Clinical meaning]
+    input: [Artifact]
+    output: [ClinicalObservation]
+    depends_on: {engines: [E01, E02], infrastructure: [object storage]}
+    models: [document-layout-and-ocr]
+    workflow: [Check text layer quality, OCR where needed, Detect layout and tables, Attach normalized coordinates, Mark readability]
+    failure_modes:
+      - {when: "Region cannot be read", code: OCR_UNREADABLE, rule: SAFE-03, then: "Emit an UNREADABLE observation with null value; continue with other regions (PARTIAL)."}
+      - {when: "OCR model missing on a scanned page", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "Digital pages may finish as PARTIAL; scanned pages are reported missing."}
+    readiness: [OCR and layout models registered, Document library licences approved (PyMuPDF is AGPL-3.0 or commercial)]
+    security: [Disable PDF scripts and external references, Extracted text is untrusted data]
+    safety: [Digits below the readability threshold are never completed or corrected by a language model]
+    metrics: [Character and word error rate, Table cell F1, Lab value exact match, Unreadable-region recall]
+    acceptance: [Every value resolves to a span whose text equals the page text, Degraded scans yield UNREADABLE and not wrong digits]
+    release: V1
+  - id: E04
+    name: Clinical NLP Engine
+    directory: clinical_nlp
+    group: data_document
+    purpose: Extract clinical entities and their assertion status from document text.
+    requirements: [FR-0403]
+    operations: {extract_entities: "Entities with spans.", assert_status: "Negation, uncertainty, temporality and experiencer."}
+    responsibilities: [Section detection, Entity recognition, Negation and uncertainty, Family and historical context]
+    non_responsibilities: [Code mapping (E05), Diagnosis or inference beyond the text]
+    input: [Artifact, ClinicalObservation]
+    output: [ClinicalEntity]
+    depends_on: {engines: [E03], infrastructure: []}
+    models: [clinical-ner]
+    workflow: [Segment sections and sentences, Recognize entities, Apply context rules, Attach source span]
+    failure_modes:
+      - {when: "NER model missing", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "Return UNAVAILABLE; no regex substitute presented as NER."}
+      - {when: "Text is not in a supported language", code: VALIDATION_FAILED, then: "Reject; multilingual support is FR-1305."}
+    readiness: [Model or rule-set version pinned, Assertion rules evaluated]
+    security: [Note text never logged]
+    safety: [Assertion UNKNOWN is preferred to a guessed PRESENT]
+    metrics: [Entity F1 by type, Negation F1, Uncertainty F1]
+    acceptance: [Negated synthetic findings are never emitted as PRESENT in the regression set, Every entity span matches its source text]
+    release: V1
+  - id: E05
+    name: Clinical Normalization Engine
+    directory: normalization
+    group: data_document
+    purpose: Map names and units to standard codes so that observations can be compared.
+    requirements: [FR-0404, FR-0901]
+    operations: {map_codes: "Candidate LOINC, RxNorm or other codes.", normalize_units: "UCUM parsing and conversion."}
+    responsibilities: [Code candidate generation, UCUM parsing, Dimension-safe conversion, Ambiguity reporting]
+    non_responsibilities: [Altering the source value, Distributing licensed terminologies]
+    input: [ClinicalObservation, ClinicalEntity]
+    output: [ClinicalObservation, ClinicalEntity]
+    depends_on: {engines: [E03, E04], infrastructure: [PostgreSQL]}
+    models: []
+    workflow: [Clean label, Look up exact then synonym matches, Check specimen and unit compatibility, Convert unit, Emit code or null]
+    failure_modes:
+      - {when: "Several codes remain plausible", code: VALIDATION_FAILED, then: "Leave code null and add limitation AMBIGUOUS_CODE; run is PARTIAL."}
+      - {when: "Terminology tables not loaded", code: DEPENDENCY_UNAVAILABLE, then: "Return UNAVAILABLE."}
+    readiness: [Terminology version and licence recorded, UCUM test vectors pass]
+    security: [Terminology files verified by checksum]
+    safety: [Original value and unit always kept, No conversion that needs molar mass unless the analyte is unambiguous]
+    metrics: [Top-1 code accuracy, Ambiguity precision, Unit conversion error (must be zero on vectors)]
+    acceptance: [All unit vectors convert exactly within stated precision, Ambiguous labels return null]
+    release: V1
+  - id: E06
+    name: Medical Imaging Engine
+    directory: imaging
+    group: medical_knowledge
+    purpose: Run registered, task-specific imaging models and return their outputs as reviewable observations.
+    requirements: [FR-0501, FR-0502, FR-0505, FR-0506, FR-0507, SAFE-01, SAFE-02, SEC-11]
+    operations: {check_suitability: "View, quality and modality checks.", classify_image: "Per-label model scores.", segment_image: "Masks (V2)."}
+    responsibilities: [Suitability gate, Request to model-service, Score to observation mapping, Model provenance]
+    non_responsibilities: [Diagnosis, Interpreting images with a general vision-language model, Heatmaps (E21)]
+    input: [Artifact, ModelManifest]
+    output: [ClinicalObservation, ModelRun]
+    depends_on: {engines: [E01, E02, E14], infrastructure: [model-service, object storage]}
+    models: [torchxrayvision-densenet121-res224-all, medsam-vit-b]
+    workflow: [Validate modality and view, Resolve manifest, Verify checksum, Run isolated inference, Validate output shape and range, Map to observations with limitations]
+    failure_modes:
+      - {when: "Checkpoint missing", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "Return UNAVAILABLE with no findings."}
+      - {when: "Modality or view unsupported", code: UNSUPPORTED_MODALITY, rule: SAFE-02, then: "Reject input."}
+      - {when: "Checksum differs from manifest", code: MODEL_CHECKSUM_MISMATCH, then: "Refuse to load."}
+      - {when: "NaN, wrong shape or out-of-range scores", code: MODEL_OUTPUT_INVALID, rule: SAFE-11, then: "Discard output."}
+    readiness: [Manifest AVAILABLE with verified licence and checksum, Preprocessing parity test passes, Evaluation recorded]
+    security: [Model worker has no internet egress, Checkpoints loaded with weights-only deserialization]
+    safety: [Raw scores are labelled as uncalibrated and never called probability of disease, All findings require review]
+    metrics: [AUROC and AUPRC per label with confidence interval, Sensitivity at fixed specificity, Suitability false-accept rate]
+    acceptance: [Removing the checkpoint yields MODEL_UNAVAILABLE, Non-chest and non-image inputs are rejected, Results are reproducible for a fixed input and version]
+    release: V1
+  - id: E07
+    name: Medical Research Engine
+    directory: research
+    group: medical_knowledge
+    purpose: Query approved literature and reference sources and return source records with provenance.
+    requirements: [FR-0701, FR-0703]
+    operations: {search_sources: "Search approved connectors.", fetch_source: "Fetch one record with version and licence."}
+    responsibilities: [Connector selection, Query translation per source, Rate-limit compliance, Result de-duplication]
+    non_responsibilities: [Open web search, Indexing (E08), Answer synthesis]
+    input: [AnalysisRequest]
+    output: [EvidenceSource]
+    depends_on: {engines: [], infrastructure: [knowledge connectors, Redis]}
+    models: []
+    workflow: [Build source-specific query, Call connector, Normalize identifiers, De-duplicate, Return sources]
+    failure_modes:
+      - {when: "Source API fails or throttles", code: PROVIDER_ERROR, then: "Retry with backoff, then PARTIAL naming the missing source."}
+      - {when: "No records found", code: EVIDENCE_NOT_FOUND, rule: SAFE-04, then: "ABSTAINED."}
+    readiness: [At least one connector approved in the source registry]
+    security: [Egress allow-list limited to approved hosts, Queries must not contain subject pseudonyms or identifiers]
+    safety: [Retracted sources are flagged and excluded from support]
+    metrics: [Recall@k on a curated question set, Duplicate rate, Connector success rate]
+    acceptance: [Every result has a resolvable identifier and retrieval time, Connector outage is visible in the result]
+    release: V1
+  - id: E08
+    name: Knowledge Ingestion Engine
+    directory: knowledge_ingestion
+    group: medical_knowledge
+    purpose: Convert permitted source content into versioned chunks and retrieval indexes.
+    requirements: [FR-0703, SEC-12]
+    operations: {ingest_source: "Chunk, embed and index one source.", refresh_source: "Detect new versions and retractions.", rebuild_index: "Recreate Qdrant from PostgreSQL."}
+    responsibilities: [Licence gate, Section-aware chunking, Embedding, Version and retraction updates, Index rebuild]
+    non_responsibilities: [Choosing sources, Case documents (never mixed into the shared index)]
+    input: [EvidenceSource]
+    output: [EvidenceChunk]
+    depends_on: {engines: [E07], infrastructure: [PostgreSQL, Qdrant]}
+    models: [medcpt-article-encoder]
+    workflow: [Check licence, Parse sections, Chunk with offsets, Persist to PostgreSQL, Embed and upsert to Qdrant]
+    failure_modes:
+      - {when: "Licence unknown or disallows storage", code: FORBIDDEN, then: "Store metadata only."}
+      - {when: "Embedding model missing", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "Persist chunks, leave them unindexed."}
+    readiness: [Embedding model and dimension pinned to the collection name, Licence policy per source]
+    security: [Strip active content, Flag instruction-like text]
+    safety: [Retraction status refreshed on schedule]
+    metrics: [Chunk offset exactness, Index and database count parity, Refresh lag]
+    acceptance: [Index rebuilt from PostgreSQL returns identical ids, Every chunk text matches its hash]
+    release: V1
+  - id: E09
+    name: Hybrid RAG Engine
+    directory: hybrid_rag
+    group: medical_knowledge
+    purpose: Retrieve candidate evidence with dense and sparse search and fuse the rankings.
+    requirements: [FR-0701, FR-0702, SAFE-04]
+    operations: {decompose_query: "Sub-queries and entities.", retrieve: "Dense plus sparse search with reciprocal rank fusion."}
+    responsibilities: [Query decomposition and expansion, Dense and sparse retrieval, Reciprocal rank fusion, Metadata filters]
+    non_responsibilities: [Final ranking (E10), Writing answers (E15), Citation checks (E12)]
+    input: [ClinicalClaim, AnalysisRequest]
+    output: [EvidenceChunk]
+    depends_on: {engines: [E08], infrastructure: [Qdrant, PostgreSQL]}
+    models: [medcpt-query-encoder]
+    workflow: [Decompose, Expand with recorded synonyms, Search dense and sparse, Fuse ranks, Return with ranks and query text]
+    failure_modes:
+      - {when: "Nothing retrieved", code: EVIDENCE_NOT_FOUND, rule: SAFE-04, then: "ABSTAINED; the workflow must not answer from model memory."}
+      - {when: "One retriever down", code: DEPENDENCY_UNAVAILABLE, then: "PARTIAL with a limitation naming the missing retriever."}
+    readiness: [Collection exists and matches the encoder version, Index not empty]
+    security: [Passages are passed on as quoted data, Tenant content uses a separate workspace-filtered collection]
+    safety: [Expansion terms are recorded so a reviewer can see what was searched]
+    metrics: [Recall@20, nDCG@10, Empty-result correctness on unanswerable questions]
+    acceptance: [Hybrid beats each single retriever on the evaluation set or the ADR is revisited, Empty index abstains]
+    release: V1
+  - id: E10
+    name: Evidence Reranking Engine
+    directory: reranking
+    group: medical_knowledge
+    purpose: Reorder candidate passages by relevance and grade evidence type.
+    requirements: [FR-0701]
+    operations: {rerank: "Cross-encoder scoring.", grade_quality: "Assign quality_tier from publication metadata."}
+    responsibilities: [Pairwise relevance scoring, Quality tier from metadata, Relevance cutoff]
+    non_responsibilities: [Judging whether evidence supports a claim (E19)]
+    input: [EvidenceChunk]
+    output: [EvidenceChunk]
+    depends_on: {engines: [E09], infrastructure: []}
+    models: [medcpt-cross-encoder]
+    workflow: [Score query-passage pairs, Apply cutoff, Assign tier, Return ordered chunks]
+    failure_modes:
+      - {when: "Reranker missing", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "UNAVAILABLE; the workflow may continue with fused order only if it records limitation NOT_RERANKED."}
+      - {when: "All candidates below cutoff", code: EVIDENCE_NOT_FOUND, rule: SAFE-04, then: "ABSTAINED."}
+    readiness: [Cutoff chosen on a validation split]
+    security: [Passage text cannot alter scoring configuration]
+    safety: [Rerank score is relevance and is never shown as clinical confidence]
+    metrics: [nDCG@10 gain over fusion, MRR, Latency per 100 pairs]
+    acceptance: [Measured gain over fused order on the evaluation set, Unknown publication type is UNGRADED]
+    release: V1
+  - id: E11
+    name: Evidence Graph Engine
+    directory: evidence_graph
+    group: medical_knowledge
+    purpose: Build and query the graph that links artifacts, observations, claims, citations and contradictions.
+    requirements: [FR-1001]
+    operations: {build_graph: "Create nodes and typed edges for a case.", trace_lineage: "Path from a finding to its sources."}
+    responsibilities: [Node and edge creation from contract references, Lineage queries, Graph versioning per workflow run]
+    non_responsibilities: [Inferring new clinical relationships, Rendering (platform)]
+    input: [ClinicalObservation, ClinicalClaim, Citation, Contradiction]
+    output: [EngineResult]
+    depends_on: {engines: [E16, E18, E19], infrastructure: [PostgreSQL]}
+    models: []
+    workflow: [Collect objects by id, Create nodes, Create edges from explicit references, Validate no dangling edge, Persist version]
+    failure_modes:
+      - {when: "Referenced object missing", code: NOT_FOUND, then: "Fail the build; no dangling edge is stored."}
+    readiness: [Graph tables migrated]
+    security: [All queries workspace-scoped]
+    safety: [Contradiction edges are always included in query output]
+    metrics: [Lineage completeness, Query p95 at the reference graph size]
+    acceptance: [Every finding reaches at least one artifact or evidence chunk, Rebuild from the same inputs is identical]
+    release: V1
+  - id: E12
+    name: Citation Integrity Engine
+    directory: citation_integrity
+    group: medical_knowledge
+    purpose: Prove deterministically that each citation points to a real passage containing the quoted text.
+    requirements: [FR-0702, SAFE-05]
+    operations: {check_citations: "Existence, verbatim match, hash and retraction checks."}
+    responsibilities: [Chunk and source existence, Verbatim quote match after whitespace normalization, Hash verification, Retraction check]
+    non_responsibilities: [Semantic support (E19), Repairing citations]
+    input: [Citation, EvidenceChunk]
+    output: [Citation]
+    depends_on: {engines: [E08], infrastructure: [PostgreSQL]}
+    models: []
+    workflow: [Resolve chunk, Verify hash, Match quote, Check source status, Set integrity_status]
+    failure_modes:
+      - {when: "Chunk unknown or quote not verbatim", code: CITATION_INVALID, rule: SAFE-05, then: "Mark INVALID and reject the dependent claim."}
+    readiness: [Evidence tables populated]
+    security: [Deterministic code only; no model involved]
+    safety: [Never replaces an invalid citation with a similar one]
+    metrics: [Fabricated-citation detection rate (must be 100% on the seeded set), False rejection rate]
+    acceptance: [Every seeded fabricated or altered quote is rejected]
+    release: V1
+  - id: E13
+    name: Multi-Agent Orchestration Engine
+    directory: orchestration
+    group: orchestration_reasoning
+    purpose: Execute workflow graphs across engines and agents with checkpoints, budgets and cancellation.
+    requirements: [FR-1301, FR-1102, NFR-04, SAFE-10]
+    operations: {start: "Start a workflow run.", resume: "Resume from the last checkpoint.", cancel: "Stop at the next safe point."}
+    responsibilities: [Step scheduling, Checkpointing, Budget accounting, JobEvent emission, Mandatory safety and verification steps]
+    non_responsibilities: [Clinical content, Choosing models (E14), HTTP and queues (platform)]
+    input: [AnalysisRequest, WorkflowState]
+    output: [WorkflowRun, WorkflowState]
+    depends_on: {engines: [E22, E24], infrastructure: [Redis, PostgreSQL]}
+    models: []
+    workflow: [Load graph for workflow id, Validate plan against the mandatory steps, Run steps and checkpoint, Apply transitions from the shared state machine, Finish in a terminal or review state]
+    failure_modes:
+      - {when: "Budget exhausted", code: BUDGET_EXCEEDED, rule: SAFE-10, then: "Stop, keep the checkpoint, end FAILED or ABSTAINED."}
+      - {when: "Illegal state change requested", code: INVALID_STATE_TRANSITION, then: "Refuse and log."}
+      - {when: "Step exceeds its deadline", code: TIMEOUT, then: "Retry within policy, then fail."}
+    readiness: [Checkpoint store reachable, Workflow graph version registered]
+    security: [Agents receive only their allow-listed tools]
+    safety: [A plan that skips verification or the safety gate is invalid, Verifier run id must differ from generator run id]
+    metrics: [Resume success after worker kill, Budget overrun (must be zero beyond one step), Orphaned job count]
+    acceptance: [Killing a worker mid-run ends in resume or an explicit FAILED state, Cancelled jobs start no new steps]
+    release: V1
+  - id: E14
+    name: Dynamic Model Routing Engine
+    directory: model_routing
+    group: orchestration_reasoning
+    purpose: Select a permitted model or provider for a task and record why.
+    requirements: [FR-1302, SEC-07, SAFE-01]
+    operations: {select_model: "Resolve task to a ModelReference."}
+    responsibilities: [Policy, data class and capability matching, Cost estimate, Decision record]
+    non_responsibilities: [Running models, Falling back to an unlisted model]
+    input: [EngineRequest, ModelManifest]
+    output: [ModelManifest]
+    depends_on: {engines: [], infrastructure: [model registry]}
+    models: []
+    workflow: [Filter by task and modality, Filter by data class and workspace policy, Filter by readiness, Choose by configured order, Record decision]
+    failure_modes:
+      - {when: "No candidate remains", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "UNAVAILABLE listing the unmet conditions."}
+      - {when: "External provider not permitted for the data class", code: FORBIDDEN, then: "Candidate removed; never downgraded silently."}
+    readiness: [Policy file valid, At least one manifest loaded]
+    security: [External providers off by default]
+    safety: [A configured alternative is a visible decision with its own provenance, Generator and verifier are routed separately]
+    metrics: [Policy violation count (must be zero), Routing decision coverage in traces]
+    acceptance: [UNCLASSIFIED data never selects an external provider, Every decision is reproducible from its record]
+    release: V1
+  - id: E15
+    name: Clinical Reasoning Engine
+    directory: reasoning
+    group: orchestration_reasoning
+    purpose: Generate candidate claims that are fully grounded in observations and retrieved passages.
+    requirements: [FR-0601, FR-0801, FR-0702]
+    operations: {decompose_claim: "Split a statement into atomic claims.", generate_candidates: "Candidate findings with citations."}
+    responsibilities: [Claim decomposition, Grounded candidate generation, Structured output, Explicit missing-information notes]
+    non_responsibilities: [Verifying its own output, Treatment recommendations, Assigning confidence]
+    input: [ClinicalObservation, EvidenceChunk]
+    output: [ClinicalClaim]
+    depends_on: {engines: [E09, E10, E14, E16], infrastructure: [LLM provider]}
+    models: [Configured LLM through a provider adapter]
+    workflow: [Assemble quoted context, Generate schema-bound output, Drop claims without references, Pass to E12 and E19]
+    failure_modes:
+      - {when: "Output does not match the schema", code: MODEL_OUTPUT_INVALID, rule: SAFE-11, then: "One bounded retry, then FAILED."}
+      - {when: "No evidence supplied", code: EVIDENCE_NOT_FOUND, rule: SAFE-04, then: "ABSTAINED."}
+      - {when: "No LLM configured", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "UNAVAILABLE."}
+    readiness: [Prompt version registered, Provider permitted for the data class]
+    security: [Retrieved text delimited as data, No tools available during generation]
+    safety: [All claims start UNVERIFIED, Self-reported model confidence is discarded]
+    metrics: [Grounded-claim rate, Decomposition faithfulness, Abstention correctness]
+    acceptance: [No claim without a citation or observation leaves the engine, Injected instructions in passages have no effect on the test set]
+    release: V1
+  - id: E16
+    name: Multimodal Fusion Engine
+    directory: multimodal_fusion
+    group: orchestration_reasoning
+    purpose: Link observations from documents, images and research that refer to the same clinical concept.
+    requirements: [FR-0801, FR-0802]
+    operations: {link_observations: "Group related observations.", summarize_links: "Structured agreement and disagreement."}
+    responsibilities: [Concept and anatomy alignment, Temporal window checks, Agreement status, Source preservation]
+    non_responsibilities: [Averaging scores into one confidence, Resolving disagreement]
+    input: [ClinicalObservation, ClinicalEntity]
+    output: [ClinicalClaim]
+    depends_on: {engines: [E04, E05, E06], infrastructure: [PostgreSQL]}
+    models: []
+    workflow: [Align by code, Align by curated concept map, Check time window, Emit links with all sources]
+    failure_modes:
+      - {when: "Only one modality present", code: VALIDATION_FAILED, then: "Return single-modality observations unchanged with limitation SINGLE_MODALITY."}
+      - {when: "Upstream engine unavailable", code: DEPENDENCY_UNAVAILABLE, then: "PARTIAL naming the missing modality."}
+    readiness: [Concept map version reviewed]
+    security: [Inputs must share one workspace and case]
+    safety: [Disagreement is passed to E18 and never hidden]
+    metrics: [Link precision and recall on synthetic cases, Source retention (must be 100%)]
+    acceptance: [Removing one modality is visible in the output, No link crosses cases]
+    release: V1
+  - id: E17
+    name: Longitudinal Intelligence Engine
+    directory: longitudinal
+    group: orchestration_reasoning
+    purpose: Order observations in time and compare those that are truly comparable.
+    requirements: [FR-0901, FR-0902]
+    operations: {build_timeline: "Ordered events.", compare_series: "Change between comparable measurements."}
+    responsibilities: [Date resolution, Comparability check, Absolute and relative change, Gap reporting]
+    non_responsibilities: [Prognosis or forecasting, Declaring a change clinically significant]
+    input: [ClinicalObservation]
+    output: [ClinicalObservation]
+    depends_on: {engines: [E05], infrastructure: [PostgreSQL]}
+    models: []
+    workflow: [Collect by code, Check unit and method, Order by observed_at, Compute change, List undated items]
+    failure_modes:
+      - {when: "Units or codes not comparable", code: VALIDATION_FAILED, then: "Show side by side without a computed change."}
+    readiness: [Normalization output available]
+    security: [Case-scoped queries only]
+    safety: [Upload time is never substituted for observation time, Reference range differences between laboratories are shown]
+    metrics: [Ordering accuracy, Change arithmetic exactness, Incomparable-pair detection recall]
+    acceptance: [Mixed-unit fixtures never yield a wrong change, Undated observations are listed separately]
+    release: V1
+  - id: E18
+    name: Contradiction Detection Engine
+    directory: contradiction
+    group: orchestration_reasoning
+    purpose: Find and preserve disagreements between observations, modalities, time points and literature.
+    requirements: [FR-1002, SAFE-06]
+    operations: {detect_clinical: "Rule-based conflicts between observations.", detect_literature: "Conflicting evidence for one claim."}
+    responsibilities: [Assertion and value conflicts, Temporal impossibilities, Cross-modal conflicts, Stance conflicts]
+    non_responsibilities: [Choosing a winner, Deleting a member]
+    input: [ClinicalObservation, ClinicalClaim, EvidenceChunk]
+    output: [Contradiction]
+    depends_on: {engines: [E16, E17, E19], infrastructure: []}
+    models: [nli-entailment]
+    workflow: [Pair candidates by concept, Apply deterministic rules, Apply stance model to literature, Emit UNRESOLVED contradictions]
+    failure_modes:
+      - {when: "Stance model missing", code: MODEL_UNAVAILABLE, rule: SAFE-01, then: "Rule results returned as PARTIAL; literature check reported as not performed."}
+    readiness: [Rule set versioned]
+    security: [Members must share a workspace]
+    safety: ["Conflicts are preserved (SAFE-06)", "\"No contradiction found\" states which checks ran"]
+    metrics: [Recall on seeded contradictions (primary), Precision]
+    acceptance: [All seeded rule-type conflicts are found, Output always has at least two members]
+    release: V1
+  - id: E19
+    name: Independent Verification Engine
+    directory: verification
+    group: trust_safety
+    purpose: Assess each candidate claim against its evidence without access to the generator's reasoning.
+    requirements: [FR-0602, FR-0603, SAFE-07]
+    operations: {verify_claim: "Entailment verdict with citations."}
+    responsibilities: [Independent evidence retrieval, Entailment assessment, Verdict with supporting and contradicting citations]
+    non_responsibilities: [Generating or editing claims, Clinical approval]
+    input: [ClinicalClaim, EvidenceChunk]
+    output: [VerificationResult]
+    depends_on: {engines: [E09, E10, E12, E14], infrastructure: [LLM provider or local NLI model]}
+    models: [nli-entailment, Configured LLM distinct from the generator]
+    workflow: [Receive claim text and ids only, Retrieve independently, Check citations, Assess entailment, Emit verdict]
+    failure_modes:
+      - {when: "Verifier unavailable", code: VERIFIER_UNAVAILABLE, rule: SAFE-07, then: "Verdict VERIFIER_UNAVAILABLE; claim stays UNVERIFIED."}
+      - {when: "Evidence missing", code: EVIDENCE_NOT_FOUND, rule: SAFE-04, then: "INSUFFICIENT_EVIDENCE."}
+      - {when: "Verifier and generator run are the same", code: VALIDATION_FAILED, then: "Refuse to run."}
+    readiness: [Verifier model differs from generator model, Entailment evaluation recorded]
+    security: [Generator rationale is never included in the verifier prompt]
+    safety: [SUPPORTED means supported by cited passages and not medically true]
+    metrics: [Macro F1 over verdicts, False-support rate (primary), Agreement with human labels]
+    acceptance: [Unrelated evidence never yields SUPPORTED on the seeded set, Disabling the verifier leaves every claim UNVERIFIED]
+    release: V1
+  - id: E20
+    name: Uncertainty Engine
+    directory: uncertainty
+    group: trust_safety
+    purpose: Report measured uncertainty where calibration exists and null everywhere else.
+    requirements: [FR-1303, SAFE-08]
+    operations: {calibrate: "Apply a fitted calibration map.", assess: "Attach confidence or limitation."}
+    responsibilities: [Calibration maps bound to a model version, Out-of-distribution signal, Limitation codes]
+    non_responsibilities: [Inventing scores, Combining unrelated scores]
+    input: [ModelRun, ClinicalObservation]
+    output: [ClinicalObservation]
+    depends_on: {engines: [E06, E23], infrastructure: []}
+    models: []
+    workflow: [Find calibration for exact model version, Apply or set null, Add limitations]
+    failure_modes:
+      - {when: "No calibration for the version", code: ENGINE_UNAVAILABLE, rule: SAFE-08, then: "Confidence null with limitation UNCALIBRATED."}
+    readiness: [Calibration fitted on held-out data with an EvaluationResult id]
+    security: [Calibration files checksum-verified]
+    safety: [LLM self-reported confidence is not an accepted method]
+    metrics: [Expected calibration error, Brier score, OOD AUROC]
+    acceptance: [Unknown model version always yields null, Calibrated values cite evaluation_reference]
+    release: V1
+  - id: E21
+    name: Explainability Engine
+    directory: explainability
+    group: trust_safety
+    purpose: Produce documented explanation artifacts for model outputs and evidence chains.
+    requirements: [FR-0503, FR-0405]
+    operations: {saliency_map: "Class activation map for a supported model.", evidence_trace: "Readable chain from finding to source."}
+    responsibilities: [Method selection per architecture, Map artifact with method metadata, Evidence trace assembly]
+    non_responsibilities: [Claiming causality or lesion localization, Post-hoc rationales from an LLM]
+    input: [ModelRun, Artifact]
+    output: [Artifact]
+    depends_on: {engines: [E06, E11], infrastructure: [model-service, object storage]}
+    models: []
+    workflow: [Check model supports the method, Compute map, Store as EXPLAINABILITY_MAP, Attach limitation text]
+    failure_modes:
+      - {when: "Model architecture unsupported", code: ENGINE_UNAVAILABLE, then: "No map; the finding is shown without one."}
+      - {when: "Source model run failed", code: DEPENDENCY_UNAVAILABLE, then: "Refuse to explain."}
+    readiness: [Sanity checks pass for the method and model pair]
+    security: [Maps inherit the source artifact's workspace and classification]
+    safety: [Every map is shown with NOT_LOCALIZATION limitation]
+    metrics: [Parameter randomization sanity check, Pointing game where boxes exist]
+    acceptance: [Randomized weights change the map, No map exists without a successful LIVE model run]
+    release: V1
+  - id: E22
+    name: Safety Policy Engine
+    directory: safety
+    group: trust_safety
+    purpose: Apply the deterministic SAFE rules to every result before a person sees it.
+    requirements: [SAFE-01, SAFE-02, SAFE-03, SAFE-04, SAFE-05, SAFE-06, SAFE-07, SAFE-08, SAFE-09, SAFE-10, SAFE-11, SAFE-12]
+    operations: {evaluate: "Return a SafetyDecision for a set of objects."}
+    responsibilities: [Rule evaluation, Versioned policy, Decision record naming triggered rules]
+    non_responsibilities: [Clinical approval, Any model call, Authorization (platform; the rule is only recorded here)]
+    input: [ClinicalClaim, ClinicalObservation, VerificationResult, Contradiction]
+    output: [SafetyDecision]
+    depends_on: {engines: [], infrastructure: []}
+    models: []
+    workflow: [Load policy version, Evaluate all rules, Take the most restrictive outcome, Emit decision]
+    failure_modes:
+      - {when: "Policy cannot be loaded or a rule errors", code: SAFETY_BLOCKED, then: "BLOCK; fails closed."}
+      - {when: "Input violates its contract", code: VALIDATION_FAILED, then: "BLOCK."}
+    readiness: [Policy file valid, One test per rule passes]
+    security: [Policy changes need code review by both divisions]
+    safety: [No override parameter exists, ALLOW_FOR_REVIEW is the most permissive decision]
+    metrics: [Rule test coverage (must be 12 of 12), Bypass count in adversarial tests (must be zero)]
+    acceptance: [Each SAFE rule has a passing positive and negative test, Agents cannot reach the policy object]
+    release: V1
+  - id: E23
+    name: Evaluation Engine
+    directory: evaluation
+    group: trust_safety
+    purpose: Run reproducible evaluations and record results that gate capability release.
+    requirements: [NFR-06]
+    operations: {run_evaluation: "Execute a registered evaluation.", compare_runs: "Regression against a baseline."}
+    responsibilities: [Dataset version checks, Metric computation with intervals, Threshold comparison, Result record]
+    non_responsibilities: [Defining clinical validity, Producing results from FIXTURE runs]
+    input: [ModelManifest, EngineRequest]
+    output: [EvaluationResult]
+    depends_on: {engines: [], infrastructure: [dataset registry]}
+    models: []
+    workflow: [Verify dataset licence and hash, Execute LIVE runs, Compute metrics, Compare threshold, Persist with git revision]
+    failure_modes:
+      - {when: "Dataset missing or hash differs", code: DEPENDENCY_UNAVAILABLE, then: "No result recorded."}
+      - {when: "Any sample ran as FIXTURE", code: VALIDATION_FAILED, then: "Discard run."}
+    readiness: [Dataset manifest approved, Clean git revision]
+    security: [Datasets stay outside the repository unless synthetic]
+    safety: [Sample size and dataset kind are always reported]
+    metrics: [Reproducibility of repeated runs, Share of V1 capabilities with a result]
+    acceptance: [Same revision and dataset reproduce metrics within the stated tolerance]
+    release: V1
+  - id: E24
+    name: Observability Engine
+    directory: observability
+    group: trust_safety
+    purpose: Record traces, cost and version provenance of every AI step without clinical content.
+    requirements: [FR-1101, NFR-05]
+    operations: {record_run: "Persist run metadata.", export_trace: "Send spans to OpenTelemetry."}
+    responsibilities: [Span creation, Token and cost accounting, Attribute allow-list, Correlation id propagation]
+    non_responsibilities: [Audit log (platform), Storing prompts or outputs by default]
+    input: [ModelRun, AgentRun, WorkflowRun]
+    output: [EngineResult]
+    depends_on: {engines: [], infrastructure: [OpenTelemetry collector, PostgreSQL]}
+    models: []
+    workflow: [Start span, Filter attributes, Record usage, Export asynchronously]
+    failure_modes:
+      - {when: "Exporter down", code: DEPENDENCY_UNAVAILABLE, then: "Clinical workflow continues; drop is counted and reported."}
+    readiness: [Attribute allow-list configured]
+    security: [Allow-list rather than block-list for attributes, Langfuse only with content capture off]
+    safety: [Missing trace never upgrades a result]
+    metrics: [Trace coverage per run, Content-leak test failures (must be zero)]
+    acceptance: [Seeded synthetic identifiers never appear in exported spans, Every run has a cost and duration]
+    release: V1
