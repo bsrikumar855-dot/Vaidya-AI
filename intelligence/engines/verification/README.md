@@ -6,7 +6,7 @@ Assess each candidate claim against its evidence without access to the generator
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0602, FR-0603, SAFE-07 |
 | Input | `EngineRequest` referring to `ClinicalClaim`, `EvidenceChunk` |
