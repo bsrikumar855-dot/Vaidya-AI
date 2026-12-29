@@ -1,5 +1,6 @@
 """PostgreSQL access: metadata, engine construction and schema verification."""
 
+from app.database.case_records import CaseCreation, CaseRecord
 from app.database.engine import (
     SCHEMA_REVISION,
     DatabaseNotReadyError,
@@ -8,14 +9,18 @@ from app.database.engine import (
     set_tenant_context,
 )
 from app.database.models import AuditEvent, Base, User, Workspace, WorkspaceMember
+from app.database.workspace_records import WorkspaceCreation
 
 __all__ = [
     "SCHEMA_REVISION",
     "AuditEvent",
     "Base",
+    "CaseCreation",
+    "CaseRecord",
     "DatabaseNotReadyError",
     "User",
     "Workspace",
+    "WorkspaceCreation",
     "WorkspaceMember",
     "build_engine",
     "check_database",

@@ -2,7 +2,7 @@
 
 Target PostgreSQL 17 schema. PostgreSQL is authoritative ([ADR index](../decisions/README.md)); Qdrant holds only rebuildable indexes and object storage only bytes.
 
-**Implemented in migration `0001`:** `users`, `workspaces`, `workspace_members`, `audit_events`. **Every other table below is PLANNED** and does not exist. Diagrams: [ENTITY_RELATIONSHIPS.md](ENTITY_RELATIONSHIPS.md). Migrations: [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md). Retention: [DATA_LIFECYCLE.md](DATA_LIFECYCLE.md).
+Migrations `0001`–`0004` implement users, workspaces, memberships, audit events, OIDC attempts, sessions, cases and creation retry records. Intelligence, file, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
 
 ## Conventions
 
@@ -25,8 +25,8 @@ Three layers, all required (SEC-02, SEC-03); role rules are in [AUTHORIZATION_MA
 
 | State | Tables |
 | --- | --- |
-| RLS implemented and tested with a non-owner role | `workspace_members`, `audit_events` |
-| No RLS yet, API and repository filters only | `users`, `workspaces` |
+| RLS implemented with non-owner integration tests | `workspaces`, `workspace_members`, `audit_events`, `cases`, creation retry records |
+| Global identity and session tables | `users`, `auth_sessions`, `oidc_login_attempts` |
 | RLS required in the migration that creates the table | every PLANNED table with `workspace_id` |
 
 PostgreSQL skips RLS for table owners and superusers. The API and workers must therefore log in with a role that is a member of `vaidya_app` and owns nothing; migrations run with a separate owner role. Connecting the API as the owner silently disables layer 3. Connection pools must use transaction-local settings only, as `set_tenant_context()` does.
@@ -46,6 +46,10 @@ Global, no workspace. Identity is owned by the OIDC provider; no credentials are
 | created_at, updated_at | timestamptz | |
 
 Retention: anonymised on account erasure, row kept for references. Audit: `user.created`, `user.disabled`.
+
+### auth_sessions and oidc_login_attempts
+
+Revision `0002` adds two global identity tables. `auth_sessions` stores a session digest as the primary key, the user foreign key, and an indexed expiration timestamp. Logout deletes the row. `oidc_login_attempts` stores a state digest as the primary key, the nonce, the PKCE verifier, and an indexed expiration timestamp. The callback claims the attempt by deleting it in a single statement. Login creation clears expired attempts, and session creation clears expired sessions. The application stores verified local identity fields and never persists provider tokens. Sign-in and logout events are recorded in the append-only audit table.
 
 ### workspaces
 Tenant root.
@@ -94,9 +98,9 @@ The AuditEvent contract, append-only. `UPDATE`, `DELETE` and `TRUNCATE` raise an
 
 The application role can insert workspace-less events but not read them; that view belongs to operators.
 
-## Case data (PLANNED)
+## Case data
 
-### cases
+### cases (implemented)
 Envelope without `case_id` and `execution_id`. Contract: ClinicalCase.
 
 | Column | Type | Constraint |

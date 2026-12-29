@@ -10,7 +10,6 @@ x-hardening: &hardening
 x-backend-env: &backend-env
   APP_ENV: ${APP_ENV:-development}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
-  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-vaidya}:${POSTGRES_PASSWORD:?run make setup}@postgres:5432/${POSTGRES_DB:-vaidya}
   REDIS_URL: redis://:${REDIS_PASSWORD:?run make setup}@redis:6379/0
   QDRANT_URL: http://qdrant:6333
   S3_ENDPOINT_URL: http://object-storage:8333
@@ -101,8 +100,10 @@ services:
       dockerfile: backend/Dockerfile
     image: vaidya-backend:dev
     restart: "no"
-    command: ["alembic", "upgrade", "head"]
-    environment: *backend-env
+    command: ["sh", "-ec", "alembic upgrade head && python -m app.database.provision"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-vaidya}:${POSTGRES_PASSWORD:?run make setup}@postgres:5432/${POSTGRES_DB:-vaidya}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?run make setup}
     healthcheck: {disable: true}
     networks: [data]
     depends_on:
@@ -112,7 +113,15 @@ services:
     <<: *hardening
     build: *backend-build
     image: vaidya-backend:dev
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql+psycopg://vaidya_runtime:${POSTGRES_APP_PASSWORD:?run make setup}@postgres:5432/${POSTGRES_DB:-vaidya}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_DISCOVERY_BASE_URL: ${OIDC_DISCOVERY_BASE_URL:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      OIDC_RETURN_URL: ${OIDC_RETURN_URL:-}
     read_only: true
     tmpfs: [/tmp]
     ports: ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
@@ -136,17 +145,21 @@ services:
     depends_on:
       backend: {condition: service_healthy}
 
-  # Optional: OIDC provider for BACKEND authentication work. Nothing uses it yet.
+  # Optional local OIDC provider. The script sets the matching client configuration.
   keycloak:
     <<: *hardening
     profiles: [identity]
     image: keycloak/keycloak:26.8.4
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run make setup}
       KC_HEALTH_ENABLED: "true"
-    volumes: ["keycloak-data:/opt/keycloak/data"]
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./infrastructure/auth/realm-vaidya.json:/opt/keycloak/data/import/realm-vaidya.json:ro
     ports: ["127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"]
     networks: [web]
     healthcheck:

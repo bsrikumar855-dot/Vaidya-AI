@@ -4,9 +4,9 @@ Owner: Codex (platform). The operation list lives only in [openapi.yaml](openapi
 
 ## What exists today
 
-`x-implementation-status: IMPLEMENTED` marks real endpoints. In Phase 0 these are liveness, readiness and capabilities. Every other path answers 404 `NOT_FOUND`. A contract test compares this marking with the application's routes, so implementing an endpoint means changing its status in the same pull request.
+`x-implementation-status: IMPLEMENTED` marks registered endpoints. The Phase 1 checkpoint registers health and capabilities, OIDC and sessions, workspace creation, read and rename, core case management, and the workspace audit query. Unregistered paths return 404 `NOT_FOUND`. A contract test compares these markers with actual routes.
 
-Everything below except correlation ids and the error envelope is **PLANNED** behaviour that implementations must follow.
+The rules below apply to implemented operations. Asynchronous jobs, clinical review and artifact transport are planned.
 
 ## Versioning
 

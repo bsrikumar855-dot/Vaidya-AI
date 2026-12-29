@@ -53,7 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "X-CSRF-Token",
             HEADER,
         ],
-        expose_headers=["ETag", HEADER],
+        expose_headers=["ETag", "Retry-After", HEADER],
     )
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
