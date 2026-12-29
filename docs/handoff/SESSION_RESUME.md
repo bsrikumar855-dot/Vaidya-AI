@@ -5,9 +5,10 @@ Short, current and overwritten at the end of each session. History belongs in [I
 ## Now
 
 - **State:** Phase 0 foundation is on `claude/vibrant-dirac-xr04ec`. Verified; results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).
-- **Waiting for:** owner review (`FOUNDATION-009`) and the decisions in [BLOCKERS.md](../development/BLOCKERS.md), first B-01, B-02, B-04 and B-08.
-- **Next, after approval:** merge, create `develop`, set up [worktrees](../development/PARALLEL_DEVELOPMENT_STRATEGY.md), then start from the [Claude Code](CLAUDE_CODE_HANDOFF.md) and [Codex](CODEX_HANDOFF.md) handoffs.
-- **Do not:** start Phase 1 before approval.
+- **Waiting for:** the merge of the foundation pull request, and the decisions in [BLOCKERS.md](../development/BLOCKERS.md), first B-01, B-02, B-04 and B-08.
+- **Approved:** the owner approved the foundation on 2026-12-29.
+- **Next:** the owner merges, then create `develop`, set up [worktrees](../development/PARALLEL_DEVELOPMENT_STRATEGY.md), then start from the [Claude Code](CLAUDE_CODE_HANDOFF.md) and [Codex](CODEX_HANDOFF.md) handoffs.
+- **Do not:** merge into `main` without the owner's explicit request.
 
 ## Resuming
 

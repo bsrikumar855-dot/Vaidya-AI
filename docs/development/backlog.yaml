@@ -215,7 +215,7 @@ tasks:
     title: Owner review of the foundation
     phase: P0
     release: V1
-    status: BLOCKED
+    status: WORKING
     priority: P0
     complexity: S
     owner: shared
@@ -232,9 +232,9 @@ tasks:
       - Approval recorded in INTEGRATION_LOG.md
     tests:
       - manual review
-    blockers:
-      - Needs the repository owner
-    evidence: []
+    blockers: []
+    evidence:
+      - "Owner approval recorded in docs/development/INTEGRATION_LOG.md (2026-12-29); licensing choices stay open as B-01 and B-02"
 
   - id: BACKEND-001
     title: OIDC authentication
