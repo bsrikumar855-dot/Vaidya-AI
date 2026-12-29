@@ -6,7 +6,7 @@ Extract clinical entities and their assertion status from document text.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0403 |
 | Input | `EngineRequest` referring to `Artifact`, `ClinicalObservation` |

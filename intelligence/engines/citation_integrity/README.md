@@ -6,7 +6,7 @@ Prove deterministically that each citation points to a real passage containing t
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0702, SAFE-05 |
 | Input | `EngineRequest` referring to `Citation`, `EvidenceChunk` |

@@ -6,7 +6,7 @@ Independently checks candidate claims. Assess citations and entailment without s
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0602, FR-0603, SAFE-05, SAFE-07 |
 | Engines | E09, E10, E12, E19 |

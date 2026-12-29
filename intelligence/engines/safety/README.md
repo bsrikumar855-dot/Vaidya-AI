@@ -6,7 +6,7 @@ Apply the deterministic SAFE rules to every result before a person sees it.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | SAFE-01, SAFE-02, SAFE-03, SAFE-04, SAFE-05, SAFE-06, SAFE-07, SAFE-08, SAFE-09, SAFE-10, SAFE-11, SAFE-12 |
 | Input | `EngineRequest` referring to `ClinicalClaim`, `ClinicalObservation`, `VerificationResult`, `Contradiction` |

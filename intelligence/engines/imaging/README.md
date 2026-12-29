@@ -6,7 +6,7 @@ Run registered, task-specific imaging models and return their outputs as reviewa
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0501, FR-0502, FR-0505, FR-0506, FR-0507, SAFE-01, SAFE-02, SEC-11 |
 | Input | `EngineRequest` referring to `Artifact`, `ModelManifest` |

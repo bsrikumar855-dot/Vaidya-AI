@@ -459,7 +459,7 @@ Member, policy, provider and model availability management.
 
 ### TEST-001 — Synthetic clinical dataset
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Generated reports, lab tables, notes and scans with known ground truth.
 
@@ -475,7 +475,7 @@ Generated reports, lab tables, notes and scans with known ground truth.
 
 ### ENGINE-023 — E23 Evaluation Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Run datasets against engines and store EvaluationResult with the code revision.
 
@@ -491,7 +491,7 @@ Run datasets against engines and store EvaluationResult with the code revision.
 
 ### ENGINE-024 — E24 Observability Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Record spans, usage and versions for workflow, agent, engine and model runs.
 
@@ -523,7 +523,7 @@ Workers call engines through the shared protocol, validate results and persist r
 
 ### ENGINE-001 — E01 Ingestion Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Decide suitability, extract metadata and split artifacts for processing.
 
@@ -539,7 +539,7 @@ Decide suitability, extract metadata and split artifacts for processing.
 
 ### ENGINE-002 — E02 Privacy Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Detect direct identifiers in text and DICOM tags and set data classification.
 
@@ -571,7 +571,7 @@ Verify licence, checkpoint and CPU viability of PaddleOCR models and record the 
 
 ### ENGINE-003 — E03 Document Intelligence Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity XL
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity XL
 
 Parse text, layout and tables with coordinates; route scans to OCR.
 
@@ -587,7 +587,7 @@ Parse text, layout and tables with coordinates; route scans to OCR.
 
 ### ENGINE-004 — E04 Clinical NLP Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Extract entities with negation, uncertainty, temporality and experiencer.
 
@@ -603,7 +603,7 @@ Extract entities with negation, uncertainty, temporality and experiencer.
 
 ### ENGINE-005 — E05 Clinical Normalization Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Map tests and units to LOINC and UCUM; leave ambiguous values unmapped.
 
@@ -619,7 +619,7 @@ Map tests and units to LOINC and UCUM; leave ambiguous values unmapped.
 
 ### AGENT-002 — A02 Document Agent
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Interpret document observations and name what needs more evidence.
 
@@ -635,7 +635,7 @@ Interpret document observations and name what needs more evidence.
 
 ### ENGINE-014 — E14 Dynamic Model Routing Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Select provider and model by policy, data class, budget and readiness.
 
@@ -651,7 +651,7 @@ Select provider and model by policy, data class, budget and readiness.
 
 ### KNOWLEDGE-001 — Knowledge source registry
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Record access method, licence, update cadence and allowed content per source.
 
@@ -667,7 +667,7 @@ Record access method, licence, update cadence and allowed content per source.
 
 ### KNOWLEDGE-002 — PubMed, PMC OA and Europe PMC connectors
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Rate-limited connectors with identifiers, versions and licences.
 
@@ -699,7 +699,7 @@ Load versioned terminology tables.
 
 ### ENGINE-008 — E08 Knowledge Ingestion Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Clean, chunk, hash and index documents with provenance.
 
@@ -814,7 +814,7 @@ Verify licences of code, weights and training data, checkpoint source and labels
 
 ### MODEL-003 — Inference service
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Load checkpoints by checksum, run inference in isolation and validate output.
 
@@ -846,7 +846,7 @@ Measure discrimination, calibration and subgroup behaviour on a licensed set.
 
 ### ENGINE-006 — E06 Medical Imaging Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Validate images, call the model service and map output to observations.
 
@@ -862,7 +862,7 @@ Validate images, call the model service and map output to observations.
 
 ### ENGINE-021 — E21 Explainability Engine
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Saliency maps and text evidence attribution with method metadata.
 
@@ -878,7 +878,7 @@ Saliency maps and text evidence attribution with method metadata.
 
 ### AGENT-003 — A03 Imaging Agent
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Describe actual model outputs with limitations.
 
@@ -942,7 +942,7 @@ Benchmark biomedical and general models for retrieval on CPU.
 
 ### ENGINE-009 — E09 Hybrid RAG Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Query decomposition and expansion, dense and sparse search, rank fusion.
 
@@ -958,7 +958,7 @@ Query decomposition and expansion, dense and sparse search, rank fusion.
 
 ### ENGINE-010 — E10 Evidence Reranking Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Cross-encoder reranking with evidence quality tiers.
 
@@ -974,7 +974,7 @@ Cross-encoder reranking with evidence quality tiers.
 
 ### ENGINE-012 — E12 Citation Integrity Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity S
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity S
 
 Check that citations exist, quote verbatim and are not retracted.
 
@@ -990,7 +990,7 @@ Check that citations exist, quote verbatim and are not retracted.
 
 ### ENGINE-007 — E07 Medical Research Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Turn a question into a cited, evidence-bounded answer.
 
@@ -1006,7 +1006,7 @@ Turn a question into a cited, evidence-bounded answer.
 
 ### AGENT-004 — A04 Research Agent
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Plan and run searches over approved sources only.
 
@@ -1038,7 +1038,7 @@ Benchmark evidence entailment on public claim-verification sets.
 
 ### ENGINE-019 — E19 Independent Verification Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity XL
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity XL
 
 Decompose claims and judge entailment separately from generation.
 
@@ -1054,7 +1054,7 @@ Decompose claims and judge entailment separately from generation.
 
 ### AGENT-006 — A06 Verification Agent
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Assess claims, citations and entailment without seeing the generator's reasoning.
 
@@ -1070,7 +1070,7 @@ Assess claims, citations and entailment without seeing the generator's reasoning
 
 ### ENGINE-018 — E18 Contradiction Detection Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Find clinical, temporal, cross-modal and literature conflicts.
 
@@ -1169,7 +1169,7 @@ Refresh sources, detect retractions and re-index.
 
 ### AGENT-007 — A07 Contradiction Agent
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Explain detected conflicts neutrally.
 
@@ -1185,7 +1185,7 @@ Explain detected conflicts neutrally.
 
 ### ENGINE-013 — E13 Multi-Agent Orchestration Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity XL
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity XL
 
 LangGraph workflows with checkpoints, budgets, retries and cancellation.
 
@@ -1201,7 +1201,7 @@ LangGraph workflows with checkpoints, budgets, retries and cancellation.
 
 ### AGENT-001 — A01 Supervisor Agent
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Plan the workflow, resolve dependencies and enforce budgets.
 
@@ -1217,7 +1217,7 @@ Plan the workflow, resolve dependencies and enforce budgets.
 
 ### ENGINE-016 — E16 Multimodal Fusion Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Link document, imaging and research observations.
 
@@ -1233,7 +1233,7 @@ Link document, imaging and research observations.
 
 ### ENGINE-015 — E15 Clinical Reasoning Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity XL
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity XL
 
 Propose candidate findings from observations and evidence.
 
@@ -1249,7 +1249,7 @@ Propose candidate findings from observations and evidence.
 
 ### AGENT-005 — A05 Reasoning Agent
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Generate candidate findings with explicit support.
 
@@ -1265,7 +1265,7 @@ Generate candidate findings with explicit support.
 
 ### ENGINE-020 — E20 Uncertainty Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Calibrate where data allows and decide abstention.
 
@@ -1281,7 +1281,7 @@ Calibrate where data allows and decide abstention.
 
 ### ENGINE-022 — E22 Safety Policy Engine
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity L
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity L
 
 Deterministic, versioned rule set evaluated in code before review.
 
@@ -1297,7 +1297,7 @@ Deterministic, versioned rule set evaluated in code before review.
 
 ### ENGINE-017 — E17 Longitudinal Intelligence Engine
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Order observations and compare compatible measurements.
 
@@ -1313,7 +1313,7 @@ Order observations and compare compatible measurements.
 
 ### ENGINE-011 — E11 Evidence Graph Engine
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Build the graph of artifacts, observations, claims and evidence in PostgreSQL.
 
@@ -1377,7 +1377,7 @@ Append-only decisions and corrections on findings and reports.
 
 ### AGENT-008 — A08 Report Agent
 
-**NOT_STARTED** · owner claude-code · priority P1 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P1 · V1 · complexity M
 
 Assemble reviewed findings, citations and limitations.
 
@@ -1732,7 +1732,7 @@ Measure targets under a documented reference load.
 
 ### TEST-003 — Safety regression suite
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 End-to-end checks of every safety rule on each release.
 

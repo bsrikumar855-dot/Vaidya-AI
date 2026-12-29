@@ -6,7 +6,7 @@ Select a permitted model or provider for a task and record why.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1302, SEC-07, SAFE-01 |
 | Input | `EngineRequest` referring to `EngineRequest`, `ModelManifest` |

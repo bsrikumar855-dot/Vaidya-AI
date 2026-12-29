@@ -1,9 +1,9 @@
 """Standard engine lifecycle: validate_input, check_readiness, execute, validate_output."""
 
+import importlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from functools import lru_cache
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 from uuid import uuid4
 
 from intelligence.registry import load_engines
@@ -19,6 +19,9 @@ from vaidya_contracts.models import (
     ExecutionMode,
     Provenance,
 )
+
+if TYPE_CHECKING:
+    from intelligence.contracts.services import Services
 
 UNIMPLEMENTED_VERSION = "0.0.0"
 NO_USAGE = CostUsage(input_tokens=0, output_tokens=0, cost_usd=0, wall_time_ms=0)
@@ -151,24 +154,61 @@ def _validate_envelope(spec: EngineSpec, request: EngineRequest) -> None:
         raise InputValidationError(f"{spec.id} has no operation {request.operation!r}")
 
 
-@lru_cache
-def _engines() -> dict[str, Engine]:
-    # Replace the adapter here when an engine gets a real implementation.
-    return {spec.id: NotImplementedEngine(spec) for spec in load_engines()}
+# engine id -> "module:Class". An engine absent here answers NOT_IMPLEMENTED.
+IMPLEMENTATIONS: dict[str, str] = {
+    "E01": "intelligence.engines.ingestion:IngestionEngine",
+    "E02": "intelligence.engines.privacy:PrivacyEngine",
+    "E03": "intelligence.engines.document:DocumentEngine",
+    "E04": "intelligence.engines.clinical_nlp:ClinicalNLPEngine",
+    "E05": "intelligence.engines.normalization:NormalizationEngine",
+    "E06": "intelligence.engines.imaging:ImagingEngine",
+    "E07": "intelligence.engines.research:ResearchEngine",
+    "E08": "intelligence.engines.knowledge_ingestion:KnowledgeIngestionEngine",
+    "E09": "intelligence.engines.hybrid_rag:HybridRAGEngine",
+    "E10": "intelligence.engines.reranking:RerankingEngine",
+    "E11": "intelligence.engines.evidence_graph:EvidenceGraphEngine",
+    "E12": "intelligence.engines.citation_integrity:CitationIntegrityEngine",
+    "E13": "intelligence.engines.orchestration:OrchestrationEngine",
+    "E14": "intelligence.engines.model_routing:ModelRoutingEngine",
+    "E15": "intelligence.engines.reasoning:ReasoningEngine",
+    "E16": "intelligence.engines.multimodal_fusion:MultimodalFusionEngine",
+    "E17": "intelligence.engines.longitudinal:LongitudinalEngine",
+    "E18": "intelligence.engines.contradiction:ContradictionEngine",
+    "E19": "intelligence.engines.verification:VerificationEngine",
+    "E20": "intelligence.engines.uncertainty:UncertaintyEngine",
+    "E21": "intelligence.engines.explainability:ExplainabilityEngine",
+    "E22": "intelligence.engines.safety:SafetyEngine",
+    "E23": "intelligence.engines.evaluation:EvaluationEngine",
+    "E24": "intelligence.engines.observability:ObservabilityEngine",
+}
 
 
-def get_engine(engine_id: str) -> Engine:
-    try:
-        return _engines()[engine_id]
-    except KeyError:
-        raise UnknownEngineError(f"unknown engine {engine_id!r}") from None
+def build_engine(engine_id: str, services: "Services | None" = None) -> Engine:
+    spec = next((s for s in load_engines() if s.id == engine_id), None)
+    if spec is None:
+        raise UnknownEngineError(f"unknown engine {engine_id!r}")
+    module_name, _, class_name = IMPLEMENTATIONS.get(engine_id, "").partition(":")
+    if not module_name:
+        return NotImplementedEngine(spec)
+    cls = getattr(importlib.import_module(module_name), class_name, None)
+    if cls is None:
+        return NotImplementedEngine(spec)
+    from intelligence.contracts.services import Services
+
+    engine: Engine = cls(services or Services())
+    return engine
 
 
-def run_engine(request: EngineRequest) -> EngineResult:
+def get_engine(engine_id: str, services: "Services | None" = None) -> Engine:
+    return build_engine(engine_id, services)
+
+
+def run_engine(request: EngineRequest, services: "Services | None" = None) -> EngineResult:
     """Run the full lifecycle for the engine named in the request."""
-    engine = get_engine(request.engine_id)
+    engine = get_engine(request.engine_id, services)
     engine.validate_input(request)
-    readiness = engine.check_readiness()
+    check = getattr(engine, "check_operation", None)
+    readiness = check(request.operation) if check else engine.check_readiness()
     # An engine that is not ready is never executed, so it cannot spend time or money.
     result = engine.execute(request) if readiness.ready else _refusal(engine, request, readiness)
     engine.validate_output(result)

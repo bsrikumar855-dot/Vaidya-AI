@@ -6,7 +6,7 @@ Detect and remove direct identifiers before content reaches models, indexes or e
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0302, SEC-07, SEC-10, NFR-05 |
 | Input | `EngineRequest` referring to `Artifact` |

@@ -6,7 +6,7 @@ Convert permitted source content into versioned chunks and retrieval indexes.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0703, SEC-12 |
 | Input | `EngineRequest` referring to `EvidenceSource` |

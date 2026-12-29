@@ -6,7 +6,7 @@ Order observations in time and compare those that are truly comparable.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0901, FR-0902 |
 | Input | `EngineRequest` referring to `ClinicalObservation` |

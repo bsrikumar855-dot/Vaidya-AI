@@ -6,7 +6,7 @@ Generate candidate claims that are fully grounded in observations and retrieved 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0601, FR-0801, FR-0702 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `EvidenceChunk` |

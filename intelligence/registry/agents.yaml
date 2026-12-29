@@ -35,6 +35,7 @@ agents:
     evaluation: [Valid-plan rate, Unnecessary-step rate, Budget overrun count]
     acceptance: [Plans lacking E19 or E22 are rejected by E13 in tests]
     release: V1
+    status: PARTIAL
   - id: A02
     name: Document Agent
     directory: document
@@ -42,7 +43,7 @@ agents:
     purpose: Organize extracted observations and name what needs more evidence.
     requirements: [FR-0403, FR-0404]
     responsibilities: [Group observations by clinical topic, Flag unreadable or ambiguous values, List information gaps as research questions]
-    engines: [E03, E04, E05]
+    engines: [E01, E02, E03, E04, E05]
     allowed_tools: [read_observations, read_entities, read_source_span]
     forbidden_actions: [Correct or complete unreadable values, Add observations without a source span]
     input: [ClinicalObservation, ClinicalEntity]
@@ -58,6 +59,7 @@ agents:
     evaluation: [Statement-to-observation grounding rate, Gap recall]
     acceptance: [No statement without an existing observation id]
     release: V1
+    status: PARTIAL
   - id: A03
     name: Imaging Agent
     directory: imaging
@@ -65,7 +67,7 @@ agents:
     purpose: Turn E06 results into careful text that keeps scores, limits and provenance.
     requirements: [FR-0502, SAFE-01, SAFE-08]
     responsibilities: [Describe model outputs per label, State view and quality limits, Reference ModelRun and explanation map ids]
-    engines: [E06, E21]
+    engines: [E01, E06, E21]
     allowed_tools: [read_model_run, read_observations, read_limitations]
     forbidden_actions: [Look at the pixels or use a general vision model, Describe a finding the model did not output, Call a raw score a probability of disease]
     input: [ClinicalObservation, ModelRun]
@@ -81,6 +83,7 @@ agents:
     evaluation: [Label fidelity, Limitation retention rate]
     acceptance: [Skipped when E06 is UNAVAILABLE, Labels in text equal labels in ModelRun output]
     release: V1
+    status: PARTIAL
   - id: A04
     name: Research Agent
     directory: research
@@ -104,6 +107,7 @@ agents:
     evaluation: [Recall@20, Queries per question, Abstention correctness]
     acceptance: [Unanswerable question set ends in abstention, Only registered source systems appear]
     release: V1
+    status: PARTIAL
   - id: A05
     name: Reasoning Agent
     directory: reasoning
@@ -111,7 +115,7 @@ agents:
     purpose: Propose atomic claims supported by observations and passages.
     requirements: [FR-0601, FR-0801, FR-0702]
     responsibilities: [Decompose submitted claims, Propose candidate findings, Cite observations and passages, State alternatives and missing data]
-    engines: [E15, E16, E17]
+    engines: [E05, E15, E16, E17]
     allowed_tools: [read_observations, read_passages, read_timeline]
     forbidden_actions: [Mark a claim verified, Recommend treatment or dosing, Search for evidence itself]
     input: [ClinicalObservation, EvidenceChunk]
@@ -127,6 +131,7 @@ agents:
     evaluation: [Grounded-claim rate, Unsupported-statement rate]
     acceptance: [Claims without references are dropped before persistence]
     release: V1
+    status: PARTIAL
   - id: A06
     name: Verification Agent
     directory: verification
@@ -150,6 +155,7 @@ agents:
     evaluation: [False-support rate, Verdict macro F1]
     acceptance: [Prompt snapshot test proves the generator rationale is absent, Same-model configuration is refused]
     release: V1
+    status: PARTIAL
   - id: A07
     name: Contradiction Agent
     directory: contradiction
@@ -173,6 +179,7 @@ agents:
     evaluation: [Recall on seeded conflicts, Precision of proposed conflicts]
     acceptance: [Output is a superset of rule-detected conflicts]
     release: V1
+    status: PARTIAL
   - id: A08
     name: Report Agent
     directory: report
@@ -196,3 +203,4 @@ agents:
     evaluation: [Unsupported-sentence rate (must be zero), Contradiction inclusion rate]
     acceptance: [Every clinical sentence maps to a claim id, Unreviewed claims are labelled]
     release: V1
+    status: PARTIAL

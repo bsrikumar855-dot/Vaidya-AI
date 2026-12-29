@@ -6,7 +6,7 @@ Link observations from documents, images and research that refer to the same cli
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0801, FR-0802 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalEntity` |

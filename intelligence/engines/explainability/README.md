@@ -6,7 +6,7 @@ Produce documented explanation artifacts for model outputs and evidence chains.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0503, FR-0405 |
 | Input | `EngineRequest` referring to `ModelRun`, `Artifact` |
