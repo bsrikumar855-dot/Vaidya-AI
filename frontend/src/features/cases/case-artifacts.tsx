@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { callWorkspaceApi, isObject, parseWorkspaceResponse } from "@/lib/workspace-session";
 import { actionError } from "@/lib/membership-api";
+import { BACKUP_NOTICE } from "./case-retention";
 import { CASE_LINK, SELECT } from "./case-ui";
 
 type FileRecord = Pick<Artifact, "id" | "filename" | "size_bytes" | "validation_status" | "data_classification">;
@@ -41,15 +42,16 @@ function fileStatus(item: FileRecord): string {
 
 type Props = {
   workspace: string; caseId: string; csrf: string;
-  classification: ClinicalCase["data_classification"]; canUpload: boolean;
+  classification: ClinicalCase["data_classification"]; canUpload: boolean; canErase: boolean;
 };
 
-function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload }: Props) {
+function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, canErase }: Props) {
   const [page, setPage] = useState<ArtifactPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [erasureId, setErasureId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const request = useRef<{ file: File; kind: string; classification: string; key: string } | null>(null);
   const base = `/workspaces/${encodeURIComponent(workspace)}`;
@@ -128,6 +130,26 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload }: P
     }
   }
 
+  async function erase(id: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await callWorkspaceApi(`${base}/artifacts/${encodeURIComponent(id)}`, {
+        method: "DELETE", headers: { "x-csrf-token": csrf },
+      });
+      setPage((previous) => previous && ({
+        ...previous, items: previous.items.filter((item) => item.id !== id),
+      }));
+      setErasureId(null);
+      setNotice("Artifact erasure requested.");
+    } catch (failure) {
+      setError(actionError(failure, "Artifact erasure could not be requested."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="mt-4 grid max-w-3xl gap-4">
       {loading && <StatePanel state="loading" title="Loading artifacts" />}
@@ -144,10 +166,21 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload }: P
             <p className="break-all font-medium">{item.filename}</p>
             <p className="text-sm text-muted">{formatSize(item.size_bytes)} · {fileStatus(item)}</p>
           </div>
-          {item.validation_status === "ACCEPTED" && (
-            <a className={CASE_LINK} href={`/api/v1${base}/artifacts/${encodeURIComponent(item.id)}/content`}
-              download={item.filename} aria-label={`Download ${item.filename}`}>Download</a>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {item.validation_status === "ACCEPTED" && (
+              <a className={CASE_LINK} href={`/api/v1${base}/artifacts/${encodeURIComponent(item.id)}/content`}
+                download={item.filename} aria-label={`Download ${item.filename}`}>Download</a>
+            )}
+            {canErase && erasureId !== item.id && <Button variant="secondary" disabled={busy}
+              onClick={() => setErasureId(item.id)} aria-label={`Erase ${item.filename}`}>Erase</Button>}
+          </div>
+          {canErase && erasureId === item.id && <div className="grid w-full justify-items-start gap-2">
+            <p>This hides the artifact immediately and queues permanent deletion. {BACKUP_NOTICE}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => void erase(item.id)}>Confirm artifact erasure</Button>
+              <Button variant="secondary" disabled={busy} onClick={() => setErasureId(null)}>Cancel</Button>
+            </div>
+          </div>}
         </li>)}
       </ul>}
       {page?.next_cursor && <Button variant="secondary" className="w-fit" disabled={busy} onClick={() => {

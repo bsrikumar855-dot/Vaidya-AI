@@ -9,10 +9,12 @@ import { CaseAccessEditor } from "@/features/access/case-access-editor";
 import { archiveCase, readCase, updateCase, type CaseUpdate, type VersionedCase } from "@/lib/cases-api";
 import { loadSession } from "@/lib/workspace-session";
 import { CaseArtifacts } from "./case-artifacts";
+import { BACKUP_NOTICE, CaseRetention } from "./case-retention";
 import { canEditCases, CaseError, caseLink, CASE_LINK, SELECT } from "./case-ui";
 
 type Detail =
   | { state: "loading" }
+  | { state: "erasure"; csrf: string; owner: boolean }
   | { state: "error"; error: unknown }
   | { state: "ready"; record: VersionedCase; roles: string[]; csrf: string };
 
@@ -49,10 +51,19 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
 
   if (detail.state === "loading") return <StatePanel state="loading" title="Loading case" />;
   if (detail.state === "error") return <CaseError error={detail.error} onRetry={refresh} />;
+  if (detail.state === "erasure") return (
+    <div className="grid max-w-3xl gap-4">
+      <p role="status">Case erasure requested. {BACKUP_NOTICE}</p>
+      <Link href={caseLink(workspace)} className={CASE_LINK}>Back to cases</Link>
+      {detail.owner && <CaseRetention workspace={workspace} caseId={id} csrf={detail.csrf}
+        owner pending onErasure={() => undefined} />}
+    </div>
+  );
 
   const { record, roles, csrf } = detail;
   const { data, etag } = record;
   const disabled = action !== null;
+  const canManageRetention = roles.includes("owner") || roles.includes("admin");
 
   async function applyMutation(kind: "save" | "archive", mutation: () => Promise<VersionedCase>) {
     if (disabled) return;
@@ -136,7 +147,9 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
         }} />
       )}
       <CaseArtifacts workspace={workspace} caseId={id} csrf={csrf} classification={data.data_classification}
-        canUpload={canEditCases(roles) && data.status !== "ARCHIVED"} />
+        canUpload={canEditCases(roles) && data.status !== "ARCHIVED"} canErase={canManageRetention} />
+      {canManageRetention && <CaseRetention key={id} workspace={workspace} caseId={id} csrf={csrf}
+        owner={roles.includes("owner")} onErasure={() => setDetail({ state: "erasure", csrf, owner: roles.includes("owner") })} />}
       <StatePanel state="unavailable" title="Case analysis is unavailable" />
     </div>
   );

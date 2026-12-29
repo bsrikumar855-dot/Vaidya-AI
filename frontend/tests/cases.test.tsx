@@ -32,6 +32,29 @@ const session = {
 };
 
 describe("case actions", () => {
+  it("requires confirmation before queuing erasure and explains backup retention", async () => {
+    const api = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(session))
+      .mockResolvedValueOnce(Response.json(caseFixture, { headers: { ETag: '"1"' } }))
+      .mockResolvedValueOnce(Response.json(false))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+    vi.stubGlobal("fetch", api);
+    render(<CaseDetail id={caseId} workspace={workspaceId} />);
+    const retention = await screen.findByText("Retention and legal hold");
+    fireEvent(retention.parentElement!, new Event("toggle"));
+    retention.parentElement!.setAttribute("open", "");
+    expect(await screen.findByText("No legal hold is active.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Erase case" }));
+    expect(await screen.findByText(/Erased content may remain in backups/)).toBeTruthy();
+    expect(api).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm case erasure" }));
+    expect(await screen.findByText(/Case erasure requested/)).toBeTruthy();
+    expect(screen.queryByText(caseFixture.title)).toBeNull();
+    expect(api.mock.calls[3]?.[0]).toBe(path);
+    expect(api.mock.calls[3]?.[1]?.method).toBe("DELETE");
+    expect(new Headers(api.mock.calls[3]?.[1]?.headers).get("x-csrf-token")).toBe("test-csrf");
+  });
+
   it("creates a case in the selected workspace and links to its scoped detail", async () => {
     const api = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json(session))

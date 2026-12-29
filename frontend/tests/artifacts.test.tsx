@@ -54,11 +54,32 @@ it("offers downloads for accepted artifacts only", async () => {
     { id: artifactId, filename: "accepted.pdf", size_bytes: 10, validation_status: "ACCEPTED", data_classification: "SYNTHETIC" },
     { id: "pending", filename: "quarantined.pdf", size_bytes: 10, validation_status: "PENDING", data_classification: "SYNTHETIC" },
   ] })));
-  render(<CaseArtifacts workspace={workspace} caseId={caseId} csrf="fixture" classification="SYNTHETIC" canUpload={false} />);
+  render(<CaseArtifacts workspace={workspace} caseId={caseId} csrf="fixture" classification="SYNTHETIC" canUpload={false} canErase={false} />);
   const disclosure = screen.getByText("Artifacts").closest("details")!;
   disclosure.open = true;
   fireEvent(disclosure, new Event("toggle"));
   expect((await screen.findByRole("link", { name: "Download accepted.pdf" })).getAttribute("href")).toBe(downloadPath);
   expect(screen.getByText(/Quarantined pending validation/)).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Download quarantined.pdf" })).toBeNull();
+});
+
+it("confirms artifact erasure before hiding its download", async () => {
+  const fetcher = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ next_cursor: null, items: [
+      { id: artifactId, filename: "accepted.pdf", size_bytes: 10, validation_status: "ACCEPTED", data_classification: "SYNTHETIC" },
+    ] }))
+    .mockResolvedValueOnce(new Response(null, { status: 202 }));
+  vi.stubGlobal("fetch", fetcher);
+  render(<CaseArtifacts workspace={workspace} caseId={caseId} csrf="fixture" classification="SYNTHETIC" canUpload={false} canErase />);
+  const disclosure = screen.getByText("Artifacts").closest("details")!;
+  disclosure.open = true;
+  fireEvent(disclosure, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Erase accepted.pdf" }));
+  expect(screen.getByText(/Erased content may remain in backups/)).toBeTruthy();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm artifact erasure" }));
+  expect(await screen.findByText("Artifact erasure requested.")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Download accepted.pdf" })).toBeNull();
+  expect(fetcher.mock.calls[1]?.[0]).toBe(`/api/v1/workspaces/${workspace}/artifacts/${artifactId}`);
+  expect(fetcher.mock.calls[1]?.[1]?.method).toBe("DELETE");
 });

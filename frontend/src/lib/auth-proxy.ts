@@ -13,7 +13,7 @@ const ROUTES: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 const AUTH_COOKIES = new Set(["vaidya_session", "vaidya_oidc_state"]);
 const REQUEST_HEADERS = ["content-type", "idempotency-key", "if-match", "x-csrf-token", "x-correlation-id"];
-const RESPONSE_HEADERS = ["content-type", "content-disposition", "etag", "location", "retry-after", "x-correlation-id"];
+const RESPONSE_HEADERS = ["content-type", "content-disposition", "etag", "location", "retry-after", "x-correlation-id", "x-retention-notice"];
 const MAX_REQUEST_BYTES = 4096;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024 + 64 * 1024;
 const ID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -22,13 +22,14 @@ const ARTIFACT_DOWNLOAD = new RegExp(`^${WORKSPACES}/${ID_PATTERN}/artifacts/${I
 const SCOPED_ROUTES = [
   { path: CASE_ARTIFACTS, methods: ["GET", "POST"] },
   { path: ARTIFACT_DOWNLOAD, methods: ["GET"] },
-  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/artifacts/${ID_PATTERN}$`, "i"), methods: ["GET"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/artifacts/${ID_PATTERN}$`, "i"), methods: ["GET", "DELETE"] },
   { path: new RegExp(`^${API_PREFIX}/auth/invitations/${ID_PATTERN}/accept$`, "i"), methods: ["POST"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/members$`, "i"), methods: ["GET", "POST"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/members/${ID_PATTERN}$`, "i"), methods: ["PATCH", "DELETE"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases$`, "i"), methods: ["GET", "POST"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/access$`, "i"), methods: ["GET", "PUT"] },
-  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}$`, "i"), methods: ["GET", "PATCH"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}$`, "i"), methods: ["GET", "PATCH", "DELETE"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/legal-hold$`, "i"), methods: ["GET", "PUT", "DELETE"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/archive$`, "i"), methods: ["POST"] },
 ];
 
