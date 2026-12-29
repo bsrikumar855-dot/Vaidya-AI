@@ -12,6 +12,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+REGISTRY = ROOT / "intelligence/registry"
 DEV = ROOT / "docs" / "development"
 BRIEF = ROOT / "docs" / "product" / "source" / "PHASE_0_MASTER_BRIEF.md"
 SCHEMAS = ROOT / "packages" / "shared-contracts" / "schemas" / "v1"
@@ -112,6 +113,26 @@ def validate(tasks: list[Task], phases: dict[str, str], reqs: dict[str, Any]) ->
     if missing := COVERAGE - {c for t in tasks for c in t["covers"]}:
         errors.append(f"engines, agents or routes without a task: {sorted(missing)}")
     return errors
+
+
+def registry_order_errors(tasks: list[Task], phases: dict[str, str]) -> list[str]:
+    """An engine or agent may not be scheduled in an earlier phase than an engine it needs."""
+    order = list(phases)
+    phase: dict[str, int] = {}
+    for task in tasks:
+        for item in task["covers"]:
+            phase[item] = min(phase.get(item, len(order)), order.index(task["phase"]))
+    needs: dict[str, list[str]] = {}
+    for spec in yaml.safe_load((REGISTRY / "engines.yaml").read_text("utf-8"))["engines"]:
+        needs[spec["id"]] = spec["depends_on"]["engines"]
+    for spec in yaml.safe_load((REGISTRY / "agents.yaml").read_text("utf-8"))["agents"]:
+        needs[spec["id"]] = spec["engines"]
+    return [
+        f"{item}: scheduled in {order[phase[item]]}, before {dep} in {order[phase[dep]]}"
+        for item, deps in needs.items()
+        for dep in deps
+        if phase[item] < phase[dep]
+    ]
 
 
 def bullets(items: list[str]) -> str:
@@ -229,7 +250,9 @@ def main() -> int:
     backlog = yaml.safe_load((DEV / "backlog.yaml").read_text("utf-8"))
     register = yaml.safe_load((ROOT / "docs/product/requirements.yaml").read_text("utf-8"))
     tasks, reqs = backlog["tasks"], register["requirements"]
-    if errors := validate(tasks, backlog["phases"], reqs):
+    if errors := validate(tasks, backlog["phases"], reqs) or registry_order_errors(
+        tasks, backlog["phases"]
+    ):
         print("Backlog is invalid:", *errors, sep="\n  ")
         return 1
     outputs = {

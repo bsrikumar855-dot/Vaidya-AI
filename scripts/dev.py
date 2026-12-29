@@ -206,6 +206,22 @@ def validate(args: argparse.Namespace) -> None:
     attempt(steps)
 
 
+def check(args: argparse.Namespace) -> None:
+    failed = []
+    for step in (lint, typecheck, test, test_contracts, build_js, validate):
+        try:
+            step(args)
+        except (SystemExit, subprocess.CalledProcessError) as exc:
+            print(f"{step.__name__}: {exc}", file=sys.stderr, flush=True)
+            failed.append(step.__name__)
+    if failed:
+        raise SystemExit(f"failed: {', '.join(failed)}")
+
+
+def build_js(_: argparse.Namespace) -> None:
+    run("npm", "run", "build")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True, metavar="command")
@@ -237,6 +253,8 @@ def main() -> None:
     p = add(
         "validate", validate, "generated files, links, structure, secrets, compose configuration"
     )
+    p.add_argument("--skip-compose", action="store_true")
+    p = add("check", check, "lint, types, tests, contracts, frontend build and validate")
     p.add_argument("--skip-compose", action="store_true")
 
     args = parser.parse_args()
