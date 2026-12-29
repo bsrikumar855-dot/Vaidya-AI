@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
+
 import vaidya_contracts
 from vaidya_contracts import CONTRACT_NAMES, ContractError, models, parse, validate
 from vaidya_contracts.models import JobState
@@ -65,8 +66,12 @@ def test_state_machine_covers_every_state() -> None:
 
 
 def test_completion_requires_verification_and_review() -> None:
-    assert [s for s, t in TRANSITIONS.items() if JobState.COMPLETED in t] == [JobState.AWAITING_REVIEW]
-    assert [s for s, t in TRANSITIONS.items() if JobState.AWAITING_REVIEW in t] == [JobState.VERIFYING]
+    assert [s for s, t in TRANSITIONS.items() if JobState.COMPLETED in t] == [
+        JobState.AWAITING_REVIEW
+    ]
+    assert [s for s, t in TRANSITIONS.items() if JobState.AWAITING_REVIEW in t] == [
+        JobState.VERIFYING
+    ]
     with pytest.raises(InvalidTransitionError):
         assert_transition(JobState.PROCESSING, JobState.COMPLETED)
 
