@@ -15,6 +15,13 @@ from vaidya_contracts.models import Artifact, EngineRequest, ErrorCode, Limitati
 DATE = r"(?:[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2,8},? \d{4}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}[ \-]?[A-Z][a-z]{2,8}[ \-,]*\d{4})"
 NAME_WORD = r"[A-Z](?:[a-z'\-]+|[A-Z'\-]+|\.)"
 NAME = rf"{NAME_WORD}(?:[ \t]?{NAME_WORD}){{0,3}}"
+# A person written without a label: two or three capitalised words, none of them a common
+# clinical or organisational word ("discussed with Cardiac Surgery" is not a person).
+NOT_PERSON = r"(?:The|A|An|His|Her|Their|Patient|Family|Team|Staff|Nurse|Doctor|Department|Dept|Unit|Clinic|Hospital|Ward|Service|Services|Surgery|Medicine|Medical|Disease|Diseases|Care|Cardiac|Cardiology|Radiology|Oncology|Neurology|Nephrology|Pathology|Pharmacy|Emergency|Infectious|Intensive|Social|Physical|Internal|General|On|Of|And)"
+PERSON_WORD = rf"(?!{NOT_PERSON}\b)[A-Z][a-z]+(?:['\-][A-Z]?[a-z]+)*"
+PERSON = rf"({PERSON_WORD}(?:[ \t]+{PERSON_WORD}){{1,2}})(?![a-z])"
+CONTACT = r"(?i:\b(?:spoke|spoken|talked|discussed|reviewed|met|confirmed|counsell?ed)\b[^.\n]{0,40}?\bwith|\b(?:informed|updated|phoned|telephoned|called|accompanied\s+by))"
+KIN = r"(?i:\b(?:husband|wife|spouse|partner|son|daughter|mother|father|brother|sister|friend|neighbou?r|care(?:giver|r))\b),?"
 # (type, pattern); group 1, when present, is the identifier itself.
 PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (kind, re.compile(pattern))
@@ -30,11 +37,11 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ),
         (
             "MRN",
-            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital)(?:\s*(?:no\.?|number))?)\s*[:#\-]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
+            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital)(?:\s*(?:no\.?|number))?)\s*[:#.\-]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
         ),
         (
             "DATE_OF_BIRTH",
-            rf"(?i:\b(?:DOB|D\.O\.B\.?|date\s*of\s*birth|born(?:\s*on)?))\s*[:\-]?\s*({DATE})",
+            rf"(?i:\b(?:D[O0]\.?[B8]\.?|date\s*of\s*birth|born(?:\s*on)?))\s*[:.\-]?\s*({DATE})",
         ),
         (
             "PHONE",
@@ -43,7 +50,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("PHONE", r"(?<![\w.])(?:\+91[ \-]?)?[6-9]\d{4}[ \-]?\d{5}(?![\w.])"),
         (
             "PHONE",
-            r"(?i:\b(?:phone|tel|mobile|contact)(?:\s*(?:no\.?|number))?)\s*[:#]\s*(\+?\d[\d ()\-.]{5,}\d)",
+            r"(?i:\b(?:phone|tel|mobile|contact)(?:\s*(?:no\.?|number))?)\s*[:#.]?\s*(\+?\d[\d ()\-.]{5,}\d)",
         ),
         (
             "ADDRESS",
@@ -61,6 +68,10 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
             "NAME",
             rf"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?[ \t]+({NAME_WORD}(?:[ \t]{{1,3}}{NAME_WORD}){{0,3}})",
         ),
+        # The colon is often lost or read as a full stop in scans.
+        ("NAME", rf"(?i:\bpatient[ \t]*name)[ \t]*\.?[ \t]*{PERSON}"),
+        ("NAME", rf"{CONTACT}[ \t]+{PERSON}"),
+        ("NAME", rf"{KIN}[ \t]+{PERSON}"),
     )
 )
 DICOM_TAGS = (
@@ -80,7 +91,7 @@ DICOM_TAGS = (
 
 
 CUE = re.compile(
-    r"(?i)\b(?:patient\s*name|name|dob|date\s*of\s*birth|uhid|mrn|aadhaar|aadhar)\b(?:\s*(?:no\.?|number))?\s*[:#\-]"
+    r"(?i)\b(?:patient\s*name|name|d[o0][b8]|date\s*of\s*birth|uhid|mrn|aadhaar|aadhar)\b(?:\s*(?:no\.?|number))?\s*[:#\-]"
 )
 
 

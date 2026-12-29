@@ -14,7 +14,7 @@ from intelligence.contracts.engine import run_engine
 from intelligence.contracts.services import Services
 from intelligence.engines.clinical_nlp.rules import mentions
 from intelligence.engines.document import reading
-from intelligence.engines.document.labs import parse_row
+from intelligence.engines.document.labs import confirm, parse_row
 from intelligence.engines.normalization.engine import convert, ucum_code
 from intelligence.engines.privacy.engine import find_identifiers, redact_text
 from intelligence.providers.storage.memory import MemoryArtifactStore
@@ -328,7 +328,6 @@ def test_foreign_observation_is_refused() -> None:
 
 
 def test_ocr_value_that_may_have_lost_a_decimal_point_is_withheld() -> None:
-    from intelligence.engines.document.labs import parse_row
 
     def row(value: str, score: float | None) -> dict:
         cells = [
@@ -343,3 +342,99 @@ def test_ocr_value_that_may_have_lost_a_decimal_point_is_withheld() -> None:
     assert kept is not None and (kept.value, kept.readability) == (2.8, "UNCERTAIN")
     digital = parse_row(row("4", None))
     assert digital is not None and (digital.value, digital.readability) == (4.0, "READABLE")
+
+
+def _ocr_row(value: str, unit: str = "mmol/L", span: str = "3.5-5.1", y: float = 0.5) -> Any:
+    box = {"x": 0.1, "y": y, "width": 0.5, "height": 0.01}
+    cells = [
+        {"text": t, "bbox": box, "ocr_confidence": 0.99}
+        for t in ("Potassium", f"{value} {unit} {span}")
+    ]
+    row = parse_row({"cells": cells, "start": 0, "end": 1})
+    assert row is not None
+    return row
+
+
+@pytest.mark.parametrize(
+    "others",
+    [
+        [],  # no second reading at all
+        [[]],  # the second reading did not find the line
+        [[_ocr_row("4.7", y=0.8)]],  # a different line agreeing is not agreement
+        [[_ocr_row("4.7")], [_ocr_row("4.1")]],  # one reading differs
+    ],
+)
+def test_unconfirmed_ocr_value_is_withheld(others: list[list[Any]]) -> None:
+    row = confirm(_ocr_row("4.7"), others)
+    assert (row.value, row.text_value, row.readability) == (None, None, "UNREADABLE")
+
+
+def test_confirmed_value_keeps_only_agreed_unit_and_range() -> None:
+    row = confirm(_ocr_row("4.7"), [[_ocr_row("4.7")]])
+    assert (row.value, row.unit, row.low, row.high) == (4.7, "mmol/L", 3.5, 5.1)
+    row = confirm(_ocr_row("4.7"), [[_ocr_row("4.7", "mmoi/L", "35-51")]])
+    assert (row.value, row.unit, row.low, row.high) == (4.7, "", None, None)
+
+
+def test_dotless_value_is_withheld_when_another_reading_shows_decimals() -> None:
+    lost = _ocr_row("47", span="35-51")
+    assert confirm(lost, [[lost], [_ocr_row("47", span="3.5-51")]]).value is None
+    assert confirm(lost, [[lost], [_ocr_row("47", span="40-5.1")]]).value is None
+
+
+def test_leading_zero_value_is_not_reported() -> None:
+    row = _ocr_row("09", span="7-56")
+    assert (row.value, row.readability) == (None, "UNREADABLE")
+
+
+@pytest.mark.parametrize("span", ["04-40", "40-11"])
+def test_impossible_reference_range_is_dropped(span: str) -> None:
+    row = _ocr_row("32", span=span)
+    assert (row.value, row.low, row.high) == (None, None, None)
+
+
+def test_skewed_lines_are_not_mixed() -> None:
+    slope = 0.08  # about 4.5 degrees: the second line's label is level with the first value
+    boxes = [
+        (x, y + slope * x, x + 0.1, y + slope * x + 0.01, text, 0.99)
+        for y, label, value in ((0.30, "Sodium", "140"), (0.33, "Potassium", "4.1"))
+        for x, text in ((0.1, label), (0.5, value))
+    ]
+    rows = reading._rows(boxes, slope)
+    assert [[c["text"] for c in r] for r in rows] == [["Sodium", "140"], ["Potassium", "4.1"]]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Discussed the plan with Zorvan Testerly by telephone.",
+        "Spoke at length with Zorvan Testerly today.",
+        "Called Zorvan Testerly about follow-up.",
+        "Accompanied by his daughter, Zorvan Testerly.",
+        "Patient Name. Zorvan Testerly",
+        "Patient Name Zorvan Testerly",
+        "Phone.555-123-4567",
+        "DO8:1990-06-24",
+        "MRN.SYN-745125",
+    ],
+)
+def test_identifiers_without_a_clean_label_are_found(text: str) -> None:
+    spans = find_identifiers(text)
+    found = " ".join(text[s:e] for s, e, _ in spans)
+    assert any(part in found for part in ("Zorvan Testerly", "555-123", "1990-06-24", "745125"))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Discussed with Cardiac Surgery.",
+        "Reviewed with Infectious Diseases team.",
+        "Called the ward. Mother had diabetes.",
+        "Platelet Count  150000  /uL  150000 - 450000",
+        "Phone consultation 2 days ago",
+        "Fasting Glucose  98  mg/dL  70 - 100",
+        "Vitamin B12  0.45  ng/mL  0.2 - 0.9",
+    ],
+)
+def test_clinical_and_lab_text_is_not_redacted(line: str) -> None:
+    assert find_identifiers(line) == []
