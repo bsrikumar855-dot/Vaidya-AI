@@ -1,0 +1,13 @@
+{
+  "name": "vaidya-ai",
+  "private": true,
+  "description": "Vaidya AI JavaScript workspace root",
+  "engines": { "node": ">=22" },
+  "workspaces": ["frontend", "packages/*"],
+  "scripts": {
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}
