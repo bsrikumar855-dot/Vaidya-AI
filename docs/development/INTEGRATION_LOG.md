@@ -2,6 +2,11 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Workspace and case access checkpoint
+
+- Migration `0005` adds workspace invitations and restricted cases. Future artifact, job and result APIs must enforce parent case visibility, including on retry paths. No shared versioned clinical contract changed. [Authorization matrix](../security/AUTHORIZATION_MATRIX.md) · [Database schema](../database/DATABASE_SCHEMA.md)
+- Open dependencies remain Docker-capable verification for live Keycloak and review of the durable execution schema. [Blockers](BLOCKERS.md)
+
 ## 2026-12-29 — Codex — Platform core checkpoint
 
 - Platform branch based on owner-approved foundation `4130adc`. Shared contract version remains v1.0.0.

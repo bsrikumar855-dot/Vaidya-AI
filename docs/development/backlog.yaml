@@ -283,9 +283,9 @@ tasks:
     tests:
       - authorization matrix tests
     blockers:
-      - "Membership invitations, role changes and deletion are pending."
+      - "Retention-aware workspace deletion and full permission coverage for future endpoints remain."
     evidence:
-      - "Workspace creation, replay, pagination, rename and tenant denial against PostgreSQL in backend/tests/test_workspaces.py."
+      - "PostgreSQL tests cover membership listing, verified invitation acceptance, role administration, revocation, and concurrent last-owner protection in backend/tests/test_workspace_access.py."
 
   - id: BACKEND-003
     title: Workspace isolation with row-level security
@@ -309,9 +309,9 @@ tasks:
     tests:
       - tests/security isolation suite
     blockers:
-      - "Restricted case access lists and full Compose verification remain."
+      - "Full Compose verification remains. Future artifact and execution resource reads must enforce case visibility."
     evidence:
-      - "PostgreSQL 18 migration and row-level security tests use the non-owner vaidya_app role."
+      - "PostgreSQL integration tests verify restricted case rows and cached creation responses are invisible after access revocation under the non-owner application role."
 
   - id: BACKEND-004
     title: Append-only audit log
@@ -358,9 +358,9 @@ tasks:
     tests:
       - case API tests
     blockers:
-      - "Case access lists and archived-case analysis refusal require dependent features."
+      - "Case erasure and archived-case analysis refusal require dependent features."
     evidence:
-      - "PostgreSQL case integration tests cover create, list, close, archive, replay, role checks and stale writes."
+      - "PostgreSQL tests cover case CRUD, optimistic concurrency, ACL edits and denials, audited overrides, and idempotent replay through migration 0005."
 
   - id: BACKEND-006
     title: Artifact upload and retrieval
@@ -596,7 +596,7 @@ tasks:
     blockers:
       - "Live Keycloak browser verification and persistent preferences remain."
     evidence:
-      - "Vitest onboarding and gateway tests and Playwright route smoke checks."
+      - "Vitest verifies workspace onboarding, invitation acceptance and the same-origin gateway."
 
   - id: FRONTEND-003
     title: Case workspace
@@ -619,15 +619,15 @@ tasks:
     tests:
       - Playwright case flow
     blockers:
-      - "Artifact upload, processing status, and live authenticated browser verification remain."
+      - "Artifact upload and processing status remain."
     evidence:
-      - "Vitest case directory/detail and gateway fixtures plus PostgreSQL case API tests."
+      - "Vitest verifies case detail, versioned access changes and gateway requests. PostgreSQL tests verify the corresponding reads and writes."
 
   - id: FRONTEND-004
     title: Settings and administration
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: codex
@@ -642,14 +642,16 @@ tasks:
       - Non-admins cannot load or see admin data
     tests:
       - role visibility tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Workspace preferences, policy controls, and additional administration views remain."
+    evidence:
+      - "The administration screen supports member lists, invitation creation and revocation, role changes and removal. Vitest verifies the invitation form and HTTP request."
 
   - id: BACKEND-010
     title: Administration API
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: codex
@@ -665,8 +667,10 @@ tasks:
       - A model without a verified manifest cannot be enabled
     tests:
       - admin API tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Provider, retention, budget and workspace policy controls remain."
+    evidence:
+      - "Workspace member administration and scoped audit APIs are implemented. PostgreSQL tests cover permission refusals and membership changes."
 
   - id: TEST-001
     title: Synthetic clinical dataset

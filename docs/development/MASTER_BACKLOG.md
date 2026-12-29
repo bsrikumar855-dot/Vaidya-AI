@@ -196,7 +196,7 @@ Workspace CRUD, invitations and a deny-by-default permission dependency.
 - Deliverable: Workspace API and policy module
 - Acceptance: Every role/action pair in AUTHORIZATION_MATRIX.md is tested; Only clinician_reviewer may approve
 - Tests: authorization matrix tests
-- Blockers: Membership invitations, role changes and deletion are pending.
+- Blockers: Retention-aware workspace deletion and full permission coverage for future endpoints remain.
 
 ### BACKEND-003 — Workspace isolation with row-level security
 
@@ -212,7 +212,7 @@ Set the workspace per transaction, enforce RLS policies and case-level checks.
 - Deliverable: RLS policies and session helper
 - Acceptance: Cross-workspace reads and writes fail even with a crafted query; The API logs in as a member of vaidya_app that owns no table (Compose currently uses the owner, which bypasses RLS); Denials are audited
 - Tests: tests/security isolation suite
-- Blockers: Restricted case access lists and full Compose verification remain.
+- Blockers: Full Compose verification remains. Future artifact and execution resource reads must enforce case visibility.
 
 ### BACKEND-004 — Append-only audit log
 
@@ -244,7 +244,7 @@ Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 - Deliverable: Case endpoints
 - Acceptance: Stale version returns CONFLICT; Archived cases reject new analyses
 - Tests: case API tests
-- Blockers: Case access lists and archived-case analysis refusal require dependent features.
+- Blockers: Case erasure and archived-case analysis refusal require dependent features.
 
 ### BACKEND-006 — Artifact upload and retrieval
 
@@ -420,11 +420,11 @@ Case list, case detail and artifact upload with live processing status.
 - Deliverable: Case routes
 - Acceptance: Upload rejection shows the reason; Status updates without reload
 - Tests: Playwright case flow
-- Blockers: Artifact upload, processing status, and live authenticated browser verification remain.
+- Blockers: Artifact upload and processing status remain.
 
 ### FRONTEND-004 — Settings and administration
 
-**NOT_STARTED** · owner codex · priority P2 · V1 · complexity M
+**PARTIAL** · owner codex · priority P2 · V1 · complexity M
 
 Members, roles, policies and model or provider availability.
 
@@ -436,11 +436,11 @@ Members, roles, policies and model or provider availability.
 - Deliverable: Settings and admin routes
 - Acceptance: Non-admins cannot load or see admin data
 - Tests: role visibility tests
-- Blockers: None
+- Blockers: Workspace preferences, policy controls, and additional administration views remain.
 
 ### BACKEND-010 — Administration API
 
-**NOT_STARTED** · owner codex · priority P2 · V1 · complexity M
+**PARTIAL** · owner codex · priority P2 · V1 · complexity M
 
 Member, policy, provider and model availability management.
 
@@ -452,7 +452,7 @@ Member, policy, provider and model availability management.
 - Deliverable: Admin endpoints
 - Acceptance: Every change is audited; A model without a verified manifest cannot be enabled
 - Tests: admin API tests
-- Blockers: None
+- Blockers: Provider, retention, budget and workspace policy controls remain.
 
 
 ## P2: Documents and knowledge ingestion

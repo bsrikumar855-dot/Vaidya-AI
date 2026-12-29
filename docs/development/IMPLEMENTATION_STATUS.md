@@ -11,7 +11,7 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 | Frontend foundation | WORKING | Shell, shared states and route navigation |
 | Engines E01–E24, agents A01–A08 | SCAFFOLDED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
-| Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens with PostgreSQL test evidence. Live sign-in, invitations and restricted cases remain |
+| Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
 | Artifact uploads and jobs | NOT_STARTED | Documented interfaces |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
