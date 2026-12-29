@@ -6,7 +6,7 @@ Convert digital and scanned medical PDFs into text, layout and tables with exact
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0401, FR-0402, FR-0404, FR-0405, SAFE-03 |
 | Input | `EngineRequest` referring to `Artifact` |

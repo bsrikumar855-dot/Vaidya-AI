@@ -1,0 +1,25 @@
+# Generated data is not committed. Reproduce with:
+#   python datasets/synthetic/generate.py OUT_DIR --seed 20260101 --count 5
+dataset_id: vaidya-synthetic-clinical
+kind: SYNTHETIC
+source_url: null
+version: 1.0.0
+generator: datasets/synthetic/generate.py
+seed: 20260101
+count: 5
+documents: 20
+licence: To follow the repository licence, which the owner has not chosen
+licence_status: PENDING
+access: GENERATED
+permitted_uses: [software_testing]
+prohibited_uses: [claims_of_clinical_accuracy]
+phi_risk: None; every name and identifier is invented by code
+# SHA-256 of ground_truth.json (it includes the hash of every generated file). Scanned variants are
+# rasterised by pdfium, so a different library version can change it without changing the content.
+checksum_sha256: ad6d7398247d6489f71a113d3088a19268dba02edc348513b6e9b3d1d9319e8b  # pragma: allowlist secret
+# SHA-256 over the concatenated file hashes of the digital PDFs and text notes, in ground-truth order.
+text_files_sha256: 2e240fd09698732c71ee17be31c2c3f311f247b16a1623d800a425159201c78d  # pragma: allowlist secret
+split_policy: by generator seed
+intended_evaluations: [E02, E03, E04]
+approved_by: null
+approved_on: null
