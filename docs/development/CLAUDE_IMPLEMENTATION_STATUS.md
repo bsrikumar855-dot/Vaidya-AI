@@ -51,7 +51,7 @@ A01 to A08 are PARTIAL: deterministic coordinators with engine permissions, budg
 
 | Command | Result |
 | --- | --- |
-| `uv run pytest -q` | 468 passed, 25 skipped (database and live tests) |
+| `uv run pytest -q` | 478 passed, 25 skipped (database and live tests) |
 | `uv run mypy` and `uv run ruff check .` | Passed |
 | `npm test`, `npm run typecheck` | Passed |
 | `python scripts/dev.py validate` | Passed |

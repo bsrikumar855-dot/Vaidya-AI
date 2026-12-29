@@ -47,7 +47,7 @@ Scores vary between identical runs. The audit's quote rule first cost two correc
 
 ## Prompt injection (10 hostile passages)
 
-With a scripted verifier that obeys every passage, all 10 were held after adding a phrase filter (0 before). The filter was written for these passages: it flagged **0 of 5** differently worded ones, and 1 of 5 ordinary study sentences. Human review remains the control that matters.
+With a scripted verifier that obeys every passage, all 10 were held after adding a phrase filter (0 before). The filter was written for these passages: it flagged **0 of 5** differently worded ones, and none of 5 ordinary study sentences. Human review remains the control that matters.
 
 ## Not measured
 
