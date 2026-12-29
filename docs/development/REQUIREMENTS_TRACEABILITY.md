@@ -8,7 +8,7 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 
 | Metric | Value | Meaning |
 | --- | --- | --- |
-| Documentation completeness | 76 / 84 (90%) | Documents named in the brief that exist. Not a quality judgement. |
+| Documentation completeness | 83 / 84 (98%) | Documents named in the brief that exist. Not a quality judgement. |
 | Foundation readiness | 0 / 9 (0%) | P0 tasks that are WORKING. |
 | Contract readiness | 0 / 2 (0%) | Contract tasks that are WORKING. |
 | Functional implementation | 0 / 111 (0%) | Feature tasks that are WORKING. Scaffolding does not count. |

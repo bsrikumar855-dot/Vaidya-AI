@@ -42,3 +42,5 @@ def configure_logging(level: str) -> None:
         logger.propagate = True
     # RequestContextMiddleware writes the access log, without query strings.
     logging.getLogger("uvicorn.access").disabled = True
+    # HTTP clients log full URLs, and query strings can carry search text.
+    logging.getLogger("httpx").setLevel(logging.WARNING)

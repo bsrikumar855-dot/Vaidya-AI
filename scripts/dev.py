@@ -78,7 +78,8 @@ def dev(args: argparse.Namespace) -> None:
         raise SystemExit("No .env file. Run setup first.")
     profiles = [x for p in args.profile for x in ("--profile", p)]
     detach = [] if args.attach else ["--detach", "--wait"]
-    compose(*profiles, "up", "--build", *detach, host_ports=args.host_ports)
+    env = {"MODEL_SERVICE_URL": "http://model-service:8001"} if "inference" in args.profile else {}
+    compose(*profiles, "up", "--build", *detach, host_ports=args.host_ports, env=env)
 
 
 def down(_: argparse.Namespace) -> None:
