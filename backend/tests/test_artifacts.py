@@ -110,7 +110,7 @@ def test_scanner_configuration_fails_closed() -> None:
 
 
 @pytest.mark.parametrize("status", ["Enabled", "Suspended"])
-def test_erasure_refuses_versioned_storage(status: str) -> None:
+def test_erasure_walks_version_pages_and_preserves_neighboring_keys(status: str) -> None:
     settings = Settings(
         app_env="test",
         s3_endpoint_url="http://127.0.0.1:1",
@@ -118,13 +118,51 @@ def test_erasure_refuses_versioned_storage(status: str) -> None:
         s3_secret_access_key="fixture-signing-value",  # pragma: allowlist secret
     )
     storage = ObjectStorage(settings)
+    key = "accepted/artifact"
+    listing = {"Bucket": storage.bucket, "Prefix": key}
+    object_request = {"Bucket": storage.bucket, "Key": key}
+    first = {
+        "IsTruncated": True,
+        "NextKeyMarker": key,
+        "NextVersionIdMarker": "v1",
+        "Versions": [{"Key": key, "VersionId": "v1"}],
+        "DeleteMarkers": [{"Key": key, "VersionId": "marker"}],
+    }
+    next_page = {"KeyMarker": key, "VersionIdMarker": "v1"}
     try:
         with Stubber(storage.client) as stub:
             stub.add_response(
                 "get_bucket_versioning", {"Status": status}, {"Bucket": storage.bucket}
             )
-            with pytest.raises(AppError, match="without object versioning"):
-                storage.require_unversioned_bucket()
+            stub.add_response("list_object_versions", first, listing)
+            stub.add_response(
+                "list_object_versions",
+                {
+                    "Versions": [
+                        {"Key": key, "VersionId": "null"},
+                        {"Key": key + "-other", "VersionId": "untouched"},
+                    ],
+                },
+                {**listing, **next_page},
+            )
+            for version in ("v1", "null"):
+                stub.add_response("delete_object", {}, {**object_request, "VersionId": version})
+            stub.add_response(
+                "list_object_versions", {"DeleteMarkers": first["DeleteMarkers"]}, listing
+            )
+            stub.add_response(
+                "list_object_versions", {"DeleteMarkers": first["DeleteMarkers"]}, listing
+            )
+            stub.add_response("delete_object", {}, {**object_request, "VersionId": "marker"})
+            stub.add_response(
+                "get_bucket_versioning", {"Status": status}, {"Bucket": storage.bucket}
+            )
+            stub.add_response("list_object_versions", {}, listing)
+            stub.add_response("list_object_versions", {}, listing)
+            stub.add_client_error(
+                "head_object", "404", http_status_code=404, expected_params=object_request
+            )
+            storage.erase_artifact_key(key)
             stub.assert_no_pending_responses()
     finally:
         storage.close()

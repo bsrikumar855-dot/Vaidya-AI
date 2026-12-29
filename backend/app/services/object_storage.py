@@ -55,13 +55,47 @@ class ObjectStorage:
         with _storage_errors():
             self.client.head_bucket(Bucket=self.bucket)
 
-    def require_unversioned_bucket(self) -> None:
+    def _versioning_status(self) -> str | None:
         with _storage_errors():
             configuration = self.client.get_bucket_versioning(Bucket=self.bucket)
-        if "Status" in configuration:
-            raise AppError(
-                409, ErrorCode.CONFLICT, "Erasure requires a bucket without object versioning."
-            )
+        status = configuration.get("Status")
+        if status not in (None, "Enabled", "Suspended"):
+            raise unavailable()
+        return cast(str | None, status)
+
+    def _versions(self, key: str, kind: str) -> Iterator[str]:
+        with _storage_errors():
+            paginator = self.client.get_paginator("list_object_versions")
+            for page in paginator.paginate(Bucket=self.bucket, Prefix=key):
+                for item in page.get(kind, ()):
+                    if item["Key"] == key:
+                        version = item.get("VersionId")
+                        if not isinstance(version, str) or not version:
+                            raise unavailable()
+                        yield version
+
+    def has_artifact_history(self, key: str) -> bool:
+        if self._versioning_status() is None:
+            return self._exists(key)
+        return any(self._versions(key, "Versions")) or any(self._versions(key, "DeleteMarkers"))
+
+    def erase_artifact_key(self, key: str) -> None:
+        if self._versioning_status() is None:
+            self.delete_verified(key)
+            return
+        # Snapshot each listing before mutating it so pagination never depends on a
+        # version we just deleted. Leave delete markers in place until all bytes are gone.
+        self._delete_versions(key, "Versions")
+        if any(self._versions(key, "Versions")):
+            raise unavailable()
+        self._delete_versions(key, "DeleteMarkers")
+        if self.has_artifact_history(key) or self._exists(key):
+            raise unavailable()
+
+    def _delete_versions(self, key: str, kind: str) -> None:
+        for version in list(self._versions(key, kind)):
+            with _storage_errors():
+                self.client.delete_object(Bucket=self.bucket, Key=key, VersionId=version)
 
     def put(self, key: str, file: BinaryIO, size: int, digest: str) -> None:
         with _storage_errors():

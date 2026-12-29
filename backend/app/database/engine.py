@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 # Must equal the Alembic head; tests/test_migrations.py enforces it. A constant keeps the check
 # working in images that do not ship the migrations directory.
-SCHEMA_REVISION = "0008"
+SCHEMA_REVISION = "0009"
 
 
 class DatabaseNotReadyError(RuntimeError):
