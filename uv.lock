@@ -548,6 +548,21 @@ format-nongpl = [
 ]
 
 [[package]]
+name = "jsonschema-path"
+version = "0.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "attrs" },
+    { name = "pathable" },
+    { name = "pyyaml" },
+    { name = "referencing" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/39/79/cd02a4df6d9270efdc7d3feefe6edd730b0820c39eeaa107a2faee8322d5/jsonschema_path-0.5.0.tar.gz", hash = "sha256:493b156ba895c97602655b620a8456caa2ce08c1aa389f5a7addec065e6e855c", size = 19597, upload-time = "2026-05-19T20:45:00.971Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/04/2c/9e69d73c4297508be9e3b64a970ea3971b3eb8db64ffc5802d40bd25981f/jsonschema_path-0.5.0-py3-none-any.whl", hash = "sha256:2790a070bc7abb08ea3dbe4d340ece4efadf639223001f020c7503229ba068e2", size = 24077, upload-time = "2026-05-19T20:44:59.225Z" },
+]
+
+[[package]]
 name = "jsonschema-specifications"
 version = "2025.9.1"
 source = { registry = "https://pypi.org/simple" }
@@ -566,6 +581,23 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/da/34/28fff3ab31ccff1fd4f6c7c7b0ceb2b6968d8ea4950663eadcb5720591a0/lark-1.3.1.tar.gz", hash = "sha256:b426a7a6d6d53189d318f2b6236ab5d6429eaf09259f1ca33eb716eed10d2905", size = 382732, upload-time = "2025-10-27T18:25:56.653Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/3d/14ce75ef66813643812f3093ab17e46d3a206942ce7376d31ec2d36229e7/lark-1.3.1-py3-none-any.whl", hash = "sha256:c629b661023a014c37da873b4ff58a817398d12635d3bbb2c5a03be7fe5d1e12", size = 113151, upload-time = "2025-10-27T18:25:54.882Z" },
+]
+
+[[package]]
+name = "lazy-object-proxy"
+version = "1.13.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ad/d2/211e9825fe2216bf262f4e6275654f1a846d5cd0a92793f878e993240db9/lazy_object_proxy-1.13.1.tar.gz", hash = "sha256:e92e2ab8b239fba9aea66daed97ac2c0c6eeba237329032f1320c0cc2ad12714", size = 46296, upload-time = "2026-12-08T10:00:54.341Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/15/e3/8bbf2b97f7a1b42e4ce5e4c55564fdaad656533bbe6b9710ff4790394693/lazy_object_proxy-1.13.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:8bb266e175b15c1f7ac63b1127d8602d24fb3a06ab79ce279fa08bd2aa33176f", size = 26918, upload-time = "2026-12-08T09:59:49.843Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/a8/a2156a5dc038a20c367a7a3c6171c92e27c19ea4acec4f2b104aa2e0e3ac/lazy_object_proxy-1.13.1-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:f24644aecd723bdcfe682af5257f69eed98333519a6d1170134f056c5ff1e2d0", size = 69411, upload-time = "2026-12-08T09:59:51.174Z" },
+    { url = "https://files.pythonhosted.org/packages/82/a5/444fb5ec3f6c8ac04da2e9541575a3a24d7f3603860e60e05390f3539bcb/lazy_object_proxy-1.13.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:0acd5030765b35377658244884f4e9a1699782bccccf99d451dc9713a7ed9180", size = 69714, upload-time = "2026-12-08T09:59:52.172Z" },
+    { url = "https://files.pythonhosted.org/packages/92/26/bf1459efa0d96a872a597b6fc890af46085dc7552a7f230100ec830bfd7a/lazy_object_proxy-1.13.1-cp311-cp311-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:ebba61763c8444793411b259ad8195046e9bb970ab783c1a4d28034ee1dfcb20", size = 64755, upload-time = "2026-12-08T09:59:53.061Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/a5/374cee1838db9a1ba232a2a098addfebb37cc54d148eda6a545f24e0a178/lazy_object_proxy-1.13.1-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:3e0761b8a9d517fa03f1da5c15a7a6df3d5158d7bae1b4977989dcd7ffef5ae0", size = 68409, upload-time = "2026-12-08T09:59:54.103Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/80/368a63269f2d2dc3e261a228ab214cd5e08b2c7f091efa0d7142492c44eb/lazy_object_proxy-1.13.1-cp311-cp311-musllinux_1_2_riscv64.whl", hash = "sha256:803cb16a9078137bf027cf634de26c649378865e43ddaea00890d36681eb5754", size = 64269, upload-time = "2026-12-08T09:59:54.977Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/f6/24e844b46dd08d5076877687718c0dc361cd3d19dac9d010d31110b269a7/lazy_object_proxy-1.13.1-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:008ce860b444fbbbb72decf7461be23e4167440cd579b458c57529399378fcfb", size = 68733, upload-time = "2026-12-08T09:59:56.012Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/ab/71aee6095c2162505a28f2d364daa8e257af64e1eaf7b09cce3d8ad3d303/lazy_object_proxy-1.13.1-cp311-cp311-win_amd64.whl", hash = "sha256:390a48ca447dd804102fd4dce0b3fba887654591c5a4fe2b5ae2c3e5a3d560e9", size = 25960, upload-time = "2026-12-08T09:59:56.873Z" },
+    { url = "https://files.pythonhosted.org/packages/27/6b/eebc0a643e6485c968f738afd2bf4d71e687ea14449290dfb18e5db192ff/lazy_object_proxy-1.13.1-cp311-cp311-win_arm64.whl", hash = "sha256:0430764a88d9ec2c8a4df2d0a6d4702b67bc53b471e56744f4c5b86a1ae67bde", size = 24953, upload-time = "2026-12-08T09:59:57.789Z" },
 ]
 
 [[package]]
@@ -722,6 +754,40 @@ wheels = [
 ]
 
 [[package]]
+name = "openapi-schema-validator"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jsonschema" },
+    { name = "jsonschema-specifications" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "referencing" },
+    { name = "rfc3339-validator" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/98/e8/ab3f27dbca54ec645f7fab714b640907d5d36c2ebb07e87eebd30bd5c81b/openapi_schema_validator-0.9.0.tar.gz", hash = "sha256:b72db64315b89d21834cd3ffef37e3e6893bc876327be2d366e8424b1029afd3", size = 24686, upload-time = "2026-04-27T17:31:27.606Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/90/c0/5467967d95378b2cfce312e09cbd0c9ab64354a0922379b734f793edd04f/openapi_schema_validator-0.9.0-py3-none-any.whl", hash = "sha256:faa3bbe7c3aa8ca2087ad83f709dc3b7d920283153a570c03e24ea182558aa25", size = 19980, upload-time = "2026-04-27T17:31:25.965Z" },
+]
+
+[[package]]
+name = "openapi-spec-validator"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jsonschema" },
+    { name = "jsonschema-path" },
+    { name = "lazy-object-proxy" },
+    { name = "openapi-schema-validator" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8f/d2/640b5149cd5688bc0ad1fdbb4df6a2f7b84a093c8d787c27d566132f8b8b/openapi_spec_validator-0.9.0.tar.gz", hash = "sha256:6d648cff6490ebb799dcfe273792f2941c050158854c721f086599d845da78b8", size = 1756839, upload-time = "2026-05-20T09:23:18.871Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/95/d8/321ff889330acca2e3097f3d4f80a40bcc41b6d34d302978ab32c449520b/openapi_spec_validator-0.9.0-py3-none-any.whl", hash = "sha256:222fecffc7714f6d0a6ad62c0e4b66cc2b7dbfafb7b93acfc6c308abbdb51af8", size = 50328, upload-time = "2026-05-20T09:23:17.017Z" },
+]
+
+[[package]]
 name = "opentelemetry-api"
 version = "1.46.2"
 source = { registry = "https://pypi.org/simple" }
@@ -749,6 +815,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a", size = 355877, upload-time = "2026-11-23T21:44:11.152Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2", size = 140049, upload-time = "2026-11-23T21:44:09.531Z" },
+]
+
+[[package]]
+name = "pathable"
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/f3/5a20387de9bcd0607871bfc2198ee0e15836da7baa4592ccd7f24c27c986/pathable-0.6.0.tar.gz", hash = "sha256:6404b8b82aef5ff0fd478934137128b99b12212ba35afdde5525ca4f8388ea58", size = 18970, upload-time = "2026-05-19T18:15:11.911Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a2/e8/6d75ffd9784bce2e93d1ae4415649427e39a53bb172d4672b2b59c6f0a7b/pathable-0.6.0-py3-none-any.whl", hash = "sha256:82c4ca6c98c502ad12e0d4e9779b6210afee93c38990988c8c5d1b49bdcdf566", size = 18983, upload-time = "2026-05-19T18:15:10.728Z" },
 ]
 
 [[package]]
@@ -1406,6 +1481,7 @@ dev = [
     { name = "datamodel-code-generator" },
     { name = "detect-secrets" },
     { name = "mypy" },
+    { name = "openapi-spec-validator" },
     { name = "pip-audit" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1427,6 +1503,7 @@ dev = [
     { name = "datamodel-code-generator", specifier = "==0.118.0" },
     { name = "detect-secrets", specifier = ">=1.5,<2" },
     { name = "mypy", specifier = ">=2.5,<3" },
+    { name = "openapi-spec-validator", specifier = ">=0.9,<0.10" },
     { name = "pip-audit", specifier = ">=2.10,<3" },
     { name = "pytest", specifier = ">=9.2,<10" },
     { name = "ruff", specifier = ">=0.17.8,<0.18" },
