@@ -16,8 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env"
 CONTRACTS = "packages/shared-contracts/generate.py"
+API_CLIENT = "scripts/validation/generate_api_client.py"
 GENERATORS = (
     CONTRACTS,
+    API_CLIENT,
     "scripts/validation/generate_registry_docs.py",
     "scripts/validation/generate_backlog_docs.py",
 )
@@ -58,6 +60,12 @@ def compose(*args: str, host_ports: bool = False, env: dict[str, str] | None = N
 
 def write_env() -> None:
     if ENV_FILE.exists():
+        current = ENV_FILE.read_text("utf-8")
+        if not re.search(r"^POSTGRES_APP_PASSWORD=", current, flags=re.M):
+            with ENV_FILE.open("a", encoding="utf-8") as stream:
+                stream.write(f"\nPOSTGRES_APP_PASSWORD={secrets.token_hex(24)}\n")
+            print("Added a random PostgreSQL application login password to .env")
+            return
         print(".env already exists, left unchanged")
         return
     text = (ROOT / ".env.example").read_text("utf-8")
@@ -79,6 +87,14 @@ def dev(args: argparse.Namespace) -> None:
     profiles = [x for p in args.profile for x in ("--profile", p)]
     detach = [] if args.attach else ["--detach", "--wait"]
     env = {"MODEL_SERVICE_URL": "http://model-service:8001"} if "inference" in args.profile else {}
+    if "identity" in args.profile:
+        env.update(
+            OIDC_ISSUER="http://localhost:8080/realms/vaidya",
+            OIDC_DISCOVERY_BASE_URL="http://keycloak:8080/realms/vaidya",
+            OIDC_CLIENT_ID="vaidya-web",
+            OIDC_REDIRECT_URI="http://localhost:3000/api/v1/auth/callback",
+            OIDC_RETURN_URL="http://localhost:3000/onboarding",
+        )
     compose(*profiles, "up", "--build", *detach, host_ports=args.host_ports, env=env)
 
 
@@ -146,6 +162,7 @@ def test_contracts(_: argparse.Namespace) -> None:
         paths.append("tests/contract")
     attempt([
         lambda: py("python", CONTRACTS, "--check"),
+        lambda: py("python", API_CLIENT, "--check"),
         lambda: py("pytest", *paths),
         lambda: run("npm", "test", "-w", "@vaidya/shared-contracts"),
     ])  # fmt: skip

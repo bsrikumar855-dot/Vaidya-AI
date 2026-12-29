@@ -1,5 +1,7 @@
 import type { ErrorCode, ImplementationStatus } from "@vaidya/shared-contracts";
 
+export { createPlatformClient, type PlatformPaths } from "./platform";
+
 export interface Liveness {
   status: "ok";
 }

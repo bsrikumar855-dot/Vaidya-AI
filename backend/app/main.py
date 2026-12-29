@@ -3,11 +3,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from redis import Redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 from app import __version__
 from app.api.v1.router import router as v1_router
 from app.config.settings import AppEnv, Settings, get_settings
 from app.core.exceptions.errors import install_error_handlers
+from app.core.request_limits import RequestBodyLimit, RequestLimiter
 from app.core.telemetry.logging import configure_logging
 from app.core.telemetry.middleware import HEADER, RequestContextMiddleware
 from app.database import build_engine
@@ -20,12 +24,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = (
         build_engine(settings.database_url.get_secret_value()) if settings.database_url else None
     )
+    limiter = (
+        RequestLimiter(
+            Redis.from_url(
+                settings.redis_url.get_secret_value(),
+                socket_connect_timeout=1,
+                socket_timeout=1,
+                retry=Retry(NoBackoff(), 0),
+            )
+        )
+        if settings.redis_url
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
-        if engine:
-            engine.dispose()
+        try:
+            yield
+        finally:
+            if engine:
+                engine.dispose()
+            if limiter:
+                limiter.close()
 
     public_docs = settings.app_env is not AppEnv.PRODUCTION
     app = FastAPI(
@@ -40,6 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.db_engine = engine
+    app.state.request_limiter = limiter
+    app.add_middleware(RequestBodyLimit)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
@@ -53,7 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "X-CSRF-Token",
             HEADER,
         ],
-        expose_headers=["ETag", HEADER],
+        expose_headers=["ETag", "Retry-After", HEADER],
     )
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)

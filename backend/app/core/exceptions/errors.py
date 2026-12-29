@@ -30,11 +30,18 @@ class AppError(Exception):
     """Expected failure raised by services. The message is shown to clients."""
 
     def __init__(
-        self, status: int, code: ErrorCode, message: str, details: Details | None = None
+        self,
+        status: int,
+        code: ErrorCode,
+        message: str,
+        details: Details | None = None,
+        *,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status, self.code, self.message = status, code, message
         self.details = details or {}
+        self.headers = headers or {}
 
 
 def error_response(
@@ -52,7 +59,9 @@ def error_response(
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-        return error_response(exc.status, exc.code, exc.message, exc.details)
+        response = error_response(exc.status, exc.code, exc.message, exc.details)
+        response.headers.update(exc.headers)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:

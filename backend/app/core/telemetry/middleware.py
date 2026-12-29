@@ -55,12 +55,13 @@ class RequestContextMiddleware:
             response = error_response(500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
             await response(scope, receive, send_with_id)
         finally:
+            route_template = getattr(scope.get("route"), "path", None)
             logger.info(
                 "request",
                 extra={
                     "fields": {
                         "method": scope["method"],
-                        "path": scope["path"],
+                        "path": route_template if isinstance(route_template, str) else "unmatched",
                         "status": status,
                         "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                     }
