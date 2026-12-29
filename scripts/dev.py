@@ -16,8 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env"
 CONTRACTS = "packages/shared-contracts/generate.py"
+API_CLIENT = "scripts/validation/generate_api_client.py"
 GENERATORS = (
     CONTRACTS,
+    API_CLIENT,
     "scripts/validation/generate_registry_docs.py",
     "scripts/validation/generate_backlog_docs.py",
 )
@@ -160,6 +162,7 @@ def test_contracts(_: argparse.Namespace) -> None:
         paths.append("tests/contract")
     attempt([
         lambda: py("python", CONTRACTS, "--check"),
+        lambda: py("python", API_CLIENT, "--check"),
         lambda: py("pytest", *paths),
         lambda: run("npm", "test", "-w", "@vaidya/shared-contracts"),
     ])  # fmt: skip

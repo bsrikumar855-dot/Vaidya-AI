@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: {version: 0.11.32}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -65,6 +65,18 @@ jobs:
       - run: uv sync --frozen
       - run: npm ci
       - run: python3 scripts/dev.py test-contracts
+      - name: Check for breaking platform API changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+        run: |
+          schema=packages/api-client/openapi.json
+          if git cat-file -e "$BASE_COMMIT:$schema" 2>/dev/null; then
+            git show "$BASE_COMMIT:$schema" > "$RUNNER_TEMP/base-openapi.json"
+            go run github.com/oasdiff/oasdiff@v1.18.6 breaking "$RUNNER_TEMP/base-openapi.json" "$schema" --fail-on ERR
+          else
+            echo "The base branch predates the generated OpenAPI baseline."
+          fi
 
   frontend:
     runs-on: ubuntu-latest
