@@ -39,7 +39,7 @@ Open points before use:
 
 ## Output rules
 
-- One observation per label, `category: IMAGING`, with `model_run_id`. The score is stored as `confidence` with `calibrated: false` and method `model_sigmoid_output` until calibration is measured; otherwise null.
+- One observation per label, `category: IMAGING`, with `model_run_id`. `confidence` stays null until calibration is measured. The raw score appears only as text labelled uncalibrated.
 - `PRESENT` is not set from an arbitrary 0.5 cut-off. Thresholds come from evaluation; before that, use `POSSIBLE` or `UNKNOWN`.
 - Labels outside the model's set are never produced. "Not detected" is not "normal".
 - A03 may describe outputs but receives no pixels and cannot add findings.

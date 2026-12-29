@@ -113,7 +113,9 @@ jobs:
       - name: Python dependencies (pip-audit)
         run: |
           uv export --frozen --no-emit-workspace --format requirements-txt -o /tmp/requirements.txt -q
-          uv run --frozen pip-audit --disable-pip -r /tmp/requirements.txt
+          # CVE-2026-137940: Pillow ImageMath divide/modulo crash. No fixed release on 2026-12-29 and
+          # ImageMath is not used here. Remove this ignore once a fixed Pillow exists.
+          uv run --frozen pip-audit --disable-pip -r /tmp/requirements.txt --ignore-vuln CVE-2026-137940
       - name: JavaScript dependencies (npm audit)
         run: npm audit --audit-level=high
 

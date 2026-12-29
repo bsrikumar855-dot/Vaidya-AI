@@ -6,10 +6,10 @@ Interprets structured document observations. Organize extracted observations and
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0403, FR-0404 |
-| Engines | E03, E04, E05 |
+| Engines | E01, E02, E03, E04, E05 |
 | Input / output | `ClinicalObservation`, `ClinicalEntity` / `ClinicalClaim` |
 | Allowed tools | `read_observations`, `read_entities`, `read_source_span` |
 | Timeout, retries (proposed) | 60 s, 1 |

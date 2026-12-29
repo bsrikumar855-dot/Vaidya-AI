@@ -6,7 +6,7 @@ Reorder candidate passages by relevance and grade evidence type.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701 |
 | Input | `EngineRequest` referring to `EvidenceChunk` |

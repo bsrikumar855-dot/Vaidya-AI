@@ -6,7 +6,7 @@ Turn an accepted upload into a trusted, hashed, typed artifact that downstream e
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0302, FR-0501, SEC-04, SAFE-02 |
 | Input | `EngineRequest` referring to `Artifact` |

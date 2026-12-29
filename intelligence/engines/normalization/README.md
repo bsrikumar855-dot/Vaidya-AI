@@ -6,7 +6,7 @@ Map names and units to standard codes so that observations can be compared.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0404, FR-0901 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalEntity` |

@@ -6,7 +6,7 @@ Assembles the report draft. Arrange reviewed findings, citations, disagreements 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1202, SAFE-12 |
 | Engines | E11, E12, E22 |

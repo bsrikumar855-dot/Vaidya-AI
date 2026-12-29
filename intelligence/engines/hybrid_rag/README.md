@@ -6,7 +6,7 @@ Retrieve candidate evidence with dense and sparse search and fuse the rankings.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701, FR-0702, SAFE-04 |
 | Input | `EngineRequest` referring to `ClinicalClaim`, `AnalysisRequest` |
