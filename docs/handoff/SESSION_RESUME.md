@@ -4,11 +4,10 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
-- **State:** Phase 0 foundation is on `claude/vibrant-dirac-xr04ec`. Verified; results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).
-- **Waiting for:** the merge of the foundation pull request, and the decisions in [BLOCKERS.md](../development/BLOCKERS.md), first B-01, B-02, B-04 and B-08.
-- **Approved:** the owner approved the foundation on 2026-12-29.
-- **Next:** the owner merges, then create `develop`, set up [worktrees](../development/PARALLEL_DEVELOPMENT_STRATEGY.md), then start from the [Claude Code](CLAUDE_CODE_HANDOFF.md) and [Codex](CODEX_HANDOFF.md) handoffs.
-- **Do not:** merge into `main` without the owner's explicit request.
+- **State:** Platform core is on `feature/codex-platform`, based on the approved foundation at `4130adc`. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).
+- **Waiting for:** a Docker-capable environment for live OIDC and Compose checks, and a decision on [ADR-0021](../decisions/ADR-0021-durable-execution-records.md).
+- **Next:** verify the local identity profile with a synthetic account. Implement membership management and restricted-case access, then storage ingestion and durable jobs. Coordinate execution persistence with the intelligence division.
+- **Integration:** the owner-approved branch and platform branch require reviewed integration into the common development baseline.
 
 ## Resuming
 

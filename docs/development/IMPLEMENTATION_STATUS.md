@@ -1,17 +1,18 @@
 # Implementation Status
 
-Current phase: **P0 foundation, verified and approved by the owner on 2026-12-29. Phase 1 has not started.** Per-task status: [MASTER_BACKLOG.md](MASTER_BACKLOG.md). The separate progress metrics (documentation, foundation, contracts, function, tests, release) are computed in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) and must not be merged into one percentage.
+Current phase: **Phase 1 platform core in progress.** The owner approved the foundation on 2026-12-29. Current platform evidence is in the [Codex status](CODEX_IMPLEMENTATION_STATUS.md) and [platform audit](../audits/PLATFORM_AUDIT_REPORT.md). The [master backlog](MASTER_BACKLOG.md) tracks acceptance per task, and [traceability](REQUIREMENTS_TRACEABILITY.md) tracks function, test and release evidence separately.
 
 ## Summary
 
 | Area | Status | Reality |
 | --- | --- | --- |
 | Shared contracts | WORKING | Schemas, generated types and safety conditions, tested in both languages |
-| Backend foundation | WORKING | Health, readiness and capabilities only |
-| Frontend foundation | WORKING | Shell and development-state pages only |
+| Backend foundation | WORKING | Health, readiness and capabilities |
+| Frontend foundation | WORKING | Shell, shared states and route navigation |
 | Engines E01–E24, agents A01–A08 | SCAFFOLDED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
-| Authentication, cases, uploads, jobs | NOT_STARTED | Documented only |
+| Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens with PostgreSQL test evidence. Live sign-in, invitations and restricted cases remain |
+| Artifact uploads and jobs | NOT_STARTED | Documented interfaces |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
 
@@ -19,7 +20,7 @@ Current phase: **P0 foundation, verified and approved by the owner on 2026-12-29
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
 
-All on 2026-12-29. "Sandbox" is the hosted Linux session.
+The following results are for the approved foundation on 2026-12-29. "Sandbox" is the hosted Linux session.
 
 | Check | Command | Environment | Result |
 | --- | --- | --- | --- |

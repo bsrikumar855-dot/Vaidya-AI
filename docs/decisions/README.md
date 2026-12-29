@@ -24,6 +24,7 @@
 | [ADR-0018](ADR-0018-git-worktrees.md) | Worktree-based parallel development | Accepted |
 | [ADR-0019](ADR-0019-object-storage.md) | SeaweedFS for development object storage | Accepted |
 | [ADR-0020](ADR-0020-workspace-tooling.md) | uv and npm workspaces at the root | Accepted |
+| [ADR-0021](ADR-0021-durable-execution-records.md) | Durable execution and safety records | Proposed |
 
 ## Adding or changing a decision
 

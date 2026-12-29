@@ -2,6 +2,11 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Platform core checkpoint
+
+- Platform branch based on owner-approved foundation `4130adc`. Shared contract version remains v1.0.0.
+- Open requests for the intelligence division include [reviewing ADR-0021](../decisions/ADR-0021-durable-execution-records.md) and confirming the facade readiness and nested evidence ownership requirements in the [platform integration guide](../handoff/PLATFORM_INTEGRATION_GUIDE.md).
+
 ## 2026-12-29 — Claude Code — Phase 0 foundation
 
 - Shared contracts v1.0.0 established: 26 schemas, generated Python and TypeScript types, shared examples and one job state machine.
@@ -13,4 +18,4 @@ Newest first. Record contract changes, cross-division requests, approvals and in
 
 ## Open requests
 
-None.
+See the platform checkpoint above and [blockers](BLOCKERS.md).

@@ -168,7 +168,7 @@ The repository owner reviews the completion report, resolves licensing choices a
 
 ### BACKEND-001 — OIDC authentication
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Authorization code flow with PKCE, server-side token validation, revocable sessions.
 
@@ -180,11 +180,11 @@ Authorization code flow with PKCE, server-side token validation, revocable sessi
 - Deliverable: Login, session and logout endpoints
 - Acceptance: Expired, revoked and wrongly signed tokens are rejected; Keycloak profile works locally
 - Tests: token validation unit tests; Keycloak integration test
-- Blockers: quay.io was unreachable from the hosted session; use the Docker Hub Keycloak image
+- Blockers: Live Keycloak browser test requires Docker and a synthetic provider account.
 
 ### BACKEND-002 — Workspaces, membership and roles
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Workspace CRUD, invitations and a deny-by-default permission dependency.
 
@@ -196,11 +196,11 @@ Workspace CRUD, invitations and a deny-by-default permission dependency.
 - Deliverable: Workspace API and policy module
 - Acceptance: Every role/action pair in AUTHORIZATION_MATRIX.md is tested; Only clinician_reviewer may approve
 - Tests: authorization matrix tests
-- Blockers: None
+- Blockers: Membership invitations, role changes and deletion are pending.
 
 ### BACKEND-003 — Workspace isolation with row-level security
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Set the workspace per transaction, enforce RLS policies and case-level checks.
 
@@ -212,11 +212,11 @@ Set the workspace per transaction, enforce RLS policies and case-level checks.
 - Deliverable: RLS policies and session helper
 - Acceptance: Cross-workspace reads and writes fail even with a crafted query; The API logs in as a member of vaidya_app that owns no table (Compose currently uses the owner, which bypasses RLS); Denials are audited
 - Tests: tests/security isolation suite
-- Blockers: None
+- Blockers: Restricted case access lists and full Compose verification remain.
 
 ### BACKEND-004 — Append-only audit log
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
+**WORKING** · owner codex · priority P0 · V1 · complexity M
 
 Write audit events in the same transaction as the change and block update and delete.
 
@@ -232,7 +232,7 @@ Write audit events in the same transaction as the change and block update and de
 
 ### BACKEND-005 — Case management API
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity M
+**PARTIAL** · owner codex · priority P0 · V1 · complexity M
 
 Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 
@@ -244,7 +244,7 @@ Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 - Deliverable: Case endpoints
 - Acceptance: Stale version returns CONFLICT; Archived cases reject new analyses
 - Tests: case API tests
-- Blockers: None
+- Blockers: Case access lists and archived-case analysis refusal require dependent features.
 
 ### BACKEND-006 — Artifact upload and retrieval
 
@@ -296,7 +296,7 @@ SSE stream with Last-Event-ID resume, plus cooperative cancellation.
 
 ### BACKEND-020 — ADR for durable execution and safety records
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity S
+**PARTIAL** · owner codex · priority P0 · V1 · complexity S
 
 Decide on engine_runs, safety_decisions, job_events and clinical_entities, which the brief's table list lacks.
 
@@ -308,7 +308,7 @@ Decide on engine_runs, safety_decisions, job_events and clinical_entities, which
 - Deliverable: Accepted ADR and updated target schema
 - Acceptance: Every contract that must be durable has a table
 - Tests: document review
-- Blockers: None
+- Blockers: ADR-0021 requires owner and intelligence division review before schema adoption.
 
 ### BACKEND-009 — Intelligence schema migrations
 
@@ -376,7 +376,7 @@ Generate the TypeScript client from the served OpenAPI document and check drift.
 
 ### FRONTEND-001 — Design system components
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**WORKING** · owner codex · priority P0 · V1 · complexity L
 
 Accessible primitives, status and provenance components used by every workspace.
 
@@ -392,7 +392,7 @@ Accessible primitives, status and provenance components used by every workspace.
 
 ### FRONTEND-002 — Landing, login and onboarding
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity M
+**PARTIAL** · owner codex · priority P1 · V1 · complexity M
 
 Public page, OIDC sign-in and first workspace creation.
 
@@ -404,11 +404,11 @@ Public page, OIDC sign-in and first workspace creation.
 - Deliverable: Three routes
 - Acceptance: A new user reaches an empty dashboard; No clinical validation claim appears
 - Tests: Playwright onboarding flow
-- Blockers: None
+- Blockers: Live Keycloak browser verification and persistent preferences remain.
 
 ### FRONTEND-003 — Case workspace
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 Case list, case detail and artifact upload with live processing status.
 
@@ -420,7 +420,7 @@ Case list, case detail and artifact upload with live processing status.
 - Deliverable: Case routes
 - Acceptance: Upload rejection shows the reason; Status updates without reload
 - Tests: Playwright case flow
-- Blockers: None
+- Blockers: Artifact upload, processing status, and live authenticated browser verification remain.
 
 ### FRONTEND-004 — Settings and administration
 
@@ -1521,7 +1521,7 @@ Aggregate recent cases, jobs, pending reviews and capabilities.
 
 ### FRONTEND-015 — Command center
 
-**NOT_STARTED** · owner codex · priority P2 · V1 · complexity M
+**PARTIAL** · owner codex · priority P2 · V1 · complexity M
 
 Dashboard from real records with useful empty states.
 
@@ -1533,7 +1533,7 @@ Dashboard from real records with useful empty states.
 - Deliverable: Dashboard route
 - Acceptance: New workspace shows zero records, not samples
 - Tests: dashboard tests
-- Blockers: None
+- Blockers: Tenant activity, usage and review summary endpoints remain.
 
 ### INTEGRATION-005 — Full multimodal workflow
 

@@ -240,7 +240,7 @@ tasks:
     title: OIDC authentication
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -258,14 +258,15 @@ tasks:
       - token validation unit tests
       - Keycloak integration test
     blockers:
-      - quay.io was unreachable from the hosted session; use the Docker Hub Keycloak image
-    evidence: []
+      - "Live Keycloak browser test requires Docker and a synthetic provider account."
+    evidence:
+      - "PostgreSQL and fixture-provider sign-in, signed token validation, session expiry and revocation in backend/tests/test_oidc.py."
 
   - id: BACKEND-002
     title: Workspaces, membership and roles
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -281,14 +282,16 @@ tasks:
       - Only clinician_reviewer may approve
     tests:
       - authorization matrix tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Membership invitations, role changes and deletion are pending."
+    evidence:
+      - "Workspace creation, replay, pagination, rename and tenant denial against PostgreSQL in backend/tests/test_workspaces.py."
 
   - id: BACKEND-003
     title: Workspace isolation with row-level security
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -305,14 +308,16 @@ tasks:
       - Denials are audited
     tests:
       - tests/security isolation suite
-    blockers: []
-    evidence: []
+    blockers:
+      - "Restricted case access lists and full Compose verification remain."
+    evidence:
+      - "PostgreSQL 18 migration and row-level security tests use the non-owner vaidya_app role."
 
   - id: BACKEND-004
     title: Append-only audit log
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: WORKING
     priority: P0
     complexity: M
     owner: codex
@@ -329,13 +334,14 @@ tasks:
     tests:
       - audit immutability test
     blockers: []
-    evidence: []
+    evidence:
+      - "PostgreSQL tests cover audit immutability, transactional writes, denied access and authorized query pagination."
 
   - id: BACKEND-005
     title: Case management API
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: codex
@@ -351,8 +357,10 @@ tasks:
       - Archived cases reject new analyses
     tests:
       - case API tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Case access lists and archived-case analysis refusal require dependent features."
+    evidence:
+      - "PostgreSQL case integration tests cover create, list, close, archive, replay, role checks and stale writes."
 
   - id: BACKEND-006
     title: Artifact upload and retrieval
@@ -431,7 +439,7 @@ tasks:
     title: ADR for durable execution and safety records
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: S
     owner: codex
@@ -446,8 +454,10 @@ tasks:
       - Every contract that must be durable has a table
     tests:
       - document review
-    blockers: []
-    evidence: []
+    blockers:
+      - "ADR-0021 requires owner and intelligence division review before schema adoption."
+    evidence:
+      - "Proposed persistence and authorization rules in docs/decisions/ADR-0021-durable-execution-records.md."
 
   - id: BACKEND-009
     title: Intelligence schema migrations
@@ -543,7 +553,7 @@ tasks:
     title: Design system components
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: WORKING
     priority: P0
     complexity: L
     owner: codex
@@ -560,13 +570,14 @@ tasks:
       - component tests
       - axe checks
     blockers: []
-    evidence: []
+    evidence:
+      - "Vitest component/axe and contrast checks and four Playwright keyboard checks in both themes."
 
   - id: FRONTEND-002
     title: Landing, login and onboarding
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: codex
@@ -582,14 +593,16 @@ tasks:
       - No clinical validation claim appears
     tests:
       - Playwright onboarding flow
-    blockers: []
-    evidence: []
+    blockers:
+      - "Live Keycloak browser verification and persistent preferences remain."
+    evidence:
+      - "Vitest onboarding and gateway tests and Playwright route smoke checks."
 
   - id: FRONTEND-003
     title: Case workspace
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -605,8 +618,10 @@ tasks:
       - Status updates without reload
     tests:
       - Playwright case flow
-    blockers: []
-    evidence: []
+    blockers:
+      - "Artifact upload, processing status, and live authenticated browser verification remain."
+    evidence:
+      - "Vitest case directory/detail and gateway fixtures plus PostgreSQL case API tests."
 
   - id: FRONTEND-004
     title: Settings and administration
@@ -2169,7 +2184,7 @@ tasks:
     title: Command center
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: codex
@@ -2184,8 +2199,10 @@ tasks:
       - New workspace shows zero records, not samples
     tests:
       - dashboard tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Tenant activity, usage and review summary endpoints remain."
+    evidence:
+      - "Dashboard uses current health and capability responses with explicit unavailable states."
 
   - id: INTEGRATION-005
     title: Full multimodal workflow
