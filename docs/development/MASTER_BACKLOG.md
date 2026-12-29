@@ -149,7 +149,7 @@ Make targets, a cross-platform script and pull request workflows.
 
 ### FOUNDATION-009 — Owner review of the foundation
 
-**BLOCKED** · owner shared · priority P0 · V1 · complexity S
+**WORKING** · owner shared · priority P0 · V1 · complexity S
 
 The repository owner reviews the completion report, resolves licensing choices and approves Phase 1.
 
@@ -161,7 +161,7 @@ The repository owner reviews the completion report, resolves licensing choices a
 - Deliverable: Recorded approval
 - Acceptance: Approval recorded in INTEGRATION_LOG.md
 - Tests: manual review
-- Blockers: Needs the repository owner
+- Blockers: None
 
 
 ## P1: Platform core

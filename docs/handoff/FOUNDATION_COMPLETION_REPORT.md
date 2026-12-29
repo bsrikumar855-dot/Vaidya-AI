@@ -1,6 +1,6 @@
 # Foundation Completion Report
 
-Phase 0, 2026-12-29. **Verdict: READY_WITH_DOCUMENTED_BLOCKERS.** Phase 1 waits for the owner's approval (`FOUNDATION-009`).
+Phase 0, 2026-12-29. **Verdict: READY_WITH_DOCUMENTED_BLOCKERS.** The owner approved the foundation on 2026-12-29 (`FOUNDATION-009`), after this report was written.
 
 ## A. Executive summary
 
@@ -71,4 +71,4 @@ GitGuardian's check is red because of false positives (B-19).
 
 ## M. Foundation readiness verdict
 
-**READY_WITH_DOCUMENTED_BLOCKERS.** Each foundation task has recorded evidence, and the first tasks of both divisions need none of the open decisions. It is not an unqualified "ready" because owner decisions and approval are outstanding, and the items listed as not run in the evidence table remain unverified.
+**READY_WITH_DOCUMENTED_BLOCKERS.** Each foundation task has recorded evidence, and the first tasks of both divisions need none of the open decisions. It is not an unqualified "ready" because owner decisions are outstanding, and the items listed as not run in the evidence table remain unverified.
