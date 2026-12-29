@@ -1,3 +1,9 @@
 # Embedding providers
 
-Planned: embedding models chosen by the evaluation in [RAG_EVALUATION.md](../../../docs/evaluation/RAG_EVALUATION.md). The model id and version are stored with every vector so an index is never mixed. Owner: Claude Code. Status: NOT_STARTED.
+- `FastEmbedEmbedder` and `FastEmbedReranker`: local ONNX models, downloaded on first use. A failed
+  download raises `ModelLoadError`; nothing is substituted. No model manifest exists for them yet.
+- `GeminiEmbedder`: external API (`external=True`), used only when the request allows external
+  providers. Tested against a mocked response; a live call from the build session returned HTTP 401.
+- `index.py`: in-memory vector index. Qdrant is not wired.
+
+Relevance floors are defaults that have not been calibrated.

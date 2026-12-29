@@ -6,7 +6,7 @@ Query approved literature and reference sources and return source records with p
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701, FR-0703 |
 | Input | `EngineRequest` referring to `AnalysisRequest` |
