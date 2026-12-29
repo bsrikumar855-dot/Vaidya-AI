@@ -2,7 +2,18 @@
 
 Typed client for the Vaidya AI backend. Owner: Codex (platform division).
 
-**Status:** covers the three implemented operations only: liveness, readiness and capabilities. Planned endpoints are deliberately absent, so the frontend cannot call something that does not exist.
+The generated client covers routes registered by FastAPI. The original health helpers remain available for callers that use their existing readiness and error handling.
+
+```ts
+import { createPlatformClient } from "@vaidya/api-client";
+
+const api = createPlatformClient({ baseUrl: "http://localhost:8000" });
+const { data, error, response } = await api.GET("/api/v1/workspaces/{workspace_id}/cases/{case_id}", {
+  params: { path: { workspace_id: workspaceId, case_id: caseId } },
+});
+```
+
+Pass the platform origin as `baseUrl`; generated paths include `/api/v1`. Browser calls can use the same-origin gateway and its session cookie. Supply CSRF tokens for authenticated writes. Use `parseAs: "blob"` for downloads and supply a `FormData` body serializer for multipart uploads.
 
 ```ts
 import { createApiClient } from "@vaidya/api-client";
@@ -17,7 +28,7 @@ const readiness = await api.ready({ signal: AbortSignal.timeout(3000) });
 
 ## Growing the client
 
-The API contract is [docs/api/openapi.yaml](../../docs/api/openapi.yaml). Add a method when its operation becomes `IMPLEMENTED` there. Clinical types come from `@vaidya/shared-contracts`; do not redeclare them here. Once the first feature endpoints exist, replace the handwritten response types with types generated from the OpenAPI file and check them for drift in CI, as the shared contracts already do. That is tracked as platform backlog work.
+After changing a route, update the [canonical API contract](../../docs/api/openapi.yaml) and run `python scripts/dev.py generate`. The generator snapshots the served OpenAPI and regenerates the client types. The code-generation workspace uses TypeScript 5 for the generator's peer dependency. The client and application continue to compile with TypeScript 6. CI checks for generated drift and uses oasdiff against the pull request base once it contains the snapshot.
 
 ```bash
 npm test -w @vaidya/api-client

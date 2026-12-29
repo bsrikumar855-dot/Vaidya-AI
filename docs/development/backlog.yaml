@@ -240,7 +240,7 @@ tasks:
     title: OIDC authentication
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -258,14 +258,15 @@ tasks:
       - token validation unit tests
       - Keycloak integration test
     blockers:
-      - quay.io was unreachable from the hosted session; use the Docker Hub Keycloak image
-    evidence: []
+      - "Live Keycloak browser test requires Docker and a synthetic provider account."
+    evidence:
+      - "PostgreSQL and fixture-provider sign-in, signed token validation, session expiry and revocation in backend/tests/test_oidc.py."
 
   - id: BACKEND-002
     title: Workspaces, membership and roles
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -281,14 +282,16 @@ tasks:
       - Only clinician_reviewer may approve
     tests:
       - authorization matrix tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Retention-aware workspace deletion and full permission coverage for future endpoints remain."
+    evidence:
+      - "PostgreSQL tests cover membership listing, verified invitation acceptance, role administration, revocation, and concurrent last-owner protection in backend/tests/test_workspace_access.py."
 
   - id: BACKEND-003
     title: Workspace isolation with row-level security
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -305,14 +308,16 @@ tasks:
       - Denials are audited
     tests:
       - tests/security isolation suite
-    blockers: []
-    evidence: []
+    blockers:
+      - "Full Compose verification remains. Future artifact and execution resource reads must enforce case visibility."
+    evidence:
+      - "PostgreSQL integration tests verify restricted case rows and cached creation responses are invisible after access revocation under the non-owner application role."
 
   - id: BACKEND-004
     title: Append-only audit log
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: WORKING
     priority: P0
     complexity: M
     owner: codex
@@ -329,13 +334,14 @@ tasks:
     tests:
       - audit immutability test
     blockers: []
-    evidence: []
+    evidence:
+      - "PostgreSQL tests cover audit immutability, transactional writes, denied access and authorized query pagination."
 
   - id: BACKEND-005
     title: Case management API
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: codex
@@ -351,14 +357,17 @@ tasks:
       - Archived cases reject new analyses
     tests:
       - case API tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Cross-store case erasure and archived-case analysis refusal require the analysis schema and workers."
+    evidence:
+      - "PostgreSQL tests cover case CRUD, optimistic concurrency, ACL edits and denials, audited overrides, and idempotent replay through migration 0005."
+      - "Migration 0008 and platform tests cover queued case erasure, access revocation, role-scoped legal holds and removal of creation responses."
 
   - id: BACKEND-006
     title: Artifact upload and retrieval
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -375,8 +384,12 @@ tasks:
     tests:
       - upload tests
       - storage integration test
-    blockers: []
-    evidence: []
+    blockers:
+      - "DICOM, cross-store erasure, reconciliation of untracked objects, and production deployment verification remain."
+    evidence:
+      - "backend/tests/test_artifacts.py exercises upload, retried quarantine, authorized streaming, restricted-case revocation and real authenticated SeaweedFS storage."
+      - "Migration 0007 and the quarantine cleanup command track and reconcile redundant staging keys for accepted artifacts. Integration coverage checks restricted-case permissions, retained pending bytes, checksum refusal and retry."
+      - "Platform erasure hides uploaded artifacts, verifies removal of both private keys, and retains a redacted tombstone for retry and audit."
 
   - id: BACKEND-007
     title: Asynchronous job system
@@ -431,7 +444,7 @@ tasks:
     title: ADR for durable execution and safety records
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: S
     owner: codex
@@ -446,8 +459,10 @@ tasks:
       - Every contract that must be durable has a table
     tests:
       - document review
-    blockers: []
-    evidence: []
+    blockers:
+      - "ADR-0021 requires owner and intelligence division review before schema adoption."
+    evidence:
+      - "Proposed persistence and authorization rules in docs/decisions/ADR-0021-durable-execution-records.md."
 
   - id: BACKEND-009
     title: Intelligence schema migrations
@@ -476,7 +491,7 @@ tasks:
     title: Rate and size limits
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: S
     owner: codex
@@ -491,14 +506,16 @@ tasks:
       - 429 uses RATE_LIMITED with Retry-After
     tests:
       - rate limit tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Production edge configuration for anonymous traffic and end-to-end Redis verification remain. Analysis submission controls depend on the job endpoints."
+    evidence:
+      - "API middleware bounds ordinary bodies and preserves the existing multipart limit. Redis counters provide per-peer identity, per-user and per-workspace budgets with RATE_LIMITED and Retry-After."
 
   - id: SECURITY-002
     title: Malware scanning and quarantine
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: codex
@@ -514,14 +531,17 @@ tasks:
       - Scanner outage leaves files quarantined
     tests:
       - tests/security upload suite
-    blockers: []
-    evidence: []
+    blockers:
+      - "Production ClamAV provisioning and signature updates, a background scanner worker, and scheduled quarantine expiry remain."
+    evidence:
+      - "A local ClamAV daemon with a benign fixture signature verified clean and rejected uploads. Scanner outage and unclassified inputs remain quarantined."
+      - "An operator can retry removing a duplicate quarantine copy after acceptance without changing the scan verdict."
 
   - id: INTEGRATION-001
     title: Generated API client
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: S
     owner: codex
@@ -536,14 +556,16 @@ tasks:
       - CI fails on breaking API changes
     tests:
       - OpenAPI diff check
-    blockers: []
-    evidence: []
+    blockers:
+      - "The pull request base needs the first generated snapshot before hosted CI can compare revisions."
+    evidence:
+      - "An isolated and audited generator produces the served OpenAPI snapshot and typed client. Local compatibility checks detect removed case routes."
 
   - id: FRONTEND-001
     title: Design system components
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: WORKING
     priority: P0
     complexity: L
     owner: codex
@@ -560,13 +582,14 @@ tasks:
       - component tests
       - axe checks
     blockers: []
-    evidence: []
+    evidence:
+      - "Vitest component/axe and contrast checks and four Playwright keyboard checks in both themes."
 
   - id: FRONTEND-002
     title: Landing, login and onboarding
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: codex
@@ -582,14 +605,16 @@ tasks:
       - No clinical validation claim appears
     tests:
       - Playwright onboarding flow
-    blockers: []
-    evidence: []
+    blockers:
+      - "Live Keycloak browser verification and persistent preferences remain."
+    evidence:
+      - "Vitest verifies workspace onboarding, invitation acceptance and the same-origin gateway."
 
   - id: FRONTEND-003
     title: Case workspace
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -605,14 +630,16 @@ tasks:
       - Status updates without reload
     tests:
       - Playwright case flow
-    blockers: []
-    evidence: []
+    blockers:
+      - "Asynchronous processing events and job status remain."
+    evidence:
+      - "The case page streams multipart uploads through the same-origin gateway and exposes attachments only after acceptance. Browser tests cover access revocation."
 
   - id: FRONTEND-004
     title: Settings and administration
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: codex
@@ -627,14 +654,16 @@ tasks:
       - Non-admins cannot load or see admin data
     tests:
       - role visibility tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Workspace preferences, policy controls, and additional administration views remain."
+    evidence:
+      - "The administration screen supports member lists, invitation creation and revocation, role changes and removal. Vitest verifies the invitation form and HTTP request."
 
   - id: BACKEND-010
     title: Administration API
     phase: P1
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: codex
@@ -650,8 +679,10 @@ tasks:
       - A model without a verified manifest cannot be enabled
     tests:
       - admin API tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Provider, retention, budget and workspace policy controls remain."
+    evidence:
+      - "Workspace member administration and scoped audit APIs are implemented. PostgreSQL tests cover permission refusals and membership changes."
 
   - id: TEST-001
     title: Synthetic clinical dataset
@@ -2169,7 +2200,7 @@ tasks:
     title: Command center
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: codex
@@ -2184,8 +2215,10 @@ tasks:
       - New workspace shows zero records, not samples
     tests:
       - dashboard tests
-    blockers: []
-    evidence: []
+    blockers:
+      - "Tenant activity, usage and review summary endpoints remain."
+    evidence:
+      - "Dashboard uses current health and capability responses with explicit unavailable states."
 
   - id: INTEGRATION-005
     title: Full multimodal workflow
@@ -2258,7 +2291,7 @@ tasks:
     title: Retention and deletion jobs
     phase: P5
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: codex
@@ -2273,8 +2306,11 @@ tasks:
       - Deleted case leaves no object, vector or row outside the audit log
     tests:
       - deletion completeness test
-    blockers: []
-    evidence: []
+    blockers:
+      - "Production scheduler activation, backup capture and rotation, and erasure of analysis data in PostgreSQL and Qdrant remain."
+    evidence:
+      - "The workspace-scoped platform maintenance command retries queued case and artifact erasures and supports optional age-based quarantine expiry. It rechecks the legal hold before deleting."
+      - "Bounded sweeps, systemd scheduling templates, and verified deletion of exact historical versions and delete markers are available for platform data."
 
   - id: SECURITY-006
     title: Prompt injection evaluation
@@ -2370,7 +2406,7 @@ tasks:
     title: Backup and restore
     phase: P5
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: codex
@@ -2385,8 +2421,10 @@ tasks:
       - Timed restore succeeds
     tests:
       - restore drill
-    blockers: []
-    evidence: []
+    blockers:
+      - "Provider backup capture and rotation, recovery after loss of the authoritative replay source, Qdrant recovery and a timed production drill remain."
+    evidence:
+      - "Offline platform replay transfers authoritative workspace holds and tombstones from a newer PostgreSQL copy and erases restored bytes before reopening the service."
 
   - id: DEVOPS-004
     title: Image and dependency supply chain

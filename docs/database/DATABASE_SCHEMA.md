@@ -2,7 +2,7 @@
 
 Target PostgreSQL 17 schema. PostgreSQL is authoritative ([ADR index](../decisions/README.md)); Qdrant holds only rebuildable indexes and object storage only bytes.
 
-**Implemented in migration `0001`:** `users`, `workspaces`, `workspace_members`, `audit_events`. **Every other table below is PLANNED** and does not exist. Diagrams: [ENTITY_RELATIONSHIPS.md](ENTITY_RELATIONSHIPS.md). Migrations: [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md). Retention: [DATA_LIFECYCLE.md](DATA_LIFECYCLE.md).
+Migrations `0001`–`0009` implement users, workspaces, memberships, invitations, audit events, OIDC attempts, sessions, cases, case access lists, creation retry records and uploaded artifacts. Intelligence, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
 
 ## Conventions
 
@@ -25,8 +25,8 @@ Three layers, all required (SEC-02, SEC-03); role rules are in [AUTHORIZATION_MA
 
 | State | Tables |
 | --- | --- |
-| RLS implemented and tested with a non-owner role | `workspace_members`, `audit_events` |
-| No RLS yet, API and repository filters only | `users`, `workspaces` |
+| RLS implemented with non-owner integration tests | `workspaces`, `workspace_members`, `workspace_invitations`, `audit_events`, `cases`, `case_members`, creation retry records |
+| Global identity and session tables | `users`, `auth_sessions`, `oidc_login_attempts` |
 | RLS required in the migration that creates the table | every PLANNED table with `workspace_id` |
 
 PostgreSQL skips RLS for table owners and superusers. The API and workers must therefore log in with a role that is a member of `vaidya_app` and owns nothing; migrations run with a separate owner role. Connecting the API as the owner silently disables layer 3. Connection pools must use transaction-local settings only, as `set_tenant_context()` does.
@@ -46,6 +46,10 @@ Global, no workspace. Identity is owned by the OIDC provider; no credentials are
 | created_at, updated_at | timestamptz | |
 
 Retention: anonymised on account erasure, row kept for references. Audit: `user.created`, `user.disabled`.
+
+### auth_sessions and oidc_login_attempts
+
+Revision `0002` adds two global identity tables. `auth_sessions` stores a session digest as the primary key, the user foreign key, and an indexed expiration timestamp. Logout deletes the row. `oidc_login_attempts` stores a state digest as the primary key, the nonce, the PKCE verifier, and an indexed expiration timestamp. The callback claims the attempt by deleting it in a single statement. Login creation clears expired attempts, and session creation clears expired sessions. The application stores verified local identity fields and never persists provider tokens. Sign-in and logout events are recorded in the append-only audit table.
 
 ### workspaces
 Tenant root.
@@ -72,7 +76,11 @@ Audit: `workspace.created`, `workspace.updated`, `workspace.archived`.
 | status | varchar(16) | `INVITED`, `ACTIVE`, `REMOVED` |
 | created_at, updated_at | timestamptz | |
 
-"At least one active owner" is a service rule checked under a row lock on the workspace; it is not yet implemented. RLS lets a user read their own memberships in all workspaces and everything in the current one. Audit: `workspace.member_added`, `workspace.member_roles_changed`, `workspace.member_removed`.
+Membership mutations serialize per workspace using a transaction advisory lock. The service checks that another active owner exists before removing or demoting an owner. RLS lets a user read their own memberships across workspaces and scope authorized queries to the current one. Member creation, role changes, removal and refusals produce audit events.
+
+### workspace_invitations
+
+Pending invitations carry a workspace, a normalized email, the issuer, the assigned roles and a seven-day expiry. A unique pending-email index prevents duplicate invitations. Acceptance changes the invitation state and inserts or reactivates the recipient's membership in the same transaction. PostgreSQL limits managers to their selected workspace and recipient queries to the verified email and provider set from the authenticated user.
 
 ### audit_events
 The AuditEvent contract, append-only. `UPDATE`, `DELETE` and `TRUNCATE` raise an error for every role, including the owner.
@@ -94,9 +102,9 @@ The AuditEvent contract, append-only. `UPDATE`, `DELETE` and `TRUNCATE` raise an
 
 The application role can insert workspace-less events but not read them; that view belongs to operators.
 
-## Case data (PLANNED)
+## Case data
 
-### cases
+### cases (implemented)
 Envelope without `case_id` and `execution_id`. Contract: ClinicalCase.
 
 | Column | Type | Constraint |
@@ -108,7 +116,7 @@ Envelope without `case_id` and `execution_id`. Contract: ClinicalCase.
 | created_by | uuid | →T workspace_members |
 | version, updated_at | integer, timestamptz | optimistic lock |
 
-Case-level authorization (SEC-03) starts as workspace membership plus role. A restricted-case access list is an open design item, listed below.
+The `restricted` flag enables a case access list. The `case_members` table references both the case and the workspace membership with composite tenant keys. PostgreSQL hides restricted rows from callers outside the access list and permits owner and admin overrides. Revoking membership removes case grants and advances the affected case versions. Restricted case creation responses are subject to the same row-visibility check.
 
 ### artifacts
 Envelope; `case_id` →T cases. Contract: Artifact.
@@ -119,11 +127,18 @@ Envelope; `case_id` →T cases. Contract: Artifact.
 | filename, media_type | varchar(255), text | |
 | size_bytes | bigint | > 0 |
 | sha256 | char(64) | hex; index `(workspace_id, sha256)` for duplicates |
-| storage_key | text | unique, opaque |
+| storage_key | derived from artifact UUID | The backend maps the opaque reference to the quarantine or accepted prefix |
 | rejection_error | jsonb NULL | required when `REJECTED` |
-| uploaded_by | uuid NULL | →T workspace_members; NULL when generated |
+| uploaded_by | uuid | →T workspace_members. Generated artifacts are planned |
+| idempotency_key | varchar(128) NULL | Unique per workspace, case and uploader while it is retained |
 
-Only `validation_status` and `rejection_error` may change, and only from `PENDING`. Processing requires `ACCEPTED` (SEC-04). Audit: `artifact.uploaded`, `artifact.accepted`, `artifact.rejected`, `artifact.downloaded`.
+Revision `0006` scopes artifact rows through the parent-case RLS policy. Status moves from `PENDING` to `ACCEPTED` or `REJECTED`. The key can be cleared after its replay window. Downloads require `ACCEPTED` (SEC-04). Audit events include upload, acceptance, rejection, download and access denial. Downgrade is refused while artifact records exist so object metadata is preserved.
+
+Revision `0007` adds `quarantine_cleared_at` and a partial index for accepted artifacts awaiting confirmation. Its maintenance role reads the accepted artifact identifier, status, byte count, digest and cleanup timestamp across workspaces. It can update only the cleanup timestamp. [Cleanup runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)
+
+Revision `0008` adds request and completion timestamps to cases and artifacts, and a legal-hold flag to cases. A separate maintenance role finishes erasure inside the selected workspace. Case and artifact tombstones survive completion. [Erasure runbook](DATA_LIFECYCLE.md#run-platform-erasure)
+
+Revision `0009` grants an offline restore role workspace-scoped access to the hold and erasure columns required for replay. [Restore runbook](DATA_LIFECYCLE.md#replay-erasure-after-restore)
 
 ### observations
 Envelope + AI. Contract: ClinicalObservation. Append-only: a correction is a review record plus a new row.
@@ -367,7 +382,7 @@ Global, no workspace: evaluation never uses workspace data. Contract: Evaluation
 ## Transaction boundaries
 
 - **Case or membership change:** business row and its audit event commit together. If the audit insert fails, the change fails.
-- **Upload:** (1) insert `PENDING` artifact, (2) write the object, (3) validate, (4) set `ACCEPTED` or `REJECTED`. No transaction is held during object I/O; a sweeper reconciles leftovers.
+- **Upload:** validate the size and file signature, reserve a pending row, write to quarantine, scan, and finalize after rechecking case access. An advisory lock prevents the same uploader and key from processing twice concurrently. PostgreSQL has no open transaction during storage I/O or scanning. Pending and orphan reconciliation still needs a maintenance job.
 - **Job submission:** insert `analysis_jobs` and commit, then enqueue. The sweeper re-enqueues `QUEUED` rows that were never picked up, so a crash between the two loses nothing.
 - **Workflow step:** results and the new checkpoint commit together. Model and provider calls run outside any transaction.
 - **Verification:** verification result, citations and claim status commit together.
@@ -378,5 +393,5 @@ Global, no workspace: evaluation never uses workspace data. Contract: Evaluation
 ## Open items
 
 - Four contracts have no table in the brief's 23-table list: EngineResult, SafetyDecision, JobEvent and ClinicalEntity. FR-1101, SAFE-10 and SSE resume need the first three to be durable. Recommendation: add `engine_runs`, `safety_decisions`, `job_events` and `clinical_entities` through an ADR before the execution migration (`BACKEND-020`, which blocks `BACKEND-009`). Until then `model_runs.engine_run_id` has no foreign key.
-- Case-restricted access lists need a `case_members` table if membership plus role proves too coarse.
+- Invitation and retry history still need an operational retention policy. Revision `0005` refuses to downgrade while restricted cases exist because removing case access policies would change visibility.
 - `audit_events` retention needs time partitioning, because the append-only trigger blocks row deletion ([DATA_LIFECYCLE.md](DATA_LIFECYCLE.md)).

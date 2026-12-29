@@ -1,17 +1,20 @@
 # Implementation Status
 
-Current phase: **P0 foundation, verified and approved by the owner on 2026-12-29. Phase 1 has not started.** Per-task status: [MASTER_BACKLOG.md](MASTER_BACKLOG.md). The separate progress metrics (documentation, foundation, contracts, function, tests, release) are computed in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) and must not be merged into one percentage.
+Current phase: **Phase 1 platform core in progress.** The owner approved the foundation on 2026-12-29. Current platform evidence is in the [Codex status](CODEX_IMPLEMENTATION_STATUS.md) and [platform audit](../audits/PLATFORM_AUDIT_REPORT.md). The [master backlog](MASTER_BACKLOG.md) tracks acceptance per task, and [traceability](REQUIREMENTS_TRACEABILITY.md) tracks function, test and release evidence separately.
 
 ## Summary
 
 | Area | Status | Reality |
 | --- | --- | --- |
 | Shared contracts | WORKING | Schemas, generated types and safety conditions, tested in both languages |
-| Backend foundation | WORKING | Health, readiness and capabilities only |
-| Frontend foundation | WORKING | Shell and development-state pages only |
+| Backend foundation | WORKING | Health, readiness and capabilities |
+| Frontend foundation | WORKING | Shell, shared states and route navigation |
 | Engines E01–E24, agents A01–A08 | SCAFFOLDED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
-| Authentication, cases, uploads, jobs | NOT_STARTED | Documented only |
+| Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
+| Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL. An operator can reconcile redundant copies for accepted uploads |
+| Platform erasure | PARTIAL | Case and artifact requests are queued with owner-managed holds. An operator can process erasure and opt into quarantine expiry. Production scheduling, backups and future analysis stores remain |
+| Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
 
@@ -19,7 +22,17 @@ Current phase: **P0 foundation, verified and approved by the owner on 2026-12-29
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
 
-All on 2026-12-29. "Sandbox" is the hosted Linux session.
+The generated API client passed TypeScript 6 type checking and request tests. Its isolated generation dependencies reported zero vulnerabilities in npm audit. The pinned compatibility command accepted identical schemas and failed on a fixture with the case route removed. The first hosted compatibility comparison requires a base revision with a generated snapshot.
+
+The request-limit checkpoint exercised 287 Python tests with disposable PostgreSQL, SeaweedFS, ClamAV and a Redis-compatible TCP fixture. After separating the SDK prototype, the branch rerun passed 238 Python tests and 158 JavaScript tests. The rerun skipped 49 fixture-dependent Python tests. Bandit passed, and npm reported zero vulnerabilities on the published lockfile. The SDK prototype's compatibility check detected removed case operations. Its dependency audit blocked publication of the prototype. Live Keycloak and production Redis and ClamAV verification remain blocked.
+
+The retention and restore checkpoint passed 282 Python tests and 158 JavaScript tests, lint, types, contracts, the production build and Bandit. A local `pg_dump`/`pg_restore` drill replayed a completed erasure into an older PostgreSQL snapshot and removed the restored synthetic object. An independent SeaweedFS drill deleted three historical versions and a delete marker while preserving a neighboring key. The Windows host lacked Docker and systemd, so timer startup and Compose remain unverified.
+
+The platform erasure checkpoint passed 281 Python tests and 158 JavaScript tests, plus lint, type checking, contract checks, the production build and Bandit. Chromium desktop and mobile smoke tests passed 46 checks and skipped two live Keycloak tests. A separate live Chromium walkthrough and backend tests exercised tenant isolation, legal holds, immediate removal from API views, opt-in expiry and storage deletion retry with synthetic fixtures, PostgreSQL 18, private SeaweedFS and ClamAV. Docker Compose and live identity remain blocked. The [erasure runbook](../database/DATA_LIFECYCLE.md#run-platform-erasure) documents operating the queue.
+
+The quarantine reconciliation checkpoint passed `python scripts/dev.py check --skip-compose` on Windows with disposable PostgreSQL 18, authenticated SeaweedFS 4.59 and ClamAV 1.5.4 using a benign fixture signature. The check covered 273 Python tests, 156 JavaScript tests, contracts, lint, type checking, the production build and repository validation. The Bandit scan and command-line dry run passed separately. Coverage includes migration upgrade and downgrade, restricted-case upload, checksum mismatch, retry and maintenance-role permissions. The [storage runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies) describes the operator command.
+
+The following results are for the approved foundation on 2026-12-29. "Sandbox" is the hosted Linux session.
 
 | Check | Command | Environment | Result |
 | --- | --- | --- | --- |
