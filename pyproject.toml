@@ -10,10 +10,12 @@ dependencies = [
   "vaidya-intelligence",
   "vaidya-backend",
   "vaidya-model-service",
+  "vaidya-intelligence[documents,literature,orchestration,embeddings]",
 ]
 
 [dependency-groups]
 dev = [
+  "reportlab>=4.4,<5",
   "bandit>=1.9,<2",
   "datamodel-code-generator==0.118.0",
   "detect-secrets>=1.5,<2",
