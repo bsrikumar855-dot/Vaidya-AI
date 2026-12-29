@@ -50,13 +50,13 @@ A01 to A08 are PARTIAL: deterministic coordinators with engine permissions, budg
 
 | Command | Result |
 | --- | --- |
-| `uv run pytest -q` | 402 passed, 25 skipped (database and live tests) |
+| `uv run pytest -q` | 424 passed, 25 skipped (database and live tests) |
 | `uv run mypy` and `uv run ruff check .` | Passed |
 | `npm test`, `npm run typecheck` | Passed |
 | `python scripts/dev.py validate` | Passed |
-| Live claim workflow (`VAIDYA_LIVE_LLM=1`, `-k live`) | 1 passed: two providers, synthetic evidence |
+| Live tests (`VAIDYA_LIVE_LLM=1`, `-k live`) | Passed before the audit fixes; the last run had 2 passed, 2 failed because the Groq daily limit (100 requests) was used up |
 
-Measurements are in the [benchmark report](../intelligence/BENCHMARK_REPORT.md). Not run: Docker build with the new dependencies, PostgreSQL-backed tests, load tests.
+Independent audit: 15 findings ([report](../audits/INTELLIGENCE_AUDIT_REPORT.md)). Measurements are in the [benchmark report](../intelligence/BENCHMARK_REPORT.md). Not run: Docker build with the new dependencies, PostgreSQL-backed tests, load tests.
 
 ## Not started
 

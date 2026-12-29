@@ -23,6 +23,8 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-17 | GSAP uses a custom licence, not an open-source one | Advanced motion in `frontend/` | Owner accepts its terms | GSAP not installed |
 | B-18 | medspaCy 1.3.1 publishes no wheel and pins older spaCy | `ENGINE-004` | Claude Code tests a source install or isolates E04 | Not installed |
 | B-19 | GitGuardian reports five "Generic Password" hits on commit `6815aab`. All are the text `${…PASSWORD:?run make setup}` in `docker-compose.yml`; no secret was committed | That check on the pull request | Owner marks the incident as a false positive | The check stays red; history is not rewritten |
+| B-20 | The hosted environment blocks `huggingface.co`, `eutils.ncbi.nlm.nih.gov` and `www.ebi.ac.uk` | `KNOWLEDGE-002`, `MODEL-005` | Owner allows the hosts | Retrieval is sparse only; connectors are untested against live services |
+| B-21 | The Groq account used here allows 100 requests a day | Live tests and evaluation | Owner: higher tier, or accept slow evaluation | The verifier reports unavailable |
 
 ## Closed
 

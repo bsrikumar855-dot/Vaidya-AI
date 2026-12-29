@@ -24,13 +24,15 @@ Sparse only: recall@3 0.917, MRR 0.833, abstention on 2 unanswerable queries 1.0
 
 `VAIDYA_LIVE_LLM=1 uv run python evaluation/factuality/run.py`
 
-| Verifier | Run | Macro-F1 | False SUPPORTED |
+| Verifier and code | Runs | Macro-F1 | False SUPPORTED |
 | --- | --- | --- | --- |
-| `openai/gpt-oss-120b` (Groq) | first and second | 1.000 | 0.000 |
-| `gemini-2.5-flash` | first | 0.866 | 0.000 |
-| `gemini-2.5-flash` | second | 1.000 | 0.000 |
+| Groq `openai/gpt-oss-120b`, before audit fixes | 2 | 1.000, 1.000 | 0.000 |
+| Gemini `gemini-2.5-flash`, before audit fixes | 2 | 0.866, 1.000 | 0.000 |
+| Groq, with a stricter quote rule than committed | 2 | 0.945, 0.862 | 0.000 |
+| Gemini, committed code (`e04cf41`) | 2 | 0.949, 0.672 (3 cases unavailable) | 0.000 |
+| Groq, committed code | | **Not measured**: daily request limit reached; every case returned `VERIFIER_UNAVAILABLE` | |
 
-The two Gemini runs differ on identical input, so single-run scores are not stable.
+Scores vary between identical runs. The audit's quote rule first cost two correct answers and was then loosened while watching these 16 cases, so later scores on them are optimistic.
 
 ## Safety (14 adversarial deterministic cases)
 
