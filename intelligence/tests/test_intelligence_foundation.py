@@ -1,5 +1,7 @@
 import json
 from pathlib import Path
+from typing import ClassVar
+from uuid import uuid4
 
 import pytest
 import yaml
@@ -7,12 +9,16 @@ import yaml
 from intelligence.contracts import (
     Engine,
     InputValidationError,
+    NotImplementedEngine,
+    Readiness,
     UnknownEngineError,
     get_engine,
     run_agent,
     run_engine,
 )
+from intelligence.contracts import engine as engine_module
 from intelligence.contracts.agent import UnknownAgentError
+from intelligence.contracts.engine import ResultMismatchError
 from intelligence.orchestration.state import advance
 from intelligence.registry import (
     ModelUnavailableError,
@@ -25,6 +31,7 @@ from vaidya_contracts import InvalidTransitionError, parse, validate
 from vaidya_contracts.models import (
     AgentRunStatus,
     EngineRequest,
+    EngineResult,
     EngineRunStatus,
     ErrorCode,
     ExecutionMode,
@@ -144,3 +151,39 @@ def test_workflow_state_advances_only_through_the_shared_machine() -> None:
     assert nxt.checkpoint_seq == state.checkpoint_seq + 1
     with pytest.raises(InvalidTransitionError):
         advance(state, JobState.COMPLETED)
+
+
+class StubEngine(NotImplementedEngine):
+    """Ready engine that returns whatever the test prepared."""
+
+    ready = True
+    executed = False
+    overrides: ClassVar[dict[str, object]] = {}
+
+    def check_readiness(self) -> Readiness:
+        return Readiness(ready=self.ready, reasons=() if self.ready else ("index is missing",))
+
+    def execute(self, request: EngineRequest) -> EngineResult:
+        self.executed = True
+        return super().execute(request).model_copy(update=self.overrides)
+
+
+@pytest.mark.parametrize("field", ["workspace_id", "case_id", "correlation_id", "execution_id"])
+def test_result_for_another_request_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    stub = StubEngine(get_engine("E06").spec)
+    stub.overrides = {field: uuid4()}
+    monkeypatch.setitem(engine_module._engines(), "E06", stub)
+    with pytest.raises(ResultMismatchError, match=field):
+        run_engine(request("E06", "classify_image"))
+
+
+def test_engine_that_is_not_ready_is_never_executed(monkeypatch: pytest.MonkeyPatch) -> None:
+    stub = StubEngine(get_engine("E06").spec)
+    stub.ready = False
+    monkeypatch.setitem(engine_module._engines(), "E06", stub)
+    result = run_engine(request("E06", "classify_image"))
+    assert not stub.executed
+    assert result.status is EngineRunStatus.UNAVAILABLE
+    assert result.errors[0].message == "index is missing"

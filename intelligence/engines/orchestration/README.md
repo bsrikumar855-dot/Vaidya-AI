@@ -46,7 +46,7 @@ Execute workflow graphs across engines and agents with checkpoints, budgets and 
 
 | When | Error code | Rule | Behaviour |
 | --- | --- | --- | --- |
-| Budget exhausted | `BUDGET_EXCEEDED` | SAFE-10 | Stop, keep the checkpoint, end FAILED or ABSTAINED. |
+| Budget exhausted | `BUDGET_EXCEEDED` | SAFE-10 | Stop, keep the checkpoint, end ABSTAINED. |
 | Illegal state change requested | `INVALID_STATE_TRANSITION` | - | Refuse and log. |
 | Step exceeds its deadline | `TIMEOUT` | - | Retry within policy, then fail. |
 

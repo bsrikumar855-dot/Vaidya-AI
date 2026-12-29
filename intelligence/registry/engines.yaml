@@ -179,7 +179,7 @@ engines:
     non_responsibilities: [Choosing sources, Case documents (never mixed into the shared index)]
     input: [EvidenceSource]
     output: [EvidenceChunk]
-    depends_on: {engines: [E07], infrastructure: [PostgreSQL, Qdrant]}
+    depends_on: {engines: [], infrastructure: [PostgreSQL, Qdrant]}
     models: [medcpt-article-encoder]
     workflow: [Check licence, Parse sections, Chunk with offsets, Persist to PostgreSQL, Embed and upsert to Qdrant]
     failure_modes:
@@ -296,7 +296,7 @@ engines:
     models: []
     workflow: [Load graph for workflow id, Validate plan against the mandatory steps, Run steps and checkpoint, Apply transitions from the shared state machine, Finish in a terminal or review state]
     failure_modes:
-      - {when: "Budget exhausted", code: BUDGET_EXCEEDED, rule: SAFE-10, then: "Stop, keep the checkpoint, end FAILED or ABSTAINED."}
+      - {when: "Budget exhausted", code: BUDGET_EXCEEDED, rule: SAFE-10, then: "Stop, keep the checkpoint, end ABSTAINED."}
       - {when: "Illegal state change requested", code: INVALID_STATE_TRANSITION, then: "Refuse and log."}
       - {when: "Step exceeds its deadline", code: TIMEOUT, then: "Retry within policy, then fail."}
     readiness: [Checkpoint store reachable, Workflow graph version registered]
@@ -408,7 +408,7 @@ engines:
     non_responsibilities: [Choosing a winner, Deleting a member]
     input: [ClinicalObservation, ClinicalClaim, EvidenceChunk]
     output: [Contradiction]
-    depends_on: {engines: [E16, E17, E19], infrastructure: []}
+    depends_on: {engines: [E05, E19], infrastructure: []}
     models: [nli-entailment]
     workflow: [Pair candidates by concept, Apply deterministic rules, Apply stance model to literature, Emit UNRESOLVED contradictions]
     failure_modes:
@@ -476,7 +476,7 @@ engines:
     non_responsibilities: [Claiming causality or lesion localization, Post-hoc rationales from an LLM]
     input: [ModelRun, Artifact]
     output: [Artifact]
-    depends_on: {engines: [E06, E11], infrastructure: [model-service, object storage]}
+    depends_on: {engines: [E06], infrastructure: [model-service, object storage]}
     models: []
     workflow: [Check model supports the method, Compute map, Store as EXPLAINABILITY_MAP, Attach limitation text]
     failure_modes:

@@ -11,7 +11,7 @@ Produce documented explanation artifacts for model outputs and evidence chains.
 | Requirements | FR-0503, FR-0405 |
 | Input | `EngineRequest` referring to `ModelRun`, `Artifact` |
 | Output | `EngineResult` carrying `Artifact` |
-| Dependencies | E06, E11, model-service, object storage |
+| Dependencies | E06, model-service, object storage |
 | Models | none (deterministic) |
 
 ## Operations
