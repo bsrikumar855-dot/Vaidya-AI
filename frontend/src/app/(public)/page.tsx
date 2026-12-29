@@ -26,14 +26,14 @@ export default async function Home() {
               same path before a person reviews it.
             </p>
             <p className="mt-4 max-w-xl text-lg text-muted">
-              The project is at its foundation stage. The application shell runs; no medical
-              analysis exists yet.
+              Sign in to set up a research workspace. The path shows which analysis stages are
+              available.
             </p>
             <Link
-              href="/dashboard"
+              href="/login"
               className="mt-8 inline-block rounded-md bg-primary px-5 py-2.5 font-medium text-on-primary hover:underline"
             >
-              Open the workspace
+              Sign in
             </Link>
 
             <dl className="mt-14 max-w-xl space-y-5">
