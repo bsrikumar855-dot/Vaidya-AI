@@ -1,0 +1,63 @@
+# Frontend Architecture
+
+Owner: Codex. Status: shell `WORKING` (see [e2e tests](../../tests/e2e/README.md)); every product feature `NOT_STARTED`.
+
+## Stack in use
+
+Next.js 16.5 (App Router, standalone output), React 19.3, TypeScript 6.0, Tailwind CSS 4.3, Geist from the `geist` package, Vitest, Playwright. Version reasons: [TECH_STACK.md](../architecture/TECH_STACK.md).
+
+Libraries proposed in the brief are added by the task that first needs them, not before:
+
+| Library | First needed for |
+| --- | --- |
+| Radix UI and shadcn/ui | First dialog, menu or combobox (case creation, M03) |
+| TanStack Query | First client-side mutation or live job list (M02, M11) |
+| Zustand | Viewer state shared across panels (M04, M05) |
+| PDF.js | Document viewer (FR-0405) |
+| Cornerstone3D | Imaging viewer (FR-0504) |
+| React Flow | Workflow execution view (FR-1101) |
+| Cytoscape.js | Evidence graph (FR-1001) |
+| Recharts | Timeline measurements (FR-0901) |
+| Motion, GSAP | Transitions CSS cannot express; pick one, justify the second ([ANIMATION_SYSTEM.md](ANIMATION_SYSTEM.md)) |
+
+## Layout
+
+| Path | Holds |
+| --- | --- |
+| `src/app/(public)`, `(auth)`, `(workspace)` | Routes grouped by shell. Pages stay thin. |
+| `src/lib/routes.ts` | The typed route registry. Navigation, page titles, development pages and tests all read it. |
+| `src/lib/platform.ts`, `platform-state.ts` | Request-time backend status. |
+| `src/lib/evidence-path.ts` | The canonical 13-stage flow and the engines behind each stage. |
+| `src/components/{ui,clinical,visualization,shell}` | Shared components ([registry](COMPONENT_REGISTRY.md)). |
+| `src/features/<module>` | Create one folder per product module when it is built: components, data access and state that no other module imports. |
+| `src/stores`, `src/hooks`, `components/motion` | Create when there is something to put in them. |
+| `src/proxy.ts` | Per-request Content-Security-Policy with a nonce. |
+
+## Data flow
+
+1. A server component calls `getPlatform()`, which uses `@vaidya/api-client` with `BACKEND_INTERNAL_URL` (default `http://localhost:8000`) and a two-second timeout. The value is read at run time, so one image works in every environment.
+2. `React.cache` shares that answer across one request. `connection()` keeps status out of the build output.
+3. Failure becomes `{ reachable: false }`. Every status then reads "unknown", never "available".
+
+Rules for feature work:
+
+- Read through the API client and generated contract types; no hand-written copies of contract shapes.
+- Reads happen on the server where possible. Mutations and job streams go through the browser with the session cookie, once authentication exists (SEC-01).
+- Job progress uses `EventSource` with `Last-Event-ID` ([EVENT_CONTRACTS.md](../api/EVENT_CONTRACTS.md)). The stream is a hint; `GET /jobs/{job_id}` is the truth after a reconnect.
+- Hiding a control is not authorization. The API denies ([AUTHORIZATION_MATRIX.md](../security/AUTHORIZATION_MATRIX.md)).
+- `execution_mode: FIXTURE` content must carry a visible "Test fixture, not medical inference" label.
+- Clinical content never goes into URLs, local storage, analytics or console logs.
+
+## Security headers
+
+`next.config.ts` sets the static headers. `src/proxy.ts` sets the CSP: scripts need the request nonce, framing is refused, connections are limited to the same origin. `style-src` still allows inline styles because React `style` attributes need them. PDF.js and Cornerstone3D use workers and WebAssembly and will need a reviewed CSP change.
+
+## Building a planned page
+
+1. Read its entry in [PAGE_SPECIFICATIONS.md](PAGE_SPECIFICATIONS.md) and its backlog task.
+2. Replace `<DevelopmentPage>` in that `page.tsx`. Keep the unavailable state: the page must still render when its engines are not.
+3. Update the e2e expectation for that route and add feature tests.
+
+## Commands
+
+Run from the repository root with `-w @vaidya/frontend`: `npm run dev`, `build`, `lint`, `typecheck`, `test`, `e2e`. The container builds with `docker build -f frontend/Dockerfile .` and reports its own health at `/healthz`.

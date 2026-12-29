@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@vaidya/design-system/tokens.css";
+
+/* Only token colours exist: Tailwind's default palette is switched off. */
+@theme inline {
+  --color-*: initial;
+  --color-canvas: var(--v-canvas);
+  --color-surface: var(--v-surface);
+  --color-raised: var(--v-raised);
+  --color-line: var(--v-line);
+  --color-control: var(--v-control);
+  --color-ink: var(--v-ink);
+  --color-muted: var(--v-muted);
+  --color-primary: var(--v-primary);
+  --color-on-primary: var(--v-on-primary);
+  --color-link: var(--v-link);
+  --color-accent: var(--v-accent);
+  --color-success: var(--v-success);
+  --color-warning: var(--v-warning);
+  --color-error: var(--v-error);
+  --color-error-mark: var(--v-error-mark);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--v-canvas);
+  color: var(--v-ink);
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--v-link);
+  outline-offset: 2px;
+}
+
+/* The evidence path draws itself once, stage by stage, on the landing page. */
+@media (prefers-reduced-motion: no-preference) {
+  .draw-path > li {
+    animation: reach var(--motion-settle) var(--ease-settle) backwards;
+    animation-delay: calc(var(--i) * 55ms);
+  }
+}
+
+@keyframes reach {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
