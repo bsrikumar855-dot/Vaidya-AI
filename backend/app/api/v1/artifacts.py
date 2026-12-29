@@ -172,6 +172,14 @@ def download_source(
     "/artifacts/{artifact_id}/content",
     operation_id="downloadArtifact",
     response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": "Artifact attachment",
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
 )
 def download_artifact(
     source: Annotated[tuple[ObjectStorage, ObjectBody, Artifact], Depends(download_source)],
