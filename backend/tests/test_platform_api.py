@@ -115,8 +115,14 @@ def test_cors_allows_only_configured_origins() -> None:
         {
             "app_env": "production",
             "database_url": "postgresql+psycopg://u:p@h/d",
-            "redis_url": "redis://h",
+            "redis_url": "redis://cache.invalid",
             "cors_allowed_origins": ["http://insecure.example"],
+        },
+        {
+            "app_env": "production",
+            "database_url": "postgresql+psycopg://u:p@localhost/d",
+            "redis_url": "redis://cache.invalid",
+            "cors_allowed_origins": ["https://app.example"],
         },
         {"log_level": "LOUD"},
     ],
@@ -129,13 +135,25 @@ def test_unsafe_configuration_is_rejected(env: dict) -> None:
 def test_production_hides_api_docs() -> None:
     settings = Settings(
         app_env="production",
-        database_url="postgresql+psycopg://u:p@127.0.0.1:1/d",
-        redis_url="redis://127.0.0.1:1",
+        database_url="postgresql+psycopg://u:p@db.invalid/d",
+        redis_url="redis://cache.invalid",
         cors_allowed_origins=["https://app.example"],
     )
     api = TestClient(create_app(settings))
     assert api.get("/api/v1/openapi.json").status_code == 404
     assert api.get("/api/v1/docs").status_code == 404
+
+
+def test_cors_preflight_allows_the_documented_write_headers() -> None:
+    response = client().options(
+        "/api/v1/health/live",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "If-Match, X-CSRF-Token, Idempotency-Key",
+        },
+    )
+    assert response.status_code == 200
 
 
 def test_logged_exceptions_omit_the_message() -> None:

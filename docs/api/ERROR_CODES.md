@@ -15,7 +15,7 @@ Messages and details never contain clinical content, secrets, stack traces or in
 | `VALIDATION_FAILED` | 422 (400 malformed, 412 stale `If-Match`, 428 missing `If-Match`) | No | | Request or payload violates its contract. `details` name fields, not values. |
 | `UNAUTHENTICATED` | 401 | After sign-in | SAFE-09 | No valid session. |
 | `FORBIDDEN` | 403 | No | SAFE-09 | Member of the workspace, but role or case policy denies the action. |
-| `NOT_FOUND` | 404 | No | SAFE-09 | Does not exist, or belongs to a workspace the caller cannot see. |
+| `NOT_FOUND` | 404 (405 unknown method) | No | SAFE-09 | Does not exist, or belongs to a workspace the caller cannot see. |
 | `CONFLICT` | 409 | After re-reading | | State conflict, for example a stale subject version or a reused idempotency key. |
 | `RATE_LIMITED` | 429 | Yes, after `Retry-After` | | Request rate exceeded. |
 | `PAYLOAD_TOO_LARGE` | 413 | No | | Body or file exceeds the limit. |

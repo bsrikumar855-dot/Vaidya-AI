@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { loadPlatform } from "./platform-state";
 
-const TIMEOUT_MS = 2000;
+// Longer than the backend readiness timeout (2 s per check, connection attempts included), so a hanging
+// dependency is reported as such and not as an unreachable backend.
+const TIMEOUT_MS = 5000;
 
 /** Asks the backend once per request; the result is shared by everything on the page. */
 export const getPlatform = cache(async () => {

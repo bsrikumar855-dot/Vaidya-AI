@@ -3,6 +3,7 @@
 from enum import StrEnum
 from functools import lru_cache
 from typing import Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -50,6 +51,10 @@ class Settings(BaseSettings):
             missing = [n for n in ("database_url", "redis_url") if getattr(self, n) is None]
             if missing:
                 raise ValueError(f"production requires {', '.join(missing).upper()}")
+            for name in ("database_url", "redis_url"):
+                host = urlsplit(getattr(self, name).get_secret_value()).hostname
+                if host in (None, "localhost", "127.0.0.1", "::1", "postgres", "redis"):
+                    raise ValueError(f"production {name.upper()} points at a development host")
             if any(not o.startswith("https://") for o in self.cors_allowed_origins):
                 raise ValueError("production CORS origins must use https")
         return self

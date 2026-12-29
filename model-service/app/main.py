@@ -1,6 +1,8 @@
 """Isolated inference worker. No model is integrated yet, so every inference request is refused."""
 
-from fastapi import FastAPI
+import uuid
+
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from vaidya_contracts.models import ErrorCode, ModelManifest
@@ -21,17 +23,24 @@ def create_app() -> FastAPI:
         return list(manifests.values())
 
     @app.post("/v1/models/{model_id}/infer")
-    async def infer(model_id: str) -> JSONResponse:
+    async def infer(model_id: str, request: Request) -> JSONResponse:
         # SAFE-01: an explicit error, never a fallback. The input is not read.
         if model_id not in manifests:
-            return _error(404, ErrorCode.NOT_FOUND, "Unknown model.")
-        return _error(503, ErrorCode.MODEL_UNAVAILABLE, "No validated checkpoint is installed.")
+            return _error(request, 404, ErrorCode.NOT_FOUND, "Unknown model.")
+        return _error(
+            request, 503, ErrorCode.MODEL_UNAVAILABLE, "No validated checkpoint is installed."
+        )
 
     return app
 
 
-def _error(status: int, code: ErrorCode, message: str) -> JSONResponse:
-    return JSONResponse({"error": {"code": code.value, "message": message}}, status_code=status)
+def _error(request: Request, status: int, code: ErrorCode, message: str) -> JSONResponse:
+    try:
+        correlation_id = str(uuid.UUID(request.headers.get("x-correlation-id", "")))
+    except ValueError:
+        correlation_id = str(uuid.uuid4())
+    body: dict[str, object] = {"code": code.value, "message": message, "correlation_id": correlation_id, "details": {}}
+    return JSONResponse({"error": body}, status_code=status)
 
 
 app = create_app()
