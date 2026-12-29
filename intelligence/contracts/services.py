@@ -27,6 +27,10 @@ class EvidenceStore(Protocol):
 
     def chunks(self) -> Sequence[EvidenceChunk]: ...
 
+    def sources(self) -> Sequence[EvidenceSource]:
+        """Every stored source, including those without stored text."""
+        ...
+
 
 class VectorIndex(Protocol):
     """Derived data keyed by embedding model, rebuildable from the EvidenceStore.

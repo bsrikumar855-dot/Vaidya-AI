@@ -17,7 +17,7 @@ NAME_WORD = r"[A-Z](?:[a-z'\-]+|[A-Z'\-]+|\.)"
 NAME = rf"{NAME_WORD}(?:[ \t]?{NAME_WORD}){{0,3}}"
 # A person written without a label: two or three capitalised words, none of them a common
 # clinical or organisational word ("discussed with Cardiac Surgery" is not a person).
-NOT_PERSON = r"(?:The|A|An|His|Her|Their|Patient|Family|Team|Staff|Nurse|Doctor|Department|Dept|Unit|Clinic|Hospital|Ward|Service|Services|Surgery|Medicine|Medical|Disease|Diseases|Care|Cardiac|Cardiology|Radiology|Oncology|Neurology|Nephrology|Pathology|Pharmacy|Emergency|Infectious|Intensive|Social|Physical|Internal|General|On|Of|And)"
+NOT_PERSON = r"(?:The|A|An|His|Her|Their|Patient|Family|Team|Staff|Nurse|Doctor|Department|Dept|Unit|Clinic|Hospital|Ward|Service|Services|Surgery|Medicine|Medical|Disease|Diseases|Care|Cardiac|Cardiology|Radiology|Oncology|Neurology|Nephrology|Pathology|Pharmacy|Emergency|Infectious|Intensive|Social|Physical|Internal|General|Blood|Breast|Chest|Bank|Cancer|On|Of|And)"
 PERSON_WORD = rf"(?!{NOT_PERSON}\b)[A-Z][a-z]+(?:['\-][A-Z]?[a-z]+)*"
 PERSON = rf"({PERSON_WORD}(?:[ \t]+{PERSON_WORD}){{1,2}})(?![a-z])"
 CONTACT = r"(?i:\b(?:spoke|spoken|talked|discussed|reviewed|met|confirmed|counsell?ed)\b[^.\n]{0,40}?\bwith|\b(?:informed|updated|phoned|telephoned|called|accompanied\s+by))"
@@ -37,7 +37,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ),
         (
             "MRN",
-            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital)(?:\s*(?:no\.?|number))?)\s*[:#.\-]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
+            r"(?i:\b(?:MRN|UHID|medical\s*record\s*(?:no\.?|number)|patient\s*id|hospital(?=\s*(?:no\b|number|[:#\-])))(?:\s*(?:no\.?|number))?)\s*[:#.\-]?\s*((?=[A-Za-z\-/]*\d)[A-Za-z0-9\-/]+)",
         ),
         (
             "DATE_OF_BIRTH",
@@ -70,8 +70,8 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ),
         # The colon is often lost or read as a full stop in scans.
         ("NAME", rf"(?i:\bpatient[ \t]*name)[ \t]*\.?[ \t]*{PERSON}"),
-        ("NAME", rf"{CONTACT}[ \t]+{PERSON}"),
-        ("NAME", rf"{KIN}[ \t]+{PERSON}"),
+        ("NAME_CUE", rf"{CONTACT}[ \t]+{PERSON}"),
+        ("NAME_CUE", rf"{KIN}[ \t]+{PERSON}"),
     )
 )
 DICOM_TAGS = (
@@ -119,10 +119,13 @@ def find_identifiers(text: str) -> list[tuple[int, int, str]]:
     words = {
         w for s, e, k in spans if k == "NAME" for w in re.findall(r"[A-Za-z'\-]{3,}", text[s:e])
     }
+    # A name found only by a nearby phrase is repeated in full, never word by word.
+    words |= {text[s:e] for s, e, k in spans if k == "NAME_CUE"}
     for word in words:
         spans += [
             (m.start(), m.end(), "NAME") for m in re.finditer(rf"\b{re.escape(word)}\b", text)
         ]
+    spans = [(s, e, "NAME" if k == "NAME_CUE" else k) for s, e, k in spans]
     merged: list[tuple[int, int, str]] = []
     for start, end, kind in sorted(spans, key=lambda s: (s[0], -s[1])):
         if merged and start < merged[-1][1]:

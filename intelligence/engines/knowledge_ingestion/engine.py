@@ -111,10 +111,7 @@ class KnowledgeIngestionEngine(BaseEngine):
         earlier = store.source(source.id)
         others = self._versions(store, source)
         if source.retracted is True:
-            for old in others:
-                old_chunks = [c for c in store.chunks() if c.evidence_source_id == old.id]
-                store.add(old.model_copy(update={"retracted": True}), old_chunks)
-                self._unindex(old_chunks, out)
+            self._retract(store, others, out)
         elif any(o.retracted is True for o in [*others, *([earlier] if earlier else [])]):
             source = source.model_copy(update={"retracted": True})
         store.add(source, chunks)
@@ -134,15 +131,19 @@ class KnowledgeIngestionEngine(BaseEngine):
         out.output = {"source": dump(source), "chunk_ids": [str(c.id) for c in chunks]}
         return out
 
+    def _retract(self, store: Any, sources: list[Any], out: Outcome) -> None:
+        for source in sources:
+            chunks = [c for c in store.chunks() if c.evidence_source_id == source.id]
+            store.add(source.model_copy(update={"retracted": True}), chunks)
+            self._unindex(chunks, out)
+
     @staticmethod
     def _versions(store: Any, source: Any) -> list[Any]:
         """Other stored versions of the same publication."""
-        found = [store.source(i) for i in {c.evidence_source_id for c in store.chunks()}]
         return [
             s
-            for s in found
-            if s is not None
-            and s.id != source.id
+            for s in store.sources()
+            if s.id != source.id
             and (s.source_system, s.external_id) == (source.source_system, source.external_id)
         ]
 
@@ -176,12 +177,13 @@ class KnowledgeIngestionEngine(BaseEngine):
         if newly_retracted:
             store.add(old.model_copy(update={"retracted": True}), old_chunks)
             self._unindex(old_chunks, out)
+            self._retract(store, self._versions(store, old), out)
             self.services.emit("knowledge.retraction_detected", {"source_id": str(old.id)})
 
         text = sanitize(found.text or "")
         permitted = may_store_text(found.source_system, found.license)
         data: dict[str, Any] = asdict(found)
-        if old.retracted is True:
+        if old.retracted is True or any(s.retracted is True for s in self._versions(store, old)):
             data["retracted"] = True
         new = build_source(request, self.engine_id, self.version, data, text if permitted else "")
         changed = new.content_sha256 != old.content_sha256

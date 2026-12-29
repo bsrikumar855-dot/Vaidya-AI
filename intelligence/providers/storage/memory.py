@@ -37,5 +37,8 @@ class MemoryEvidenceStore:
     def chunk(self, chunk_id: UUID) -> EvidenceChunk | None:
         return self._chunks.get(chunk_id)
 
+    def sources(self) -> Sequence[EvidenceSource]:
+        return list(self._sources.values())
+
     def chunks(self) -> Sequence[EvidenceChunk]:
         return list(self._chunks.values())

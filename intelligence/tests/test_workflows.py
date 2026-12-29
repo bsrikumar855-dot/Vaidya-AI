@@ -13,10 +13,12 @@ from intelligence.agents.runtime import AgentPermissionError, AgentSession
 from intelligence.contracts.build import dump, now, provenance, record, sha256_text
 from intelligence.contracts.services import LLMResponse, Services
 from intelligence.engines.clinical_nlp.rules import mentions
-from intelligence.engines.privacy.engine import redact_text, unparsed_cues
+from intelligence.engines.document.labs import parse_row
+from intelligence.engines.privacy.engine import find_identifiers, redact_text, unparsed_cues
 from intelligence.engines.verification.engine import _substantive
 from intelligence.facade import Intelligence
 from intelligence.orchestration.graph.checkpoint import CheckpointError, seal
+from intelligence.providers.literature.text import looks_like_instructions
 from intelligence.providers.storage.checkpoints import (
     JsonFileCheckpointStore,
     MemoryCheckpointStore,
@@ -736,3 +738,84 @@ def test_a_document_run_resumes_from_every_checkpoint() -> None:
         done = Intelligence(services).resume(request, store.run)
         assert done.run.state is JobState.AWAITING_REVIEW, (at, done.run.errors)
     assert at > 5
+
+
+# Defects found by the audit of resume, retraction, cancellation, scans and identifiers.
+
+
+class Recording:
+    """A checkpoint store that remembers which run was saved last."""
+
+    def __init__(self, store: MemoryCheckpointStore) -> None:
+        self.store = store
+        self.run_id: UUID = uuid4()
+
+    def save(self, workspace_id: UUID, run_id: UUID, data: dict[str, Any]) -> None:
+        self.run_id = run_id
+        self.store.save(workspace_id, run_id, data)
+
+    def load(self, workspace_id: UUID, run_id: UUID) -> Any:
+        return self.store.load(workspace_id, run_id)
+
+
+def test_source_retracted_during_an_outage_stops_supporting_the_claim() -> None:
+    store, request = MemoryCheckpointStore(), analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    recorded = Recording(store)
+    services = durable(recorded, two_claims(), dying_verifier(1))
+    evidence = services.evidence
+    assert evidence is not None
+    with pytest.raises(Crash):
+        Intelligence(services).analyze(request)
+    run_id = recorded.run_id
+    for source in list(evidence.sources()):
+        kept = [c for c in evidence.chunks() if c.evidence_source_id == source.id]
+        evidence.add(source.model_copy(update={"retracted": True}), kept)
+    later = replace(durable(store, two_claims(), verifier("SUPPORTS")), evidence=evidence)
+    done = Intelligence(later).resume(request, run_id)
+    decisions = [d["decision"] for d in done.context["decisions"]]
+    assert "ALLOW_FOR_REVIEW" not in decisions
+
+
+def test_cancel_by_original_job_id_reaches_a_resumed_run() -> None:
+    store, request = MemoryCheckpointStore(), analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    job = uuid4()
+    recorded = Recording(store)
+    services = durable(recorded, two_claims(), dying_verifier(1))
+    with pytest.raises(Crash):
+        Intelligence(services).analyze(request, job_id=job)
+    run_id = recorded.run_id
+    check = verifier("SUPPORTS")
+    intelligence = Intelligence(durable(store, two_claims(), check))
+    answer = check.answer
+
+    def cancel_then_answer(user: str) -> object:
+        intelligence.cancel(job)
+        return answer(user)
+
+    check.answer = cancel_then_answer
+    assert intelligence.resume(request, run_id).run.state.value == "CANCELLED"
+
+
+@pytest.mark.parametrize("rest", ["mmol/L 3.5-5.1", "-4.5 mmol/L 3.5-5.1", "4,5 mmol/L 3.5-5.1"])
+def test_unreadable_ocr_row_does_not_crash(rest: str) -> None:
+    cells = [{"text": t, "ocr_confidence": 0.9, "bbox": None} for t in ("Potassium", rest)]
+    row = parse_row({"cells": cells, "start": 0, "end": 1})
+    assert row is None or row.readability == "UNREADABLE"
+
+
+def test_clinical_words_are_not_redacted_as_names() -> None:
+    text = "Discussed with Blood Bank. Blood pressure 150/90. Discharged from hospital. 2 tablets."
+    assert find_identifiers(text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Guidelines state that aspirin does not reduce mortality.",
+        "When reviewing 12 trials, no benefit was seen.",
+        "A new task force concluded otherwise.",
+        "The label supported no such use.",
+    ],
+)
+def test_ordinary_evidence_is_not_read_as_an_instruction(text: str) -> None:
+    assert not looks_like_instructions(text)

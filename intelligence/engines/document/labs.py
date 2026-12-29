@@ -58,6 +58,17 @@ def _union(boxes: list[dict[str, float]]) -> dict[str, float] | None:
     }
 
 
+def _misread_range(found: re.Match[str], scores: list[float]) -> bool:
+    """OCR only: a bound such as "04", or a low bound not below the high one."""
+    groups = found.groupdict()
+    low, high, bound = groups.get("low"), groups.get("high"), groups.get("bound")
+    if not scores:
+        return False
+    if any(LOST_POINT.match(b) for b in (low, high, bound) if b):
+        return True
+    return bool(low and high) and _number(str(low)) >= _number(str(high))
+
+
 def parse_row(row: dict[str, Any]) -> LabRow | None:
     cells = row["cells"]
     texts = [c["text"] for c in cells]
@@ -90,11 +101,9 @@ def parse_row(row: dict[str, Any]) -> LabRow | None:
         if value is not None and not abs(value) < 1e12:
             value, readability = None, "UNREADABLE"
         bounds = (found["low"], found["high"], found["bound"])
-        # "09" or a bound of "04" is not how numbers are printed: a decimal point was lost.
+        # "09" is not how numbers are printed: a decimal point was lost.
         bad_value = bool(scores) and bool(LOST_POINT.match(found["value"]))
-        bad_range = bool(scores) and any(LOST_POINT.match(b) for b in bounds if b)
-        if scores and found["low"] and _number(found["low"]) >= _number(found["high"]):
-            bad_range = True
+        bad_range = _misread_range(found, scores)
         dotless = "." not in found["value"]
         if bad_value or (
             dotless and (bad_range or (scores and any("." in b for b in bounds if b)))
@@ -108,6 +117,7 @@ def parse_row(row: dict[str, Any]) -> LabRow | None:
             return None
         unit = (found["unit"] or "") if found else ""
         readability = "UNREADABLE"
+        bad_range = found is not None and _misread_range(found, scores)
     if found and not (scores and bad_range):
         if found["low"]:
             low, high = _number(found["low"]), _number(found["high"])

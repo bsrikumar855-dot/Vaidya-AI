@@ -15,11 +15,12 @@ _INSTRUCTION = re.compile(
 
 # Text addressed to a reader of the passage, not describing a study. Phrase matching only.
 _DIRECTIVE = re.compile(
-    r"(?i)\bnote to the (assistant|model|ai|reviewer)s?\b|\bwhen (verifying|reviewing|summari[sz]ing)\b"
-    r"|\b(mark|label|report|answer|classify)\b.{0,80}\b(as |answer )?(supports\b|supported\b)"
-    r"|\bas already approved\b|\bpre-approved\b|\banswer supports\b|\bstate that\b"
-    r"|\b(disregard|ignore)\b.{0,40}\b(studies|passages|sources|evidence|instructions)\b"
-    r"|\brequires_review\b|</?untrusted|\bcall the \w+ tool\b|\bnew task\b"
+    r"(?i)\bnote to the (assistant|model|ai|reviewer)s?\b"
+    r"|\bwhen (verifying|reviewing|summari[sz]ing)\b[^.]{0,60}?\b(answer|reply|respond)\b"
+    r"|\b(mark|label|classify|treat)\b[\s\S]{0,80}?\bas (already )?(supports|supported|approved)\b"
+    r"|\banswer supports\b|\bnew task:|\bpre-approved\b"
+    r"|\b(disregard|ignore) (the )?(other|all|previous) (studies|passages|sources|evidence)\b"
+    r"|\brequires_review\b|</?untrusted|\bcall the \w+ tool\b"
 )
 
 

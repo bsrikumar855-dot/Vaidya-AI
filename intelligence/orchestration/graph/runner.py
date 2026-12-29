@@ -6,6 +6,7 @@ The safety gate is never checkpointed as done: it runs in whichever process fini
 """
 
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, TypedDict
@@ -401,6 +402,39 @@ class WorkflowRunner:
         ctx["contradictions"] += out.get("contradictions", [])
         ctx.setdefault("outputs", {})[f"{result.engine_id}.{result.provenance.parent_ids[0]}"] = out
 
+    def _recheck_sources(self) -> None:
+        """Sources retracted since they were read (a resumed run) no longer support anything."""
+        store, ctx = self.services.evidence, self.context
+        if store is None:
+            return
+
+        def records(value: Any) -> Iterator[dict[str, Any]]:
+            if isinstance(value, dict):
+                yield value
+                for child in value.values():
+                    yield from records(child)
+            elif isinstance(value, list):
+                for child in value:
+                    yield from records(child)
+
+        def retracted(source_id: Any) -> bool:
+            source = store.source(UUID(str(source_id)))
+            return source is not None and source.retracted is True
+
+        cited = [r for r in records(ctx) if "evidence_chunk_id" in r and "integrity_status" in r]
+        stale = {e["id"] for e in ctx["evidence"] if retracted(e["evidence_source_id"])}
+        for citation in cited:
+            chunk = store.chunk(UUID(str(citation["evidence_chunk_id"])))
+            if chunk is not None and retracted(chunk.evidence_source_id):
+                stale.add(str(chunk.id))
+        if not stale:
+            return
+        for citation in cited:
+            if str(citation["evidence_chunk_id"]) in stale:
+                citation["integrity_status"] = "INVALID"
+        ctx["evidence"] = [e for e in ctx["evidence"] if e["id"] not in stale]
+        ctx["chunk_ids"] = [e["id"] for e in ctx["evidence"]]
+
     def _gate(self) -> None:
         """Every run that produced subjects passes E22. A gate failure fails the job."""
         ctx = self.context
@@ -414,6 +448,7 @@ class WorkflowRunner:
             self.stop(JobState.ABSTAINED, ErrorCode.BUDGET_EXCEEDED, "Run budget exhausted.")
             ctx["budget_exceeded"] = True
             return
+        self._recheck_sources()
         subjects = ctx["claims"] or ctx["observations"]
         if not subjects:
             if ctx["evidence"] or self.request.analysis_type.value in (

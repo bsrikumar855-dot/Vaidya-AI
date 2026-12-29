@@ -83,13 +83,19 @@ class Intelligence:
     ) -> WorkflowOutcome:
         key = job_id or request.id
         outer = self.services.cancelled
+        ids = {key}  # a resumed run also answers to the job id restored from its checkpoint
         services = Services(
-            **{**self.services.__dict__, "cancelled": lambda: key in self._cancelled or outer()}
+            **{
+                **self.services.__dict__,
+                "cancelled": lambda: bool(ids & self._cancelled) or outer(),
+            }
         )
         try:
-            return WorkflowRunner(request, services, job_id=job_id, **options).run()
+            runner = WorkflowRunner(request, services, job_id=job_id, **options)
+            ids.add(runner.job_id)
+            return runner.run()
         finally:
-            self._cancelled.discard(key)
+            self._cancelled -= ids
 
     def cancel(self, job_id: UUID) -> None:
         """Ask a running job (job_id, or request id) to stop before its next step."""
