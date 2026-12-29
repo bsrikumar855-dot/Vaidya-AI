@@ -11,9 +11,9 @@
 | `audit/claude-platform`, `audit/codex-intelligence` | Cross-division audits; reports only | `develop` |
 | Short branches such as `feature/engine-003-documents` | One task | Division branch |
 
-These branches are **proposed**: only `main` and the Phase 0 branch exist. Create `develop` from `main` after the foundation is accepted, and check the remote before creating any of them.
+`main`, `develop` and `feature/codex-platform` exist. The others are proposed; check the remote before creating one.
 
-**Phase 0 deviation:** the brief proposed `chore/phase-0-foundation`. The hosted session that did the work may push only to `claude/vibrant-dirac-xr04ec`, so the foundation is on that branch. No history needs to change; merge it through its pull request.
+**Phase 0 deviation:** the brief proposed `chore/phase-0-foundation`. The hosted session that did the work may push only to `claude/vibrant-dirac-xr04ec`, so the foundation is on that branch. It was merged into `main` through the branch `santheesh73`.
 
 ## Commits
 
