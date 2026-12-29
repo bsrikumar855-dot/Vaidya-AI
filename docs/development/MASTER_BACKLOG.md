@@ -21,7 +21,7 @@ Priority P0 blocks its phase; P3 is optional. Complexity is relative: S, M, L, X
 
 ### FOUNDATION-001 — Persistent context and documentation set
 
-**UNVERIFIED** · owner claude-code · priority P0 · V1 · complexity L
+**WORKING** · owner claude-code · priority P0 · V1 · complexity L
 
 Audit, product, architecture, intelligence, security, evaluation, development and handoff documents listed in the brief.
 
@@ -37,7 +37,7 @@ Audit, product, architecture, intelligence, security, evaluation, development an
 
 ### FOUNDATION-002 — Shared contracts v1
 
-**UNVERIFIED** · owner claude-code · priority P0 · V1 · complexity L
+**WORKING** · owner claude-code · priority P0 · V1 · complexity L
 
 26 JSON Schemas with generated Pydantic and TypeScript types, a job state machine and shared examples.
 
@@ -53,7 +53,7 @@ Audit, product, architecture, intelligence, security, evaluation, development an
 
 ### FOUNDATION-003 — Backend skeleton
 
-**UNVERIFIED** · owner codex · priority P0 · V1 · complexity M
+**WORKING** · owner codex · priority P0 · V1 · complexity M
 
 FastAPI app with settings, correlation ids, structured errors and logs, liveness, readiness and capabilities.
 
@@ -69,7 +69,7 @@ FastAPI app with settings, correlation ids, structured errors and logs, liveness
 
 ### FOUNDATION-004 — Frontend shell
 
-**UNVERIFIED** · owner codex · priority P0 · V1 · complexity M
+**WORKING** · owner codex · priority P0 · V1 · complexity M
 
 Next.js shell with tokens, light and dark themes, navigation and a development-state page for each route.
 
@@ -85,7 +85,7 @@ Next.js shell with tokens, light and dark themes, navigation and a development-s
 
 ### FOUNDATION-005 — Engine, agent and model registries
 
-**UNVERIFIED** · owner claude-code · priority P0 · V1 · complexity M
+**WORKING** · owner claude-code · priority P0 · V1 · complexity M
 
 YAML registries, engine protocol and explicit not-implemented behaviour.
 
@@ -101,7 +101,7 @@ YAML registries, engine protocol and explicit not-implemented behaviour.
 
 ### FOUNDATION-006 — Foundation database migration
 
-**UNVERIFIED** · owner codex · priority P0 · V1 · complexity S
+**WORKING** · owner codex · priority P0 · V1 · complexity S
 
 Alembic setup and only the tables the skeleton needs; full target schema documented.
 
@@ -117,7 +117,7 @@ Alembic setup and only the tables the skeleton needs; full target schema documen
 
 ### FOUNDATION-007 — Compose development infrastructure
 
-**UNVERIFIED** · owner codex · priority P0 · V1 · complexity M
+**WORKING** · owner codex · priority P0 · V1 · complexity M
 
 PostgreSQL, Redis, Qdrant, SeaweedFS, backend and frontend, with optional identity and GPU profiles.
 

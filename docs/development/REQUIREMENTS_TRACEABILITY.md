@@ -8,19 +8,20 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 
 | Metric | Value | Meaning |
 | --- | --- | --- |
-| Documentation completeness | 83 / 84 (98%) | Documents named in the brief that exist. Not a quality judgement. |
-| Foundation readiness | 0 / 9 (0%) | P0 tasks that are WORKING. |
-| Contract readiness | 0 / 2 (0%) | Contract tasks that are WORKING. |
+| Documentation completeness | 84 / 84 (100%) | Documents named in the brief that exist. Not a quality judgement. |
+| Foundation readiness | 7 / 9 (77%) | P0 tasks that are WORKING. |
+| Contract readiness | 1 / 2 (50%) | Contract tasks that are WORKING. |
 | Functional implementation | 0 / 112 (0%) | Feature tasks that are WORKING. Scaffolding does not count. |
-| Test verification | 0 / 121 (0%) | Tasks with recorded execution evidence. |
-| V1 release readiness | 0 / 108 (0%) | V1 tasks that are WORKING. |
+| Test verification | 7 / 121 (5%) | Tasks with recorded execution evidence. |
+| V1 release readiness | 7 / 108 (6%) | V1 tasks that are WORKING. |
 
 | Task status | Count |
 | --- | --- |
 | BLOCKED | 1 |
 | DEFERRED | 13 |
 | NOT_STARTED | 99 |
-| UNVERIFIED | 8 |
+| UNVERIFIED | 1 |
+| WORKING | 7 |
 
 ## Matrix
 
@@ -72,8 +73,8 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 | NFR-04 | quality | V1 | BACKEND-007<br>INTEGRATION-002<br>ENGINE-013<br>DEVOPS-003 | claude-code, codex, shared | `backend/app/workers`<br>`backend/app/services`<br>`intelligence/orchestration`<br>`intelligence/engines/orchestration`<br>`infrastructure/deployment`<br>`docs/runbooks` | AnalysisRequest<br>JobStatus<br>WorkflowRun<br>EngineRequest<br>EngineResult<br>WorkflowState | job state tests<br>worker kill test<br>tests/integration engine path<br>checkpoint resume test<br>budget test<br>restore drill | None | NOT_STARTED |
 | NFR-05 | quality | V1 | ENGINE-024<br>DEVOPS-001 | claude-code, codex | `intelligence/engines/observability`<br>`infrastructure/monitoring` | WorkflowRun<br>AgentRun<br>ModelRun | redaction tests<br>trace linkage test<br>telemetry redaction test | None | NOT_STARTED |
 | NFR-06 | quality | V1 | TEST-001<br>ENGINE-023<br>MODEL-001<br>MODEL-002<br>MODEL-004<br>MODEL-005<br>MODEL-006<br>TEST-003<br>INTEGRATION-006 | claude-code, shared | `datasets/synthetic`<br>`datasets/manifests`<br>`intelligence/engines/evaluation`<br>`evaluation`<br>`model-service/manifests`<br>`docs/model-cards`<br>`evaluation/imaging`<br>`evaluation/retrieval`<br>`evaluation/factuality`<br>`evaluation/safety`<br>`tests/regression`<br>`docs/evaluation` | EvaluationResult<br>ModelManifest<br>SafetyDecision | dataset manifest validation<br>evaluation runner tests<br>OCR benchmark<br>manifest validation<br>imaging benchmark<br>retrieval benchmark<br>entailment benchmark<br>evaluation/safety<br>release checklist | None | NOT_STARTED |
-| NFR-07 | quality | V1 | FOUNDATION-007 | codex | `docker-compose.yml`<br>`docker-compose.gpu.yml`<br>`infrastructure` | None | docker compose config<br>docker compose up smoke check | None | UNVERIFIED |
-| NFR-08 | quality | V1 | FOUNDATION-002<br>INTEGRATION-001 | claude-code, codex | `packages/shared-contracts`<br>`packages/api-client`<br>`docs/api` | all | packages/shared-contracts/tests/test_contracts.py<br>packages/shared-contracts/tests/contracts.test.ts<br>OpenAPI diff check | None | IN_PROGRESS |
+| NFR-07 | quality | V1 | FOUNDATION-007 | codex | `docker-compose.yml`<br>`docker-compose.gpu.yml`<br>`infrastructure` | None | docker compose config<br>docker compose up smoke check | stack and inference profile healthy in the sandbox and in GitHub Actions (2026-12-29)<br>PostgreSQL, Redis, Qdrant and object data survived down and up | WORKING |
+| NFR-08 | quality | V1 | FOUNDATION-002<br>INTEGRATION-001 | claude-code, codex | `packages/shared-contracts`<br>`packages/api-client`<br>`docs/api` | all | packages/shared-contracts/tests/test_contracts.py<br>packages/shared-contracts/tests/contracts.test.ts<br>OpenAPI diff check | pytest and vitest contract suites pass, 72 TypeScript tests (2026-12-29)<br>generate.py --check clean | PARTIAL |
 | SAFE-01 | safety | V1 | ENGINE-014<br>MODEL-003<br>ENGINE-006<br>ENGINE-022 | claude-code | `intelligence/engines/model_routing`<br>`intelligence/providers/llm`<br>`model-service`<br>`intelligence/engines/imaging`<br>`intelligence/engines/safety` | ModelReference<br>ModelRun<br>ModelManifest<br>ClinicalObservation<br>SafetyDecision | routing policy tests<br>provider failure tests<br>checksum tests<br>invalid output tests<br>suitability tests<br>missing-model test<br>evaluation/safety rule suite | None | NOT_STARTED |
 | SAFE-02 | safety | V1 | ENGINE-001<br>ENGINE-006<br>ENGINE-022 | claude-code | `intelligence/engines/ingestion`<br>`intelligence/engines/imaging`<br>`intelligence/engines/safety` | Artifact<br>EngineResult<br>ClinicalObservation<br>ModelRun<br>SafetyDecision | ingestion unit tests<br>malformed file corpus<br>suitability tests<br>missing-model test<br>evaluation/safety rule suite | None | NOT_STARTED |
 | SAFE-03 | safety | V1 | ENGINE-003<br>ENGINE-022 | claude-code | `intelligence/engines/document`<br>`intelligence/engines/safety` | ClinicalObservation<br>EngineResult<br>SafetyDecision | document evaluation<br>OCR degradation tests<br>evaluation/safety rule suite | None | NOT_STARTED |
@@ -99,12 +100,12 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 | SEC-11 | security | V1 | MODEL-003 | claude-code | `model-service` | ModelRun<br>ModelManifest | checksum tests<br>invalid output tests | None | NOT_STARTED |
 | SEC-12 | security | V1 | ENGINE-008<br>ENGINE-009<br>SECURITY-006<br>SECURITY-007 | claude-code, shared | `intelligence/engines/knowledge_ingestion`<br>`knowledge/ingestion`<br>`intelligence/engines/hybrid_rag`<br>`evaluation/safety`<br>`docs/security`<br>`tests/security` | EvidenceSource<br>EvidenceChunk<br>EvaluationResult | idempotency test<br>rebuild test<br>retrieval evaluation<br>empty result test<br>injection suite<br>penetration test | None | NOT_STARTED |
 | SEC-13 | security | V1 | FOUNDATION-008<br>SECURITY-007<br>DEVOPS-004 | codex, shared | `.github/workflows`<br>`scripts`<br>`Makefile`<br>`docs/security`<br>`tests/security` | None | GitHub Actions run<br>penetration test<br>CI scan results | None | IN_PROGRESS |
-| FND-01 | foundation | V1 | FOUNDATION-001<br>FOUNDATION-009 | claude-code, shared | `docs`<br>`AGENTS.md`<br>`CLAUDE.md`<br>`docs/handoff` | None | scripts/validation link check<br>manual review | None | BLOCKED |
-| FND-02 | foundation | V1 | FOUNDATION-002 | claude-code | `packages/shared-contracts` | all | packages/shared-contracts/tests/test_contracts.py<br>packages/shared-contracts/tests/contracts.test.ts | None | UNVERIFIED |
-| FND-03 | foundation | V1 | FOUNDATION-004 | codex | `frontend`<br>`packages/design-system` | None | frontend unit tests<br>next build | None | UNVERIFIED |
-| FND-04 | foundation | V1 | FOUNDATION-003<br>FOUNDATION-006 | codex | `backend/app`<br>`backend/migrations`<br>`backend/app/database` | EngineError<br>AuditEvent | backend/tests<br>backend migration test | None | UNVERIFIED |
-| FND-05 | foundation | V1 | FOUNDATION-005 | claude-code | `intelligence/registry`<br>`intelligence/contracts`<br>`model-service/manifests` | EngineRequest<br>EngineResult<br>ModelManifest | intelligence/tests<br>model-service/tests | None | UNVERIFIED |
-| FND-06 | foundation | V1 | FOUNDATION-006<br>FOUNDATION-007 | codex | `backend/migrations`<br>`backend/app/database`<br>`docker-compose.yml`<br>`docker-compose.gpu.yml`<br>`infrastructure` | AuditEvent | backend migration test<br>docker compose config<br>docker compose up smoke check | None | UNVERIFIED |
+| FND-01 | foundation | V1 | FOUNDATION-001<br>FOUNDATION-009 | claude-code, shared | `docs`<br>`AGENTS.md`<br>`CLAUDE.md`<br>`docs/handoff` | None | scripts/validation link check<br>manual review | scripts/validation/check_structure.py and check_links.py pass (2026-12-29)<br>docs/audits/FOUNDATION_AUDIT.md: independent audit, findings resolved | BLOCKED |
+| FND-02 | foundation | V1 | FOUNDATION-002 | claude-code | `packages/shared-contracts` | all | packages/shared-contracts/tests/test_contracts.py<br>packages/shared-contracts/tests/contracts.test.ts | pytest and vitest contract suites pass, 72 TypeScript tests (2026-12-29)<br>generate.py --check clean | WORKING |
+| FND-03 | foundation | V1 | FOUNDATION-004 | codex | `frontend`<br>`packages/design-system` | None | frontend unit tests<br>next build | next build passes; Playwright 44 of 44 over 18 routes (2026-12-29) | WORKING |
+| FND-04 | foundation | V1 | FOUNDATION-003<br>FOUNDATION-006 | codex | `backend/app`<br>`backend/migrations`<br>`backend/app/database` | EngineError<br>AuditEvent | backend/tests<br>backend migration test | backend tests pass; compose stack returned 200, and 503 with Redis stopped (2026-12-29)<br>upgrade, downgrade, isolation and append-only tests pass on postgres:17-alpine (2026-12-29) | WORKING |
+| FND-05 | foundation | V1 | FOUNDATION-005 | claude-code | `intelligence/registry`<br>`intelligence/contracts`<br>`model-service/manifests` | EngineRequest<br>EngineResult<br>ModelManifest | intelligence/tests<br>model-service/tests | intelligence and model-service tests pass (2026-12-29) | WORKING |
+| FND-06 | foundation | V1 | FOUNDATION-006<br>FOUNDATION-007 | codex | `backend/migrations`<br>`backend/app/database`<br>`docker-compose.yml`<br>`docker-compose.gpu.yml`<br>`infrastructure` | AuditEvent | backend migration test<br>docker compose config<br>docker compose up smoke check | upgrade, downgrade, isolation and append-only tests pass on postgres:17-alpine (2026-12-29)<br>stack and inference profile healthy in the sandbox and in GitHub Actions (2026-12-29)<br>PostgreSQL, Redis, Qdrant and object data survived down and up | WORKING |
 | FND-07 | foundation | V1 | FOUNDATION-008 | codex | `.github/workflows`<br>`scripts`<br>`Makefile` | None | GitHub Actions run | None | UNVERIFIED |
 
 ## Module names
