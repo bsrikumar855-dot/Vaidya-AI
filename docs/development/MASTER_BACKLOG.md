@@ -210,7 +210,7 @@ Set the workspace per transaction, enforce RLS policies and case-level checks.
 - Modules: `backend/app/database`, `backend/migrations`
 - Contracts: None
 - Deliverable: RLS policies and session helper
-- Acceptance: Cross-workspace reads and writes fail even with a crafted query; Denials are audited
+- Acceptance: Cross-workspace reads and writes fail even with a crafted query; The API logs in as a member of vaidya_app that owns no table (Compose currently uses the owner, which bypasses RLS); Denials are audited
 - Tests: tests/security isolation suite
 - Blockers: None
 
