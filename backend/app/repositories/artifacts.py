@@ -3,11 +3,12 @@ from contextlib import contextmanager
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Engine, func, select, tuple_
+from sqlalchemy import ColumnElement, Engine, func, select, text, tuple_, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions.errors import AppError
 from app.database.artifact_records import ArtifactRecord
+from app.database.models import utcnow
 from vaidya_contracts.models import ErrorCode
 
 
@@ -85,3 +86,36 @@ def find_retry(
 def insert(db: Session, row: ArtifactRecord) -> None:
     db.add(row)
     db.flush()
+
+
+def _needs_quarantine_cleanup() -> tuple[ColumnElement[bool], ColumnElement[bool]]:
+    return (
+        ArtifactRecord.validation_status == "ACCEPTED",
+        ArtifactRecord.quarantine_cleared_at.is_(None),
+    )
+
+
+def pending_quarantine_cleanup(
+    db: Session, limit: int, after: UUID | None
+) -> list[tuple[UUID, int, str]]:
+    query = select(ArtifactRecord.id, ArtifactRecord.size_bytes, ArtifactRecord.sha256).where(
+        *_needs_quarantine_cleanup()
+    )
+    if after is not None:
+        query = query.where(ArtifactRecord.id > after)
+    return [
+        (artifact, size, digest)
+        for artifact, size, digest in db.execute(query.order_by(ArtifactRecord.id).limit(limit))
+    ]
+
+
+def use_quarantine_cleanup_role(db: Session) -> None:
+    db.execute(text("SET LOCAL ROLE vaidya_quarantine_cleanup"))
+
+
+def mark_quarantine_cleared(db: Session, artifact: UUID) -> None:
+    db.execute(
+        update(ArtifactRecord)
+        .where(ArtifactRecord.id == artifact, *_needs_quarantine_cleanup())
+        .values(quarantine_cleared_at=utcnow())
+    )

@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
+from hashlib import sha256
 from typing import BinaryIO, Protocol, cast
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import boto3  # type: ignore[import-untyped]
 from botocore.config import Config  # type: ignore[import-untyped]
@@ -77,6 +78,30 @@ class ObjectStorage:
         with _storage_errors():
             self.client.delete_object(Bucket=self.bucket, Key=key)
 
+    def _exists(self, key: str) -> bool:
+        with _storage_errors():
+            try:
+                self.client.head_object(Bucket=self.bucket, Key=key)
+            except ClientError as exc:
+                if exc.response["Error"]["Code"] in {"404", "NoSuchKey", "NotFound"}:
+                    return False
+                raise
+        return True
+
+    def clear_quarantine(self, artifact: UUID, size: int, digest: str) -> None:
+        quarantine = f"quarantine/{artifact}"
+        if not self._exists(quarantine):
+            return
+        checksum = sha256()
+        body = self.open(f"accepted/{artifact}", size, digest)
+        for chunk in self.chunks(body):
+            checksum.update(chunk)
+        if checksum.hexdigest() != digest:
+            raise unavailable()
+        self.delete(quarantine)
+        if self._exists(quarantine):
+            raise unavailable()
+
     def open(self, key: str, size: int, digest: str) -> ObjectBody:
         with _storage_errors():
             result = self.client.get_object(Bucket=self.bucket, Key=key)
@@ -105,7 +130,6 @@ def _storage_errors() -> Iterator[None]:
 
 def verify_round_trip(settings: Settings) -> None:
     """Exercise authenticated write, read and delete with an isolated, non-clinical object."""
-    from hashlib import sha256
     from io import BytesIO
 
     storage = ObjectStorage(settings)

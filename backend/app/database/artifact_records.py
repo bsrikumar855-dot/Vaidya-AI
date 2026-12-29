@@ -40,6 +40,13 @@ class ArtifactRecord(Base):
         ),
         Index("ix_artifacts_workspace_sha256", "workspace_id", "sha256"),
         Index("ix_artifacts_workspace_uploader", "workspace_id", "uploaded_by"),
+        Index(
+            "ix_artifacts_quarantine_cleanup",
+            "id",
+            postgresql_where=text(
+                "validation_status = 'ACCEPTED' AND quarantine_cleared_at IS NULL"
+            ),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -60,3 +67,4 @@ class ArtifactRecord(Base):
     )
     rejection_error: Mapped[dict[str, Any] | None]
     idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    quarantine_cleared_at: Mapped[datetime | None]

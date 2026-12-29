@@ -8,7 +8,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.api.v1 import artifacts as artifact_router
@@ -20,6 +21,7 @@ from app.schemas.artifacts import UploadFields
 from app.services.artifact_scanner import ScanVerdict, scan_file
 from app.services.artifact_validation import inspect_upload
 from app.services.object_storage import ObjectStorage, verify_round_trip
+from app.services.quarantine_cleanup import reconcile_quarantine
 from backend.tests.test_workspaces import client_as as client_as
 from backend.tests.test_workspaces import empty as empty
 from backend.tests.test_workspaces import engine as engine
@@ -288,3 +290,76 @@ def test_scan_rejection_and_unclassified_quarantine(
     for artifact in (rejected, held):
         url = f"/api/v1/workspaces/{workspace}/artifacts/{artifact.json()['id']}/content"
         assert owner.get(url).status_code == 409
+
+
+@pytest.mark.integration
+@needs_database
+@requires_s3
+@requires_clamd
+def test_quarantine_cleanup_preserves_pending_and_requires_a_verified_copy(
+    client_as: Callable[[UUID | None], TestClient], engine: Engine, tenants: dict[str, UUID]
+) -> None:
+    owner = client_as(tenants["user_a"])
+    settings = storage_settings(scanner=True)
+    owner.app.state.settings = settings
+    case, etag = _case(owner, tenants["ws_a"])
+    assert (
+        owner.put(
+            f"{case}/access",
+            headers={"If-Match": etag},
+            json={"restricted": True, "user_ids": []},
+        ).status_code
+        == 200
+    )
+    accepted = _upload(owner, case)
+    assert accepted.status_code == 201, accepted.text
+    artifact = UUID(accepted.json()["id"])
+    pending = _upload(
+        owner,
+        case,
+        headers={"Idempotency-Key": "artifact-cleanup-pending"},
+        fields={**FIELDS, "data_classification": "UNCLASSIFIED"},
+    )
+    assert pending.status_code == 201, pending.text
+    assert pending.json()["validation_status"] == "PENDING"
+    pending_key = f"quarantine/{pending.json()['id']}"
+    quarantine_key, accepted_key = f"quarantine/{artifact}", f"accepted/{artifact}"
+    digest = sha256(PDF).hexdigest()
+
+    # The operating role can see cleanup metadata for accepted items in a restricted
+    # case. It cannot read filenames or publish a validation verdict.
+    with pytest.raises(DBAPIError, match="permission denied"), engine.begin() as connection:
+        connection.execute(text("SET LOCAL ROLE vaidya_quarantine_cleanup"))
+        connection.execute(select(ArtifactRecord.filename))
+    with pytest.raises(DBAPIError, match="permission denied"), engine.begin() as connection:
+        connection.execute(text("SET LOCAL ROLE vaidya_quarantine_cleanup"))
+        connection.execute(update(ArtifactRecord).values(validation_status="ACCEPTED"))
+
+    storage = ObjectStorage(settings)
+    try:
+        # Recreate the failure state left by a failed cleanup after acceptance.
+        storage.put(quarantine_key, BytesIO(PDF), len(PDF), digest)
+        with Session(engine) as db:
+            dry_run = reconcile_quarantine(db, settings)
+            assert (dry_run.selected, dry_run.confirmed) == (1, 0)
+
+            storage.put(accepted_key, BytesIO(b"x" * len(PDF)), len(PDF), digest)
+            retry = reconcile_quarantine(db, settings, apply=True)
+            assert (retry.confirmed, retry.retry_needed) == (0, 1)
+            assert b"".join(storage.chunks(storage.open(quarantine_key, len(PDF), digest))) == PDF
+
+            storage.put(accepted_key, BytesIO(PDF), len(PDF), digest)
+            done = reconcile_quarantine(db, settings, apply=True)
+            assert (done.selected, done.confirmed, done.retry_needed) == (1, 1, 0)
+            assert reconcile_quarantine(db, settings, apply=True).selected == 0
+
+        with pytest.raises(AppError) as missing:
+            storage.open(quarantine_key, len(PDF), digest)
+        assert missing.value.status == 503
+        assert b"".join(storage.chunks(storage.open(pending_key, len(PDF), digest))) == PDF
+        url = f"/api/v1/workspaces/{tenants['ws_a']}/artifacts/{artifact}/content"
+        assert owner.get(url).content == PDF
+    finally:
+        for key in (quarantine_key, accepted_key, pending_key):
+            storage.delete(key)
+        storage.close()
