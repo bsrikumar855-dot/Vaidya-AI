@@ -6,7 +6,7 @@ Build and query the graph that links artifacts, observations, claims, citations 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1001 |
 | Input | `EngineRequest` referring to `ClinicalObservation`, `ClinicalClaim`, `Citation`, `Contradiction` |
