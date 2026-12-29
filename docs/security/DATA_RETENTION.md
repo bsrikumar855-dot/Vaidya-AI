@@ -1,6 +1,6 @@
 # Data Retention
 
-Implements SEC-10. **Status: PARTIAL.** Platform cases and uploads have an operator-run erasure queue and an opt-in quarantine expiry. The remaining data classes and restored backups need their own enforcement. Proposed periods require owner approval before real use.
+Implements SEC-10. **Status: PARTIAL.** Platform cases and uploads have scheduled sweeps, opt-in quarantine expiry, historical object-version deletion and offline replay against a newer authoritative PostgreSQL copy. Production activation and retention for other data classes remain pending. Proposed periods require owner approval before real use.
 
 | Class | Store | Default period | Deletion |
 | --- | --- | --- | --- |

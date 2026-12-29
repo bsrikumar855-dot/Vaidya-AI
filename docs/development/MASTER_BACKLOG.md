@@ -1600,7 +1600,7 @@ Enforce retention per data class across all stores.
 - Deliverable: Retention worker
 - Acceptance: Deleted case leaves no object, vector or row outside the audit log
 - Tests: deletion completeness test
-- Blockers: Scheduled deployment, backup tombstone replay, and erasure of analysis data in PostgreSQL and Qdrant remain.
+- Blockers: Production scheduler activation, backup capture and rotation, and erasure of analysis data in PostgreSQL and Qdrant remain.
 
 ### SECURITY-006 — Prompt injection evaluation
 
@@ -1668,7 +1668,7 @@ Reproducible staging from built images with rollback.
 
 ### DEVOPS-003 — Backup and restore
 
-**NOT_STARTED** · owner codex · priority P1 · V1 · complexity M
+**PARTIAL** · owner codex · priority P1 · V1 · complexity M
 
 Backups for PostgreSQL and objects; rebuild Qdrant.
 
@@ -1680,7 +1680,7 @@ Backups for PostgreSQL and objects; rebuild Qdrant.
 - Deliverable: Restore runbook
 - Acceptance: Timed restore succeeds
 - Tests: restore drill
-- Blockers: None
+- Blockers: Provider backup capture and rotation, recovery after loss of the authoritative replay source, Qdrant recovery and a timed production drill remain.
 
 ### DEVOPS-004 — Image and dependency supply chain
 

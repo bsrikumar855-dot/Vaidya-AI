@@ -1,6 +1,6 @@
 # Data Lifecycle
 
-How stored data is created, retained and removed. Retention policy and legal wording belong to [DATA_RETENTION.md](../security/DATA_RETENTION.md). Platform case and artifact erasure are implemented for the current PostgreSQL and object storage data. Intelligence, backup and audit-log retention remain planned (SEC-10).
+How stored data is created, retained and removed. Retention policy and legal wording belong to [DATA_RETENTION.md](../security/DATA_RETENTION.md). Platform case and artifact erasure, historical object-version deletion and offline restore replay cover the current PostgreSQL and object storage data. Intelligence, backup generation and rotation, and audit-log retention remain planned (SEC-10).
 
 ## Where data lives
 
@@ -28,9 +28,19 @@ If storage fails, the tombstones remain queued. The maintenance login completes 
 
 ### Run platform erasure
 
-Apply migration `0008`. Provision a separate login with membership in the `vaidya_erasure` NOLOGIN group. If migrations lack permission to create roles, create the group before migration. Export `DATABASE_URL` for the maintenance login and the S3 settings for the bucket paired with the database. The credential needs to read the bucket's versioning status, read and delete keys in both artifact prefixes, and distinguish missing keys from denied access.
+Apply the platform migrations. Provision a separate login with membership in the `vaidya_erasure` NOLOGIN group. If migrations lack permission to create roles, create the group before migration. Export `DATABASE_URL` for the maintenance login and the S3 settings for the bucket paired with the database. The credential needs to read the bucket's versioning status, read and delete keys in both artifact prefixes, and distinguish missing keys from denied access. For enabled or suspended versioning, it also needs `s3:ListBucketVersions` and `s3:DeleteObjectVersion`. Versioned deletes name exact version IDs and verify that data versions and delete markers are gone. [S3 version listing](https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectVersions.html) · [S3 deletion](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObject.html)
 
-Run `python -m app.services.retention --workspace WORKSPACE_UUID` to preview an operator batch. Pass `--apply` to process it, and repeat until there is no eligible work. For long queues, use `--after` with the returned `next_after`. Restart without a cursor to retry failures. Batch size defaults to 25 and accepts 1–100. Add `--quarantine-days 7` to include expired pending or rejected uploads after the period is approved. Use an unversioned bucket for this workflow. Erasure of historical versions, untracked keys and backup copies requires deployment-specific controls.
+Run `python -m app.services.retention --workspace WORKSPACE_UUID` to preview a batch. Pass `--apply --sweep` for bounded processing across batches. An interrupted or failed batch remains eligible. Add `--quarantine-days 7` to include expired pending or rejected uploads after the period is approved. Provider object locks or denied operations leave erasure queued. Keep other writers away from the two artifact prefixes during maintenance. [Scheduling instructions](../../infrastructure/retention/README.md)
+
+### Replay erasure after restore
+
+Keep the restored API, workers and timers offline. Restore a matching PostgreSQL and object-storage pair, run migrations, and freeze writes to the newer source or use an authoritative snapshot taken after the last possible hold or erasure request. Keep this source available independently of the backup being restored. A restore without a trustworthy newer source cannot recover changes made after the backup.
+
+Set `RETENTION_SOURCE_DATABASE_URL` to the newer PostgreSQL database using a login that can assume `vaidya_erasure`. Replay reads it in a repeatable, read-only transaction. Set `DATABASE_URL` to the isolated restored database using an offline login with `vaidya_restore` and `vaidya_erasure` memberships. The API and scheduled login use no restore privileges. Set the S3 credential and bucket to the **restored** object store.
+
+For every restored workspace, run `python -m app.services.retention_replay --workspace WORKSPACE_UUID` to preview. Review the counts, then add `--apply` to stage authoritative tombstones and legal holds and drain eligible work. If staging succeeds and the sweep needs another pass, continue with `python -m app.services.retention --workspace WORKSPACE_UUID --apply --sweep` against the restore target. Replaying again requeues completed records to catch reintroduced bytes.
+
+Keep the environment offline if validation or deletion fails. Examples include target records the authoritative source does not recognize, and restored historical bytes for an erased artifact whose row is missing. Verify the PostgreSQL and object recovery points before retrying. An active hold leaves the request suspended and hidden. Restore replay covers platform rows and known artifact keys. Backup generation, rotation, lost-source recovery, and intelligence stores require separate controls.
 
 The platform has no analysis records yet. Before introducing those records, coordinate cancellation, artifact dependencies, review and report preservation, and vector deletion with the intelligence division. Disable the corresponding erasure workflow until it covers those stores.
 

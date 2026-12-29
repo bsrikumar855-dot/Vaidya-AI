@@ -12,14 +12,14 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 | Foundation readiness | 9 / 9 (100%) | P0 tasks that are WORKING. |
 | Contract readiness | 1 / 2 (50%) | Contract tasks that are WORKING. |
 | Functional implementation | 2 / 112 (1%) | Feature tasks that are WORKING. Scaffolding does not count. |
-| Test verification | 24 / 121 (19%) | Tasks with recorded execution evidence. |
+| Test verification | 25 / 121 (20%) | Tasks with recorded execution evidence. |
 | V1 release readiness | 11 / 108 (10%) | V1 tasks that are WORKING. |
 
 | Task status | Count |
 | --- | --- |
 | DEFERRED | 13 |
-| NOT_STARTED | 84 |
-| PARTIAL | 13 |
+| NOT_STARTED | 83 |
+| PARTIAL | 14 |
 | WORKING | 11 |
 
 ## Matrix
@@ -69,7 +69,7 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 | NFR-01 | quality | V1 | TEST-002 | codex | `tests/load` | None | tests/load | None | NOT_STARTED |
 | NFR-02 | quality | V1 | BACKEND-007<br>INTEGRATION-003<br>TEST-002 | codex, shared | `backend/app/workers`<br>`backend/app/services`<br>`tests/integration`<br>`tests/e2e`<br>`tests/load` | AnalysisRequest<br>JobStatus<br>WorkflowRun | job state tests<br>worker kill test<br>tests/e2e document slice<br>tests/load | None | NOT_STARTED |
 | NFR-03 | quality | V1 | FRONTEND-001<br>FRONTEND-016 | codex | `packages/design-system`<br>`frontend/src/components/ui`<br>`frontend` | None | component tests<br>axe checks<br>axe suite<br>manual audit | Vitest component/axe and contrast checks and four Playwright keyboard checks in both themes. | PARTIAL |
-| NFR-04 | quality | V1 | BACKEND-007<br>INTEGRATION-002<br>ENGINE-013<br>DEVOPS-003 | claude-code, codex, shared | `backend/app/workers`<br>`backend/app/services`<br>`intelligence/orchestration`<br>`intelligence/engines/orchestration`<br>`infrastructure/deployment`<br>`docs/runbooks` | AnalysisRequest<br>JobStatus<br>WorkflowRun<br>EngineRequest<br>EngineResult<br>WorkflowState | job state tests<br>worker kill test<br>tests/integration engine path<br>checkpoint resume test<br>budget test<br>restore drill | None | NOT_STARTED |
+| NFR-04 | quality | V1 | BACKEND-007<br>INTEGRATION-002<br>ENGINE-013<br>DEVOPS-003 | claude-code, codex, shared | `backend/app/workers`<br>`backend/app/services`<br>`intelligence/orchestration`<br>`intelligence/engines/orchestration`<br>`infrastructure/deployment`<br>`docs/runbooks` | AnalysisRequest<br>JobStatus<br>WorkflowRun<br>EngineRequest<br>EngineResult<br>WorkflowState | job state tests<br>worker kill test<br>tests/integration engine path<br>checkpoint resume test<br>budget test<br>restore drill | Offline platform replay transfers authoritative workspace holds and tombstones from a newer PostgreSQL copy and erases restored bytes before reopening the service. | IN_PROGRESS |
 | NFR-05 | quality | V1 | ENGINE-024<br>DEVOPS-001 | claude-code, codex | `intelligence/engines/observability`<br>`infrastructure/monitoring` | WorkflowRun<br>AgentRun<br>ModelRun | redaction tests<br>trace linkage test<br>telemetry redaction test | None | NOT_STARTED |
 | NFR-06 | quality | V1 | TEST-001<br>ENGINE-023<br>MODEL-001<br>MODEL-002<br>MODEL-004<br>MODEL-005<br>MODEL-006<br>TEST-003<br>INTEGRATION-006 | claude-code, shared | `datasets/synthetic`<br>`datasets/manifests`<br>`intelligence/engines/evaluation`<br>`evaluation`<br>`model-service/manifests`<br>`docs/model-cards`<br>`evaluation/imaging`<br>`evaluation/retrieval`<br>`evaluation/factuality`<br>`evaluation/safety`<br>`tests/regression`<br>`docs/evaluation` | EvaluationResult<br>ModelManifest<br>SafetyDecision | dataset manifest validation<br>evaluation runner tests<br>OCR benchmark<br>manifest validation<br>imaging benchmark<br>retrieval benchmark<br>entailment benchmark<br>evaluation/safety<br>release checklist | None | NOT_STARTED |
 | NFR-07 | quality | V1 | FOUNDATION-007 | codex | `docker-compose.yml`<br>`docker-compose.gpu.yml`<br>`infrastructure` | None | docker compose config<br>docker compose up smoke check | stack and inference profile healthy in the sandbox and in GitHub Actions (2026-12-29)<br>PostgreSQL, Redis, Qdrant and object data survived down and up | WORKING |
@@ -93,9 +93,9 @@ WORKING needs recorded acceptance evidence. SCAFFOLDED, documents and interfaces
 | SEC-05 | security | V1 | SECURITY-001 | codex | `backend/app/core/security` | EngineError | rate limit tests | None | NOT_STARTED |
 | SEC-06 | security | V1 | SECURITY-004 | codex | `infrastructure/deployment` | None | configuration audit | None | NOT_STARTED |
 | SEC-07 | security | V1 | ENGINE-002<br>SECURITY-003 | claude-code, codex | `intelligence/engines/privacy`<br>`infrastructure/deployment` | Artifact | identifier recall evaluation<br>egress denial test | None | NOT_STARTED |
-| SEC-08 | security | V1 | SECURITY-004<br>DEVOPS-002<br>DEVOPS-003 | codex | `infrastructure/deployment`<br>`docs/runbooks` | None | configuration audit<br>deployment smoke test<br>restore drill | None | NOT_STARTED |
+| SEC-08 | security | V1 | SECURITY-004<br>DEVOPS-002<br>DEVOPS-003 | codex | `infrastructure/deployment`<br>`docs/runbooks` | None | configuration audit<br>deployment smoke test<br>restore drill | Offline platform replay transfers authoritative workspace holds and tombstones from a newer PostgreSQL copy and erases restored bytes before reopening the service. | IN_PROGRESS |
 | SEC-09 | security | V1 | BACKEND-004 | codex | `backend/app/core/events`<br>`backend/app/repositories` | AuditEvent | audit immutability test | PostgreSQL tests cover audit immutability, transactional writes, denied access and authorized query pagination. | WORKING |
-| SEC-10 | security | V1 | ENGINE-002<br>SECURITY-005 | claude-code, codex | `intelligence/engines/privacy`<br>`backend/app/workers` | Artifact<br>AuditEvent | identifier recall evaluation<br>deletion completeness test | The workspace-scoped platform maintenance command retries queued case and artifact erasures and supports optional age-based quarantine expiry. It rechecks the legal hold before deleting. | IN_PROGRESS |
+| SEC-10 | security | V1 | ENGINE-002<br>SECURITY-005 | claude-code, codex | `intelligence/engines/privacy`<br>`backend/app/workers` | Artifact<br>AuditEvent | identifier recall evaluation<br>deletion completeness test | The workspace-scoped platform maintenance command retries queued case and artifact erasures and supports optional age-based quarantine expiry. It rechecks the legal hold before deleting.<br>Bounded sweeps, systemd scheduling templates, and verified deletion of exact historical versions and delete markers are available for platform data. | IN_PROGRESS |
 | SEC-11 | security | V1 | MODEL-003 | claude-code | `model-service` | ModelRun<br>ModelManifest | checksum tests<br>invalid output tests | None | NOT_STARTED |
 | SEC-12 | security | V1 | ENGINE-008<br>ENGINE-009<br>SECURITY-006<br>SECURITY-007 | claude-code, shared | `intelligence/engines/knowledge_ingestion`<br>`knowledge/ingestion`<br>`intelligence/engines/hybrid_rag`<br>`evaluation/safety`<br>`docs/security`<br>`tests/security` | EvidenceSource<br>EvidenceChunk<br>EvaluationResult | idempotency test<br>rebuild test<br>retrieval evaluation<br>empty result test<br>injection suite<br>penetration test | None | NOT_STARTED |
 | SEC-13 | security | V1 | FOUNDATION-008<br>SECURITY-007<br>DEVOPS-004 | codex, shared | `.github/workflows`<br>`scripts`<br>`Makefile`<br>`docs/security`<br>`tests/security` | None | GitHub Actions run<br>penetration test<br>CI scan results | GitHub Actions jobs python, contracts, frontend, validate, security and docker pass at 645b816 (2026-12-29) | PARTIAL |
