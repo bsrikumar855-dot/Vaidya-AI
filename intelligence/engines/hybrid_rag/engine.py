@@ -7,8 +7,8 @@ from intelligence.contracts.base import BaseEngine, Operation, Outcome, abstain,
 from intelligence.contracts.build import limitation, now
 from intelligence.contracts.engine import InputValidationError, Readiness
 from intelligence.engines.hybrid_rag import search
-from intelligence.providers.embeddings import index as vectors
 from intelligence.providers.llm.policy import external_refusal
+from intelligence.providers.storage import vectors
 from vaidya_contracts.models import EngineRequest, ErrorCode, EvidenceChunk
 
 PER_SOURCE = 3
@@ -58,15 +58,18 @@ class HybridRAGEngine(BaseEngine):
             return None, "no embedding model is configured"
         if refusal := external_refusal(embedder, request, self.services):
             return None, f"the external embedder was refused: {refusal}"
+        index = self.services.vector_index
+        positions = {c.id: i for i, c in enumerate(chunks)}
         try:
-            passages = vectors.index(embedder, chunks)
+            vectors.sync(index, embedder, chunks)
             wanted = embedder.embed([query], query=True)[0]
-            scores = [vectors.cosine(wanted, v) for v in passages]
+            found = index.search(embedder.name, wanted, positions.keys(), search.CANDIDATES)
         except Exception as exc:  # provider boundary
-            return None, f"embedding failed ({type(exc).__name__})"
+            return None, f"the embedder or vector index failed ({type(exc).__name__})"
         floor = getattr(embedder, "min_cosine", 0.5)
-        ranked = sorted(range(len(chunks)), key=lambda i: (-scores[i], i))
-        return [i for i in ranked if scores[i] >= floor], ""
+        # `positions` holds only live chunks, so a stale index entry can never be returned.
+        hits = [(positions[i], score) for i, score in found if i in positions and score >= floor]
+        return [i for i, _ in sorted(hits, key=lambda h: (-h[1], h[0]))], ""
 
     def _retrieve(self, request: EngineRequest) -> Outcome:
         store = self.services.evidence
@@ -90,7 +93,7 @@ class HybridRAGEngine(BaseEngine):
         lexical = [i for i, _ in search.sparse(query, [c.text for c in chunks])]
         lexical = lexical[: search.CANDIDATES]
         dense, reason = self._dense(request, query, chunks) if chunks else (None, "no passages")
-        fused = search.fuse(lexical, (dense or [])[: search.CANDIDATES])
+        fused = search.fuse(lexical, dense or [])
         if not fused:
             suffix = "" if dense is not None else f" The dense retriever did not run: {reason}."
             raise abstain(
