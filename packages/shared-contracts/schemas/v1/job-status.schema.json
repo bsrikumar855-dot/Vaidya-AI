@@ -157,6 +157,47 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "review_status": {
+            "const": "APPROVED"
+          }
+        },
+        "required": [
+          "review_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution_mode": {
+            "const": "LIVE"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "COMPLETED"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution_mode": {
+            "enum": [
+              "LIVE",
+              "FIXTURE"
+            ]
+          }
+        }
+      }
     }
   ]
 }

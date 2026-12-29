@@ -339,6 +339,27 @@
         "calibrated",
         "method",
         "evaluation_reference"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "calibrated": {
+                "const": true
+              }
+            },
+            "required": [
+              "calibrated"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evaluation_reference": {
+                "type": "string"
+              }
+            }
+          }
+        }
       ]
     },
     "Quantity": {

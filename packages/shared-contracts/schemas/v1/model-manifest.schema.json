@@ -285,6 +285,42 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "license": {
+            "properties": {
+              "verified": {
+                "const": true
+              }
+            },
+            "required": [
+              "verified"
+            ]
+          }
+        },
+        "required": [
+          "license"
+        ]
+      },
+      "then": {
+        "properties": {
+          "license": {
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "weights": {
+                "type": "string"
+              },
+              "training_data": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

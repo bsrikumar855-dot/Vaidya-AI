@@ -158,6 +158,54 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "GENERATED"
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requires_review": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verification_status": {
+            "enum": [
+              "SUPPORTED",
+              "REFUTED",
+              "CONFLICTING"
+            ]
+          }
+        },
+        "required": [
+          "verification_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requires_review": {
+            "const": true
+          },
+          "execution_mode": {
+            "enum": [
+              "LIVE",
+              "FIXTURE"
+            ]
+          }
+        }
+      }
     }
   ]
 }
