@@ -73,6 +73,7 @@ describe("workspace setup", () => {
         memberships: [],
       }))
       .mockResolvedValueOnce(Response.json({ items: [], next_cursor: null }))
+      .mockResolvedValueOnce(Response.json({ items: [], next_cursor: null }))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ id: "fixture-workspace", name: "Synthetic workspace", my_roles: ["owner"] }, { status: 201 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -90,13 +91,14 @@ describe("workspace setup", () => {
     expect(await screen.findByText("Created Synthetic workspace.")).toBeTruthy();
     expect(screen.getByText("owner")).toBeTruthy();
 
-    const first = new Headers(api.mock.calls[2]?.[1]?.headers);
-    const retry = new Headers(api.mock.calls[3]?.[1]?.headers);
+    const requests = api.mock.calls.filter(([, init]) => init?.method === "POST");
+    const first = new Headers(requests[0]?.[1]?.headers);
+    const retry = new Headers(requests[1]?.[1]?.headers);
     expect(first.get("idempotency-key")).toMatch(/^[a-f0-9-]{36}$/);
     expect(retry.get("idempotency-key")).toBe(first.get("idempotency-key"));
     expect(retry.get("x-csrf-token")).toBe("test-csrf");
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("link", { name: "Go to sign in" })).toBeTruthy();
-    expect(api.mock.calls[4]?.[1]?.method).toBe("DELETE");
+    expect(api.mock.calls.at(-1)?.[1]?.method).toBe("DELETE");
   });
 });

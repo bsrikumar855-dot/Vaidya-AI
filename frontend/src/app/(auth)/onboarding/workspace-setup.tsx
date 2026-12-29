@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { TextField } from "@/components/ui/text-field";
+import { Invitations } from "@/features/access/invitations";
 import {
   createWorkspace,
   endSession,
@@ -174,6 +175,10 @@ export function WorkspaceSetup() {
       </div>
       {error && <StatePanel state="error" title="Action could not be completed" description={error} />}
       {notice && <StatePanel state="ready" title={notice} />}
+      <Invitations csrf={session.csrf_token} onAccepted={async () => {
+        const refreshed = await listWorkspaces();
+        setSetup((current) => current.state === "ready" ? { ...current, page: refreshed } : current);
+      }} />
       <section className="grid gap-4" aria-labelledby="workspace-list-heading">
         <h2 id="workspace-list-heading" className="text-xl font-semibold">Your workspaces</h2>
         {page.items.length ? (
@@ -192,6 +197,9 @@ export function WorkspaceSetup() {
               </Button>
             )}
             <Link href="/dashboard" className={LINK}>Open command center</Link>
+            {page.items.some(({ my_roles }) => my_roles.includes("owner") || my_roles.includes("admin")) && (
+              <Link href="/admin" className={LINK}>Manage workspace members</Link>
+            )}
           </>
         ) : (
           <StatePanel state="empty" title="No workspaces yet" description="Create a workspace to get started." />

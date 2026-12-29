@@ -5,6 +5,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { TextField } from "@/components/ui/text-field";
+import { CaseAccessEditor } from "@/features/access/case-access-editor";
 import { archiveCase, readCase, updateCase, type CaseUpdate, type VersionedCase } from "@/lib/cases-api";
 import { loadSession } from "@/lib/workspace-session";
 import { canEditCases, CaseError, caseLink, CASE_LINK, SELECT } from "./case-ui";
@@ -126,6 +127,12 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
             {action === "archive" ? "Archiving…" : "Confirm archive"}
           </Button>
         </details>
+      )}
+      {roles.some((role) => ["owner", "admin", "researcher"].includes(role)) && (
+        <CaseAccessEditor workspace={workspace} id={id} csrf={csrf} disabled={disabled} onVersion={(next) => {
+          setDetail((current) => current.state === "ready"
+            ? { ...current, record: { ...current.record, etag: next } } : current);
+        }} />
       )}
       <StatePanel state="unavailable" title="Case artifacts and analysis are unavailable" />
     </div>

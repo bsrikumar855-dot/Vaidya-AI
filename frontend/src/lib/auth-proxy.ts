@@ -8,6 +8,7 @@ const ROUTES: ReadonlyMap<string, readonly string[]> = new Map([
   [AUTH_LOGIN, ["GET"]],
   [AUTH_CALLBACK, ["GET"]],
   [AUTH_SESSION, ["GET", "DELETE"]],
+  [`${API_PREFIX}/auth/invitations`, ["GET"]],
   [WORKSPACES, ["GET", "POST"]],
 ]);
 const AUTH_COOKIES = new Set(["vaidya_session", "vaidya_oidc_state"]);
@@ -15,8 +16,12 @@ const REQUEST_HEADERS = ["content-type", "idempotency-key", "if-match", "x-csrf-
 const RESPONSE_HEADERS = ["content-type", "etag", "location", "retry-after", "x-correlation-id"];
 const MAX_REQUEST_BYTES = 4096;
 const ID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const CASE_ROUTES = [
+const SCOPED_ROUTES = [
+  { path: new RegExp(`^${API_PREFIX}/auth/invitations/${ID_PATTERN}/accept$`, "i"), methods: ["POST"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/members$`, "i"), methods: ["GET", "POST"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/members/${ID_PATTERN}$`, "i"), methods: ["PATCH", "DELETE"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases$`, "i"), methods: ["GET", "POST"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/access$`, "i"), methods: ["GET", "PUT"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}$`, "i"), methods: ["GET", "PATCH"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/archive$`, "i"), methods: ["POST"] },
 ];
@@ -62,7 +67,7 @@ async function readRequestBody(request: Request): Promise<string> {
 export async function forwardAuthRequest(request: Request): Promise<Response> {
   const { pathname, search } = new URL(request.url);
   const methods = ROUTES.get(pathname)
-    ?? CASE_ROUTES.find((route) => route.path.test(pathname))?.methods;
+    ?? SCOPED_ROUTES.find((route) => route.path.test(pathname))?.methods;
   if (!methods?.includes(request.method)) {
     return new Response(null, { status: 404 });
   }
