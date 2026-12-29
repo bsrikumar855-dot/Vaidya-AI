@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "id": "d7152106-8c86-51c0-bcc8-e1fb03c900a7",
+  "workspace_id": "a378b991-f863-585d-a33a-67405937f58e",
+  "case_id": "87a2390b-84e5-5e0a-84ba-e67b66fb5f33",
+  "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+  "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+  "created_at": "2026-01-15T09:30:00Z",
+  "provenance": {
+    "produced_by": "contract-fixture",
+    "producer_version": "1.0.0",
+    "source_artifact_ids": [
+      "92466a06-06d5-5d71-a36d-0398db0de8f5"
+    ],
+    "parent_ids": [],
+    "notes": "Synthetic contract example. Not medical data."
+  },
+  "engine_id": "E03",
+  "operation": "parse_document",
+  "artifact_ids": [
+    "92466a06-06d5-5d71-a36d-0398db0de8f5"
+  ],
+  "payload": {},
+  "timeout_ms": 30000,
+  "max_cost_usd": 0,
+  "allow_external_providers": false
+}

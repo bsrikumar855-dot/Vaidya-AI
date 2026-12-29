@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vaidya
+          POSTGRES_DB: vaidya_test
+          POSTGRES_HOST_AUTH_METHOD: trust # throwaway CI database, no password to leak
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vaidya" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://vaidya@localhost:5432/vaidya_test
+      TEST_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.11.32}
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen mypy
+      - name: mypy (model-service)
+        working-directory: model-service
+        run: uv run --frozen mypy --config-file ../pyproject.toml --explicit-package-bases app
+      - run: uv run --frozen pytest
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.11.32}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, cache: npm}
+      - run: uv sync --frozen
+      - run: npm ci
+      - run: python3 scripts/dev.py test-contracts
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.11.32}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, cache: npm}
+      - run: uv sync --frozen
+      - run: npm ci
+      - name: Generated files, links, structure, secrets, compose configuration
+        run: python3 scripts/dev.py validate
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.11.32}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 22, cache: npm}
+      - run: uv sync --frozen
+      - name: Static analysis (bandit)
+        run: uv run --frozen bandit -q -r backend/app intelligence model-service/app -x '*/tests/*' --skip B101 # asserts only narrow types
+      - name: Python dependencies (pip-audit)
+        run: |
+          uv export --frozen --no-emit-workspace --format requirements-txt -o /tmp/requirements.txt -q
+          uv run --frozen pip-audit --disable-pip -r /tmp/requirements.txt
+      - name: JavaScript dependencies (npm audit)
+        run: npm audit --audit-level=high
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.11.32}
+      - name: Create .env with random secrets
+        run: python3 -c "import sys; sys.path.insert(0, 'scripts'); import dev; dev.write_env()"
+      - name: Build and start the stack
+        run: python3 scripts/dev.py dev --profile inference
+      - name: Query health endpoints
+        run: python3 scripts/dev.py health
+      - name: Logs
+        if: failure()
+        run: docker compose --profile inference logs --no-color --tail 100
+      - name: Stop
+        if: always()
+        run: python3 scripts/dev.py down

@@ -1,0 +1,17 @@
+{
+  "$comment": "Canonical JobState transitions. Consumed by Python (vaidya_contracts.state) and TypeScript (jobState). ABSTAINED is a safe, successful refusal to conclude; it is not a failure.",
+  "version": "1.0.0",
+  "initial": "QUEUED",
+  "terminal": ["COMPLETED", "FAILED", "CANCELLED", "ABSTAINED"],
+  "transitions": {
+    "QUEUED": ["VALIDATING", "FAILED", "CANCELLED"],
+    "VALIDATING": ["PROCESSING", "FAILED", "CANCELLED", "ABSTAINED"],
+    "PROCESSING": ["VERIFYING", "FAILED", "CANCELLED", "ABSTAINED"],
+    "VERIFYING": ["AWAITING_REVIEW", "FAILED", "CANCELLED", "ABSTAINED"],
+    "AWAITING_REVIEW": ["COMPLETED", "CANCELLED"],
+    "COMPLETED": [],
+    "FAILED": [],
+    "CANCELLED": [],
+    "ABSTAINED": []
+  }
+}

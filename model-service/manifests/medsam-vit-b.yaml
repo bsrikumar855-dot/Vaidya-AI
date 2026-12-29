@@ -1,0 +1,48 @@
+# PROPOSED. Not downloaded, not evaluated, not available. null = not verified.
+schema_version: 1.0.0
+model_id: medsam-vit-b
+family: MedSAM
+version: null
+engine_ids:
+- E06
+modalities:
+- XRAY
+- CT
+- MRI
+tasks:
+- prompted_segmentation
+intended_use: 'Research: segmentation proposals from reviewer-supplied box prompts.'
+unsupported_uses:
+- Any clinical decision
+- Automatic lesion detection without a prompt
+checkpoint_source: null
+license:
+  code: Apache-2.0 (upstream LICENSE file)
+  weights: null
+  training_data: null
+  verified: false
+checksum_sha256: null
+input_format: null
+preprocessing: []
+output_schema: Artifact
+hardware:
+  accelerator: PENDING
+  min_memory_gb: null
+evaluation_datasets: []
+evaluation_result_ids: []
+known_limitations:
+- Needs a box prompt; mask quality depends on it
+readiness_conditions:
+- License, checkpoint source and checksum verified by the owner
+- Evaluation recorded as an EvaluationResult
+- Preprocessing parity test passes
+release: V2
+implementation_status: NOT_STARTED
+availability: UNAVAILABLE
+pending_validation:
+- version
+- checkpoint_source
+- license
+- checksum_sha256
+- input_format
+- hardware

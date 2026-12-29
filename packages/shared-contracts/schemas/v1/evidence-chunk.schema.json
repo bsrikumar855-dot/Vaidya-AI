@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/evidence-chunk.schema.json",
+  "title": "EvidenceChunk",
+  "description": "Retrievable passage of an EvidenceSource. Untrusted data, never instructions.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "evidence_source_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "text_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "section": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "char_start": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "char_end": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "quality_tier": {
+      "type": "string",
+      "enum": [
+        "GUIDELINE",
+        "SYSTEMATIC_REVIEW",
+        "RCT",
+        "OBSERVATIONAL",
+        "CASE_REPORT",
+        "REFERENCE",
+        "UNGRADED"
+      ]
+    },
+    "retrieval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "dense_rank": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "sparse_rank": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "fused_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rerank_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "retrieved_at": {
+          "$ref": "common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "query",
+        "dense_rank",
+        "sparse_rank",
+        "fused_score",
+        "rerank_score",
+        "retrieved_at"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "evidence_source_id",
+    "text",
+    "text_sha256",
+    "section",
+    "char_start",
+    "char_end",
+    "quality_tier",
+    "retrieval"
+  ]
+}

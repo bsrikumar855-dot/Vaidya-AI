@@ -1,0 +1,47 @@
+# PROPOSED. Not downloaded, not evaluated, not available. null = not verified.
+schema_version: 1.0.0
+model_id: medcpt-query-encoder
+family: MedCPT
+version: null
+engine_ids:
+- E09
+modalities:
+- CLINICAL_TEXT
+tasks:
+- query_embedding
+intended_use: Embed short biomedical queries for dense retrieval.
+unsupported_uses:
+- Any clinical decision
+- Judging whether evidence supports a claim
+checkpoint_source: null
+license:
+  code: null
+  weights: null
+  training_data: null
+  verified: false
+checksum_sha256: null
+input_format: null
+preprocessing: []
+output_schema: EvidenceChunk
+hardware:
+  accelerator: PENDING
+  min_memory_gb: null
+evaluation_datasets: []
+evaluation_result_ids: []
+known_limitations:
+- Fit for guideline and drug-label text is unknown
+readiness_conditions:
+- License, checkpoint source and checksum verified by the owner
+- Evaluation recorded as an EvaluationResult
+- Preprocessing parity test passes
+- Beats a general-purpose baseline on the retrieval evaluation set
+release: V1
+implementation_status: NOT_STARTED
+availability: UNAVAILABLE
+pending_validation:
+- version
+- checkpoint_source
+- license
+- checksum_sha256
+- input_format
+- hardware

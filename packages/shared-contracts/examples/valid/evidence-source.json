@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "id": "e8f8adce-bbc4-5f88-b201-7171b02b25f5",
+  "correlation_id": "c248e05c-1886-55bb-b25a-fc883365cf3c",
+  "execution_id": "ed4659cd-4d9a-5ae3-926b-58a95745cd18",
+  "created_at": "2026-01-15T09:30:00Z",
+  "provenance": {
+    "produced_by": "contract-fixture",
+    "producer_version": "1.0.0",
+    "source_artifact_ids": [
+      "92466a06-06d5-5d71-a36d-0398db0de8f5"
+    ],
+    "parent_ids": [],
+    "notes": "Synthetic contract example. Not medical data."
+  },
+  "source_system": "PUBMED",
+  "external_id": "EXAMPLE-NOT-A-PMID",
+  "title": "Placeholder title for contract tests",
+  "url": "https://example.invalid/source",
+  "published_at": "2026",
+  "source_version": null,
+  "license": null,
+  "retracted": null,
+  "retrieved_at": "2026-01-15T09:30:00Z",
+  "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

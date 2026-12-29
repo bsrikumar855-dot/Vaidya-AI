@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/contradiction.schema.json",
+  "title": "Contradiction",
+  "description": "Preserved disagreement between two or more statements. Never auto-resolved.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "workspace_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "case_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "contradiction_type": {
+      "type": "string",
+      "enum": [
+        "CLINICAL",
+        "TEMPORAL",
+        "CROSS_MODAL",
+        "LITERATURE"
+      ]
+    },
+    "member_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Uuid"
+      },
+      "description": "Observations, claims or evidence chunks in conflict.",
+      "minItems": 2
+    },
+    "member_kind": {
+      "type": "string",
+      "enum": [
+        "OBSERVATION",
+        "CLAIM",
+        "EVIDENCE_CHUNK",
+        "MIXED"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "LOW",
+        "MODERATE",
+        "HIGH"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "enum": [
+        "UNRESOLVED",
+        "EXPLAINED_BY_REVIEWER"
+      ]
+    },
+    "resolved_by_review_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_mode": {
+      "$ref": "common.schema.json#/$defs/ExecutionMode"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Limitation"
+      }
+    },
+    "requires_review": {
+      "type": "boolean",
+      "description": "True whenever the object carries clinical content that no human has reviewed."
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "workspace_id",
+    "case_id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "contradiction_type",
+    "member_ids",
+    "member_kind",
+    "description",
+    "severity",
+    "resolution",
+    "resolved_by_review_id",
+    "execution_mode",
+    "limitations",
+    "requires_review"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "const": "EXPLAINED_BY_REVIEWER"
+          }
+        },
+        "required": [
+          "resolution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "resolved_by_review_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "const": "UNRESOLVED"
+          }
+        },
+        "required": [
+          "resolution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requires_review": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

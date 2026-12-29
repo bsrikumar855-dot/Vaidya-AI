@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.vaidya-ai.invalid/v1/evaluation-result.schema.json",
+  "title": "EvaluationResult",
+  "description": "Result of one executed evaluation. Not permitted for planned or simulated evaluations.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "execution_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/Provenance"
+    },
+    "evaluation_run_id": {
+      "$ref": "common.schema.json#/$defs/Uuid"
+    },
+    "subject_type": {
+      "type": "string",
+      "enum": [
+        "ENGINE",
+        "AGENT",
+        "MODEL",
+        "WORKFLOW"
+      ]
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subject_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_kind": {
+      "type": "string",
+      "enum": [
+        "SYNTHETIC",
+        "DEIDENTIFIED",
+        "PUBLIC_BENCHMARK"
+      ]
+    },
+    "sample_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "number"
+          },
+          "ci_low": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ci_high": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "ci_low",
+          "ci_high"
+        ]
+      },
+      "minItems": 1
+    },
+    "threshold_met": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "code_revision": {
+      "type": "string",
+      "description": "Git commit that produced the result.",
+      "pattern": "^[a-f0-9]{7,40}$"
+    },
+    "execution_mode": {
+      "const": "LIVE"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Limitation"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "correlation_id",
+    "execution_id",
+    "created_at",
+    "provenance",
+    "evaluation_run_id",
+    "subject_type",
+    "subject_id",
+    "subject_version",
+    "dataset_id",
+    "dataset_version",
+    "dataset_kind",
+    "sample_count",
+    "metrics",
+    "threshold_met",
+    "code_revision",
+    "execution_mode",
+    "limitations"
+  ]
+}

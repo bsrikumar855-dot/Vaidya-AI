@@ -1,0 +1,40 @@
+# Dependencies and environments
+node_modules/
+.venv/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# JavaScript
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Medical data, model weights and uploads never belong in Git
+*.dcm
+*.nii
+*.nii.gz
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+datasets/raw/
+datasets/private/
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,20 @@
+# The directory name has a hyphen; the import package is `model_service`.
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vaidya-model-service"
+version = "0.1.0"
+description = "Vaidya AI isolated inference worker"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.170,<0.171", "pyyaml>=6.0.2,<7", "uvicorn[standard]>=0.58,<0.59", "vaidya-contracts"]
+
+[tool.setuptools]
+packages = ["model_service", "model_service.app"]
+
+[tool.setuptools.package-dir]
+model_service = "."
+
+[tool.setuptools.package-data]
+model_service = ["manifests/*.yaml"]

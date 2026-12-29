@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+import { ROUTES } from "../../frontend/src/lib/routes";
+
+const live = Boolean(process.env.E2E_BASE_URL);
+
+for (const route of ROUTES) {
+  test(`${route.path} renders its honest development state`, async ({ page }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (e) => problems.push(e.message));
+    page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+
+    const response = await page.goto(route.path.replace("[id]", "example"));
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("note")).toContainText("Research and educational use only");
+    if (route.path !== "/") {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(route.title);
+      await expect(page.getByText("Not built yet.")).toBeVisible();
+      if (!live) await expect(page.getByText("Backend unreachable")).toBeVisible();
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+test("login offers no credential fields", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator("input:not([type=radio]), form")).toHaveCount(0);
+});
+
+test("theme choice survives a reload and is in the first HTML", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.getByText("Light", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const html = await (await page.reload())!.text();
+  expect(html).toMatch(/<html[^>]*data-theme="light"/);
+});
+
+test("skip link and navigation work from the keyboard", async ({ page, isMobile }) => {
+  await page.goto("/cases");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main")).toBeFocused();
+
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const toggle = page.getByRole("button", { name: isMobile ? "Open menu" : "Hide menu" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  if (isMobile) await expect(nav).toBeVisible();
+  else await expect(nav).toBeHidden();
+});
+
+test("unknown addresses return 404 and security headers are set", async ({ request }) => {
+  const response = await request.get("/no-such-page");
+  expect(response.status()).toBe(404);
+  const headers = response.headers();
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+});
