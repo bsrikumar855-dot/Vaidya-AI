@@ -6,7 +6,7 @@ Plans the workflow and coordinates the other agents. Turn an analysis request in
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1301, SAFE-10 |
 | Engines | E13, E14, E22, E24 |

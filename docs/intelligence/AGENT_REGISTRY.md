@@ -6,14 +6,14 @@ The eight **runtime** agents of the product. They are unrelated to Claude Code, 
 
 | ID | Agent | Engines | Release | Status |
 | --- | --- | --- | --- | --- |
-| A01 | Supervisor Agent | E13, E14, E22, E24 | V1 | `SCAFFOLDED` |
-| A02 | Document Agent | E03, E04, E05 | V1 | `SCAFFOLDED` |
-| A03 | Imaging Agent | E06, E21 | V1 | `SCAFFOLDED` |
-| A04 | Research Agent | E07, E09, E10 | V1 | `SCAFFOLDED` |
-| A05 | Reasoning Agent | E15, E16, E17 | V1 | `SCAFFOLDED` |
-| A06 | Verification Agent | E09, E10, E12, E19 | V1 | `SCAFFOLDED` |
-| A07 | Contradiction Agent | E17, E18 | V1 | `SCAFFOLDED` |
-| A08 | Report Agent | E11, E12, E22 | V1 | `SCAFFOLDED` |
+| A01 | Supervisor Agent | E13, E14, E22, E24 | V1 | `PARTIAL` |
+| A02 | Document Agent | E01, E02, E03, E04, E05 | V1 | `PARTIAL` |
+| A03 | Imaging Agent | E01, E06, E21 | V1 | `PARTIAL` |
+| A04 | Research Agent | E07, E09, E10 | V1 | `PARTIAL` |
+| A05 | Reasoning Agent | E05, E15, E16, E17 | V1 | `PARTIAL` |
+| A06 | Verification Agent | E09, E10, E12, E19 | V1 | `PARTIAL` |
+| A07 | Contradiction Agent | E17, E18 | V1 | `PARTIAL` |
+| A08 | Report Agent | E11, E12, E22 | V1 | `PARTIAL` |
 
 ## A01 Supervisor Agent
 
@@ -21,7 +21,7 @@ Plans the workflow and coordinates the other agents. Turn an analysis request in
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1301, SAFE-10 |
 | Engines | E13, E14, E22, E24 |
@@ -70,10 +70,10 @@ Interprets structured document observations. Organize extracted observations and
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0403, FR-0404 |
-| Engines | E03, E04, E05 |
+| Engines | E01, E02, E03, E04, E05 |
 | Input / output | `ClinicalObservation`, `ClinicalEntity` / `ClinicalClaim` |
 | Allowed tools | `read_observations`, `read_entities`, `read_source_span` |
 | Timeout, retries (proposed) | 60 s, 1 |
@@ -117,10 +117,10 @@ Describes real specialized-model outputs. Turn E06 results into careful text tha
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0502, SAFE-01, SAFE-08 |
-| Engines | E06, E21 |
+| Engines | E01, E06, E21 |
 | Input / output | `ClinicalObservation`, `ModelRun` / `ClinicalClaim` |
 | Allowed tools | `read_model_run`, `read_observations`, `read_limitations` |
 | Timeout, retries (proposed) | 45 s, 1 |
@@ -166,7 +166,7 @@ Finds relevant scientific evidence. Plan and run retrieval over approved sources
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0701, SAFE-04 |
 | Engines | E07, E09, E10 |
@@ -217,10 +217,10 @@ Generates candidate findings. Propose atomic claims supported by observations an
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0601, FR-0801, FR-0702 |
-| Engines | E15, E16, E17 |
+| Engines | E05, E15, E16, E17 |
 | Input / output | `ClinicalObservation`, `EvidenceChunk` / `ClinicalClaim` |
 | Allowed tools | `read_observations`, `read_passages`, `read_timeline` |
 | Timeout, retries (proposed) | 120 s, 1 |
@@ -266,7 +266,7 @@ Independently checks candidate claims. Assess citations and entailment without s
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0602, FR-0603, SAFE-05, SAFE-07 |
 | Engines | E09, E10, E12, E19 |
@@ -316,7 +316,7 @@ Surfaces disagreement. Explain detected conflicts between observations, times, m
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1002, SAFE-06 |
 | Engines | E17, E18 |
@@ -363,7 +363,7 @@ Assembles the report draft. Arrange reviewed findings, citations, disagreements 
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1202, SAFE-12 |
 | Engines | E11, E12, E22 |

@@ -6,7 +6,7 @@ Run reproducible evaluations and record results that gate capability release.
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | NFR-06 |
 | Input | `EngineRequest` referring to `ModelManifest`, `EngineRequest` |

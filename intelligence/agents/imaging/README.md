@@ -6,10 +6,10 @@ Describes real specialized-model outputs. Turn E06 results into careful text tha
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: every run returns `UNAVAILABLE`; no functionality exists |
+| Status | `PARTIAL`: every run returns `UNAVAILABLE`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-0502, SAFE-01, SAFE-08 |
-| Engines | E06, E21 |
+| Engines | E01, E06, E21 |
 | Input / output | `ClinicalObservation`, `ModelRun` / `ClinicalClaim` |
 | Allowed tools | `read_model_run`, `read_observations`, `read_limitations` |
 | Timeout, retries (proposed) | 45 s, 1 |

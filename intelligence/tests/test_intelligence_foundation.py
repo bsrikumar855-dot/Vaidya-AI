@@ -84,17 +84,18 @@ def test_engine_dependencies_have_no_cycle() -> None:
 
 
 @pytest.mark.parametrize("spec", ENGINES, ids=lambda s: s.id)
-def test_every_engine_operation_is_explicitly_not_implemented(spec) -> None:
-    engine = get_engine(spec.id)
-    assert isinstance(engine, Engine)
-    assert not engine.check_readiness().ready
+def test_no_engine_produces_findings_without_services_or_input(spec) -> None:
+    """With nothing configured and an empty payload every operation refuses or finds nothing."""
+    assert isinstance(get_engine(spec.id), Engine)
     for operation in spec.operations:
-        result = run_engine(request(spec.id, operation))
+        try:
+            result = run_engine(request(spec.id, operation))
+        except InputValidationError:
+            continue
         validate("EngineResult", result.model_dump(mode="json"))
-        assert result.status is EngineRunStatus.NOT_IMPLEMENTED
-        assert result.execution_mode is ExecutionMode.UNAVAILABLE
         assert result.findings == [] and result.confidence is None
-        assert result.errors[0].code is ErrorCode.NOT_IMPLEMENTED
+        if result.execution_mode is ExecutionMode.UNAVAILABLE:
+            assert result.errors and result.output is None
 
 
 def test_unknown_engine_and_bad_requests_are_refused() -> None:
@@ -172,17 +173,17 @@ class StubEngine(NotImplementedEngine):
 def test_result_for_another_request_is_rejected(
     monkeypatch: pytest.MonkeyPatch, field: str
 ) -> None:
-    stub = StubEngine(get_engine("E06").spec)
+    stub = StubEngine(next(e for e in ENGINES if e.id == "E06"))
     stub.overrides = {field: uuid4()}
-    monkeypatch.setitem(engine_module._engines(), "E06", stub)
+    monkeypatch.setattr(engine_module, "get_engine", lambda *_: stub)
     with pytest.raises(ResultMismatchError, match=field):
         run_engine(request("E06", "classify_image"))
 
 
 def test_engine_that_is_not_ready_is_never_executed(monkeypatch: pytest.MonkeyPatch) -> None:
-    stub = StubEngine(get_engine("E06").spec)
+    stub = StubEngine(next(e for e in ENGINES if e.id == "E06"))
     stub.ready = False
-    monkeypatch.setitem(engine_module._engines(), "E06", stub)
+    monkeypatch.setattr(engine_module, "get_engine", lambda *_: stub)
     result = run_engine(request("E06", "classify_image"))
     assert not stub.executed
     assert result.status is EngineRunStatus.UNAVAILABLE

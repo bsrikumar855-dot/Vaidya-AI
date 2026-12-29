@@ -6,7 +6,7 @@ Record traces, cost and version provenance of every AI step without clinical con
 
 | | |
 | --- | --- |
-| Status | `SCAFFOLDED`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
+| Status | `PARTIAL`: adapter returns `NOT_IMPLEMENTED`; no functionality exists |
 | Owner / release | claude-code / V1 |
 | Requirements | FR-1101, NFR-05 |
 | Input | `EngineRequest` referring to `ModelRun`, `AgentRun`, `WorkflowRun` |
