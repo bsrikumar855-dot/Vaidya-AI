@@ -1,0 +1,14 @@
+name: Medical safety concern
+description: Output that could mislead, a bypassed safety rule or an unsupported clinical claim
+labels: [safety]
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples only. Never include real patient data.
+  - type: textarea
+    id: concern
+    attributes: {label: What could mislead a reader, and where}
+    validations: {required: true}
+  - type: input
+    id: rule
+    attributes: {label: Related rule, placeholder: "SAFE-01 to SAFE-12"}
