@@ -35,6 +35,8 @@ Alembic revision `0005` adds pending invitations, case access lists and access-c
 
 Revision `0006` puts artifact metadata under the same parent-case visibility policy. Uploads are bounded, hashed and stored in private quarantine. An available scanner must return clean before eligible files can be accepted. Download requests recheck case access and return attachments with private caching disabled. Readiness probes bucket permissions with signed S3 requests.
 
+Revision `0007` provides operator-driven reconciliation for redundant quarantine copies of accepted uploads. The test uses a restricted case and deliberately corrupts the accepted object while retaining its expected metadata. Cleanup preserves the quarantine bytes until valid accepted content is restored. [Cleanup runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)
+
 Remaining security work includes endpoint permission coverage as new resources ship, login and request rate limiting, durable retention and erasure, production scanner and storage configuration, and privacy processing. Expired invitations, retry responses and abandoned quarantine objects require maintenance.
 
 ## Workflows and dependencies

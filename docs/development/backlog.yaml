@@ -384,9 +384,10 @@ tasks:
       - upload tests
       - storage integration test
     blockers:
-      - "DICOM, artifact deletion, orphan reconciliation and production deployment verification remain."
+      - "DICOM, artifact and case erasure, reconciliation of untracked objects, and production deployment verification remain."
     evidence:
       - "backend/tests/test_artifacts.py exercises upload, retried quarantine, authorized streaming, restricted-case revocation and real authenticated SeaweedFS storage."
+      - "Migration 0007 and the quarantine cleanup command track and reconcile redundant staging keys for accepted artifacts. Integration coverage checks restricted-case permissions, retained pending bytes, checksum refusal and retry."
 
   - id: BACKEND-007
     title: Asynchronous job system
@@ -527,9 +528,10 @@ tasks:
     tests:
       - tests/security upload suite
     blockers:
-      - "Production ClamAV provisioning and signature updates, a background scanner worker, and quarantine cleanup remain."
+      - "Production ClamAV provisioning and signature updates, a background scanner worker, and expiry of abandoned or rejected quarantine objects remain."
     evidence:
       - "A local ClamAV daemon with a benign fixture signature verified clean and rejected uploads. Scanner outage and unclassified inputs remain quarantined."
+      - "An operator can retry removing a duplicate quarantine copy after acceptance without changing the scan verdict."
 
   - id: INTEGRATION-001
     title: Generated API client

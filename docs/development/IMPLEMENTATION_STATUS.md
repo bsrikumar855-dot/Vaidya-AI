@@ -12,7 +12,7 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 | Engines E01–E24, agents A01–A08 | SCAFFOLDED | Registered and specified; every call answers `NOT_IMPLEMENTED` |
 | Models | NOT_STARTED | No checkpoint; all `UNAVAILABLE` |
 | Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
-| Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL |
+| Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL. An operator can reconcile redundant copies for accepted uploads |
 | Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
@@ -20,6 +20,8 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 ## Evidence
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
+
+The quarantine reconciliation checkpoint passed `python scripts/dev.py check --skip-compose` on Windows with disposable PostgreSQL 18, authenticated SeaweedFS 4.59 and ClamAV 1.5.4 using a benign fixture signature. The check covered 273 Python tests, 156 JavaScript tests, contracts, lint, type checking, the production build and repository validation. The Bandit scan and command-line dry run passed separately. Coverage includes migration upgrade and downgrade, restricted-case upload, checksum mismatch, retry and maintenance-role permissions. The [storage runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies) describes the operator command.
 
 The following results are for the approved foundation on 2026-12-29. "Sandbox" is the hosted Linux session.
 

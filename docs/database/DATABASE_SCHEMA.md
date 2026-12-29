@@ -2,7 +2,7 @@
 
 Target PostgreSQL 17 schema. PostgreSQL is authoritative ([ADR index](../decisions/README.md)); Qdrant holds only rebuildable indexes and object storage only bytes.
 
-Migrations `0001`–`0006` implement users, workspaces, memberships, invitations, audit events, OIDC attempts, sessions, cases, case access lists, creation retry records and uploaded artifacts. Intelligence, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
+Migrations `0001`–`0007` implement users, workspaces, memberships, invitations, audit events, OIDC attempts, sessions, cases, case access lists, creation retry records and uploaded artifacts. Intelligence, job, review and report tables remain planned. See the [entity diagrams](ENTITY_RELATIONSHIPS.md), [migration strategy](MIGRATION_STRATEGY.md) and [data lifecycle](DATA_LIFECYCLE.md).
 
 ## Conventions
 
@@ -133,6 +133,8 @@ Envelope; `case_id` →T cases. Contract: Artifact.
 | idempotency_key | varchar(128) NULL | Unique per workspace, case and uploader while it is retained |
 
 Revision `0006` scopes artifact rows through the parent-case RLS policy. Status moves from `PENDING` to `ACCEPTED` or `REJECTED`. The key can be cleared after its replay window. Downloads require `ACCEPTED` (SEC-04). Audit events include upload, acceptance, rejection, download and access denial. Downgrade is refused while artifact records exist so object metadata is preserved.
+
+Revision `0007` adds `quarantine_cleared_at` and a partial index for accepted artifacts awaiting confirmation. Its maintenance role reads the accepted artifact identifier, status, byte count, digest and cleanup timestamp across workspaces. It can update only the cleanup timestamp. [Cleanup runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)
 
 ### observations
 Envelope + AI. Contract: ClinicalObservation. Append-only: a correction is a review record plus a new row.

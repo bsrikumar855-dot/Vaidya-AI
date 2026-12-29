@@ -2,6 +2,10 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-29 — Codex — Quarantine copy reconciliation
+
+- Migration `0007` adds a cleanup timestamp and a narrow maintenance role for accepted artifacts. The operator command verifies accepted bytes before clearing redundant quarantine keys. [Storage runbook](../../infrastructure/storage/README.md#reconcile-quarantine-copies)
+
 ## 2026-12-29 — Codex — Private artifact transport
 
 - Existing Artifact v1 types are unchanged. Artifact IDs resolve to private storage through the platform; future workers need current case authorization and accepted validation status before reading bytes. The E02 privacy engine and DICOM remain separate. [Artifact API rules](../api/API_CONTRACTS.md)

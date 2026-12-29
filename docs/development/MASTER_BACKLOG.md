@@ -260,7 +260,7 @@ Streamed upload to quarantine, hashing, content-type detection and short-lived d
 - Deliverable: Artifact endpoints
 - Acceptance: Oversized and mismatched files are rejected; Storage keys are never public URLs
 - Tests: upload tests; storage integration test
-- Blockers: DICOM, artifact deletion, orphan reconciliation and production deployment verification remain.
+- Blockers: DICOM, artifact and case erasure, reconciliation of untracked objects, and production deployment verification remain.
 
 ### BACKEND-007 — Asynchronous job system
 
@@ -356,7 +356,7 @@ Scan uploads before they leave quarantine.
 - Deliverable: Scanner worker
 - Acceptance: EICAR file is rejected; Scanner outage leaves files quarantined
 - Tests: tests/security upload suite
-- Blockers: Production ClamAV provisioning and signature updates, a background scanner worker, and quarantine cleanup remain.
+- Blockers: Production ClamAV provisioning and signature updates, a background scanner worker, and expiry of abandoned or rejected quarantine objects remain.
 
 ### INTEGRATION-001 — Generated API client
 
