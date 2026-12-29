@@ -8,6 +8,7 @@ import { TextField } from "@/components/ui/text-field";
 import { CaseAccessEditor } from "@/features/access/case-access-editor";
 import { archiveCase, readCase, updateCase, type CaseUpdate, type VersionedCase } from "@/lib/cases-api";
 import { loadSession } from "@/lib/workspace-session";
+import { CaseArtifacts } from "./case-artifacts";
 import { canEditCases, CaseError, caseLink, CASE_LINK, SELECT } from "./case-ui";
 
 type Detail =
@@ -134,7 +135,9 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
             ? { ...current, record: { ...current.record, etag: next } } : current);
         }} />
       )}
-      <StatePanel state="unavailable" title="Case artifacts and analysis are unavailable" />
+      <CaseArtifacts workspace={workspace} caseId={id} csrf={csrf} classification={data.data_classification}
+        canUpload={canEditCases(roles) && data.status !== "ARCHIVED"} />
+      <StatePanel state="unavailable" title="Case analysis is unavailable" />
     </div>
   );
 }
