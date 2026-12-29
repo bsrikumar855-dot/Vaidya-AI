@@ -78,3 +78,20 @@ def test_completion_requires_verification_and_review() -> None:
 
 def test_package_is_typed() -> None:
     assert (Path(vaidya_contracts.__file__).parent / "py.typed").exists()
+
+
+def test_a_properly_verified_claim_is_accepted() -> None:
+    """Positive control: the SUPPORTED cases above fail for their stated reason only."""
+    result = example("VerificationResult")
+    citation = {**example("Citation"), "integrity_status": "VALID"}
+    validate(
+        "VerificationResult",
+        {
+            **result,
+            "verdict": "SUPPORTED",
+            "verifier_run_id": result["claim_id"],
+            "errors": [],
+            "execution_mode": "FIXTURE",
+            "supporting_citations": [citation],
+        },
+    )

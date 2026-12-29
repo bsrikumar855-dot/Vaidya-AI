@@ -366,6 +366,27 @@
     "calibrated",
     "method",
     "evaluation_reference"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "calibrated": {
+        "const": true
+       }
+      },
+      "required": [
+       "calibrated"
+      ]
+     },
+     "then": {
+      "properties": {
+       "evaluation_reference": {
+        "type": "string"
+       }
+      }
+     }
+    }
    ]
   },
   "Quantity": {
@@ -623,6 +644,47 @@
       "properties": {
        "errors": {
         "minItems": 1
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "SUCCEEDED"
+       }
+      },
+      "required": [
+       "status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "UNAVAILABLE"
+       }
+      },
+      "required": [
+       "status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "const": "UNAVAILABLE"
        }
       }
      }
@@ -1380,6 +1442,54 @@
        }
       }
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "origin": {
+        "const": "GENERATED"
+       }
+      },
+      "required": [
+       "origin"
+      ]
+     },
+     "then": {
+      "properties": {
+       "requires_review": {
+        "const": true
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "verification_status": {
+        "enum": [
+         "SUPPORTED",
+         "REFUTED",
+         "CONFLICTING"
+        ]
+       }
+      },
+      "required": [
+       "verification_status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "requires_review": {
+        "const": true
+       },
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       }
+      }
+     }
     }
    ]
   },
@@ -1490,8 +1600,8 @@
      }
     },
     "requires_review": {
-     "type": "boolean",
-     "description": "True whenever the object carries clinical content that no human has reviewed."
+     "const": true,
+     "description": "Always true. Approval is recorded in a ReviewRecord and never changes this object."
     }
    },
    "required": [
@@ -1679,8 +1789,8 @@
      }
     },
     "requires_review": {
-     "type": "boolean",
-     "description": "True whenever the object carries clinical content that no human has reviewed."
+     "const": true,
+     "description": "Always true. Approval is recorded in a ReviewRecord and never changes this object."
     }
    },
    "required": [
@@ -1746,6 +1856,31 @@
       "properties": {
        "source_spans": {
         "minItems": 1
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "execution_mode": {
+        "const": "UNAVAILABLE"
+       }
+      },
+      "required": [
+       "execution_mode"
+      ]
+     },
+     "then": {
+      "properties": {
+       "quantity": {
+        "type": "null"
+       },
+       "text_value": {
+        "type": "null"
+       },
+       "confidence": {
+        "type": "null"
        }
       }
      }
@@ -1950,6 +2085,30 @@
        }
       }
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "review_status": {
+        "enum": [
+         "UNREVIEWED",
+         "IN_REVIEW",
+         "REJECTED",
+         "CORRECTION_REQUESTED"
+        ]
+       }
+      },
+      "required": [
+       "review_status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "requires_review": {
+        "const": true
+       }
+      }
+     }
     }
    ]
   },
@@ -2102,6 +2261,25 @@
       "properties": {
        "resolved_by_review_id": {
         "type": "string"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "resolution": {
+        "const": "UNRESOLVED"
+       }
+      },
+      "required": [
+       "resolution"
+      ]
+     },
+     "then": {
+      "properties": {
+       "requires_review": {
+        "const": true
        }
       }
      }
@@ -2500,6 +2678,78 @@
       "properties": {
        "requires_review": {
         "const": true
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "enum": [
+         "FAILED",
+         "ABSTAINED"
+        ]
+       }
+      },
+      "required": [
+       "status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "findings": {
+        "maxItems": 0
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "execution_mode": {
+        "const": "LIVE"
+       }
+      },
+      "required": [
+       "execution_mode"
+      ]
+     },
+     "then": {
+      "properties": {
+       "findings": {
+        "items": {
+         "properties": {
+          "execution_mode": {
+           "const": "LIVE"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "execution_mode": {
+        "const": "FIXTURE"
+       }
+      },
+      "required": [
+       "execution_mode"
+      ]
+     },
+     "then": {
+      "properties": {
+       "findings": {
+        "items": {
+         "properties": {
+          "execution_mode": {
+           "const": "FIXTURE"
+          }
+         }
+        }
        }
       }
      }
@@ -3165,6 +3415,47 @@
        }
       }
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "review_status": {
+        "const": "APPROVED"
+       }
+      },
+      "required": [
+       "review_status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "const": "LIVE"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "state": {
+        "const": "COMPLETED"
+       }
+      },
+      "required": [
+       "state"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       }
+      }
+     }
     }
    ]
   },
@@ -3453,6 +3744,42 @@
        }
       }
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "license": {
+        "properties": {
+         "verified": {
+          "const": true
+         }
+        },
+        "required": [
+         "verified"
+        ]
+       }
+      },
+      "required": [
+       "license"
+      ]
+     },
+     "then": {
+      "properties": {
+       "license": {
+        "properties": {
+         "code": {
+          "type": "string"
+         },
+         "weights": {
+          "type": "string"
+         },
+         "training_data": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -3576,6 +3903,47 @@
       "properties": {
        "errors": {
         "minItems": 1
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "SUCCEEDED"
+       }
+      },
+      "required": [
+       "status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "UNAVAILABLE"
+       }
+      },
+      "required": [
+       "status"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "const": "UNAVAILABLE"
        }
       }
      }
@@ -3782,7 +4150,7 @@
      "items": {
       "type": "string",
       "description": "Rule id such as SAFE-04.",
-      "pattern": "^SAFE-[0-9]{2}$"
+      "pattern": "^SAFE-(0[1-9]|1[0-2])$"
      }
     },
     "reason": {
@@ -3828,6 +4196,33 @@
       "properties": {
        "triggered_rules": {
         "minItems": 1
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "decision": {
+        "const": "ALLOW_FOR_REVIEW"
+       }
+      },
+      "required": [
+       "decision"
+      ]
+     },
+     "then": {
+      "properties": {
+       "triggered_rules": {
+        "items": {
+         "enum": [
+          "SAFE-03",
+          "SAFE-06",
+          "SAFE-07",
+          "SAFE-08",
+          "SAFE-12"
+         ]
+        }
        }
       }
      }
@@ -3962,8 +4357,8 @@
      }
     },
     "requires_review": {
-     "type": "boolean",
-     "description": "True whenever the object carries clinical content that no human has reviewed."
+     "const": true,
+     "description": "Always true. Approval is recorded in a ReviewRecord and never changes this object."
     }
    },
    "required": [
@@ -4080,6 +4475,149 @@
        },
        "confidence": {
         "type": "null"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "verdict": {
+        "const": "SUPPORTED"
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       },
+       "supporting_citations": {
+        "minItems": 1,
+        "items": {
+         "properties": {
+          "integrity_status": {
+           "const": "VALID"
+          },
+          "stance": {
+           "const": "SUPPORTS"
+          }
+         }
+        }
+       },
+       "contradicting_citations": {
+        "maxItems": 0
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "verdict": {
+        "const": "REFUTED"
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       },
+       "contradicting_citations": {
+        "minItems": 1,
+        "items": {
+         "properties": {
+          "integrity_status": {
+           "const": "VALID"
+          },
+          "stance": {
+           "const": "CONTRADICTS"
+          }
+         }
+        }
+       },
+       "supporting_citations": {
+        "maxItems": 0
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "verdict": {
+        "const": "CONFLICTING"
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "enum": [
+         "LIVE",
+         "FIXTURE"
+        ]
+       },
+       "supporting_citations": {
+        "minItems": 1,
+        "items": {
+         "properties": {
+          "integrity_status": {
+           "const": "VALID"
+          },
+          "stance": {
+           "const": "SUPPORTS"
+          }
+         }
+        }
+       },
+       "contradicting_citations": {
+        "minItems": 1,
+        "items": {
+         "properties": {
+          "integrity_status": {
+           "const": "VALID"
+          },
+          "stance": {
+           "const": "CONTRADICTS"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "verdict": {
+        "const": "VERIFIER_UNAVAILABLE"
+       }
+      },
+      "required": [
+       "verdict"
+      ]
+     },
+     "then": {
+      "properties": {
+       "execution_mode": {
+        "const": "UNAVAILABLE"
        }
       }
      }

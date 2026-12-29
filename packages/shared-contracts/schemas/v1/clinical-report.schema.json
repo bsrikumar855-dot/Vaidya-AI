@@ -198,6 +198,30 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "review_status": {
+            "enum": [
+              "UNREVIEWED",
+              "IN_REVIEW",
+              "REJECTED",
+              "CORRECTION_REQUESTED"
+            ]
+          }
+        },
+        "required": [
+          "review_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requires_review": {
+            "const": true
+          }
+        }
+      }
     }
   ]
 }

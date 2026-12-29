@@ -164,8 +164,8 @@
       }
     },
     "requires_review": {
-      "type": "boolean",
-      "description": "True whenever the object carries clinical content that no human has reviewed."
+      "const": true,
+      "description": "Always true. Approval is recorded in a ReviewRecord and never changes this object."
     }
   },
   "required": [
@@ -231,6 +231,31 @@
         "properties": {
           "source_spans": {
             "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "execution_mode": {
+            "const": "UNAVAILABLE"
+          }
+        },
+        "required": [
+          "execution_mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "quantity": {
+            "type": "null"
+          },
+          "text_value": {
+            "type": "null"
+          },
+          "confidence": {
+            "type": "null"
           }
         }
       }

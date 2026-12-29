@@ -513,7 +513,10 @@ class ReviewStatus(StrEnum):
 
 
 class TriggeredRule(RootModel[str]):
-    root: Annotated[str, Field(description="Rule id such as SAFE-04.", pattern="^SAFE-[0-9]{2}$")]
+    root: Annotated[
+        str,
+        Field(description="Rule id such as SAFE-04.", pattern="^SAFE-(0[1-9]|1[0-2])$"),
+    ]
 
 
 class SafetyDecisionDecision(StrEnum):
@@ -1104,9 +1107,9 @@ class ClinicalEntity(BaseModel):
     execution_mode: ExecutionMode
     limitations: list[Limitation]
     requires_review: Annotated[
-        bool,
+        Literal[True],
         Field(
-            description="True whenever the object carries clinical content that no human has reviewed."
+            description="Always true. Approval is recorded in a ReviewRecord and never changes this object."
         ),
     ]
 
@@ -1151,9 +1154,9 @@ class ClinicalObservation(BaseModel):
     execution_mode: ExecutionMode
     limitations: list[Limitation]
     requires_review: Annotated[
-        bool,
+        Literal[True],
         Field(
-            description="True whenever the object carries clinical content that no human has reviewed."
+            description="Always true. Approval is recorded in a ReviewRecord and never changes this object."
         ),
     ]
 
@@ -1604,9 +1607,9 @@ class VerificationResult(BaseModel):
     execution_mode: ExecutionMode
     limitations: list[Limitation]
     requires_review: Annotated[
-        bool,
+        Literal[True],
         Field(
-            description="True whenever the object carries clinical content that no human has reviewed."
+            description="Always true. Approval is recorded in a ReviewRecord and never changes this object."
         ),
     ]
 

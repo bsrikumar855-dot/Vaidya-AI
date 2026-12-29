@@ -522,9 +522,9 @@ export interface ClinicalEntity {
   execution_mode: ExecutionMode;
   limitations: Limitation[];
   /**
-   * True whenever the object carries clinical content that no human has reviewed.
+   * Always true. Approval is recorded in a ReviewRecord and never changes this object.
    */
-  requires_review: boolean;
+  requires_review: true;
 }
 /**
  * Pointer to the exact location in a source artifact that supports a value.
@@ -585,9 +585,9 @@ export interface ClinicalObservation {
   execution_mode: ExecutionMode;
   limitations: Limitation[];
   /**
-   * True whenever the object carries clinical content that no human has reviewed.
+   * Always true. Approval is recorded in a ReviewRecord and never changes this object.
    */
-  requires_review: boolean;
+  requires_review: true;
 }
 export interface Quantity {
   value: number;
@@ -1035,9 +1035,9 @@ export interface VerificationResult {
   execution_mode: ExecutionMode;
   limitations: Limitation[];
   /**
-   * True whenever the object carries clinical content that no human has reviewed.
+   * Always true. Approval is recorded in a ReviewRecord and never changes this object.
    */
-  requires_review: boolean;
+  requires_review: true;
 }
 /**
  * One execution of a named workflow.

@@ -152,6 +152,25 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "resolution": {
+            "const": "UNRESOLVED"
+          }
+        },
+        "required": [
+          "resolution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requires_review": {
+            "const": true
+          }
+        }
+      }
     }
   ]
 }

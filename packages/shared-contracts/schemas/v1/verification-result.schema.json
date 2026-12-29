@@ -128,8 +128,8 @@
       }
     },
     "requires_review": {
-      "type": "boolean",
-      "description": "True whenever the object carries clinical content that no human has reviewed."
+      "const": true,
+      "description": "Always true. Approval is recorded in a ReviewRecord and never changes this object."
     }
   },
   "required": [
@@ -246,6 +246,149 @@
           },
           "confidence": {
             "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "SUPPORTED"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution_mode": {
+            "enum": [
+              "LIVE",
+              "FIXTURE"
+            ]
+          },
+          "supporting_citations": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "integrity_status": {
+                  "const": "VALID"
+                },
+                "stance": {
+                  "const": "SUPPORTS"
+                }
+              }
+            }
+          },
+          "contradicting_citations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "REFUTED"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution_mode": {
+            "enum": [
+              "LIVE",
+              "FIXTURE"
+            ]
+          },
+          "contradicting_citations": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "integrity_status": {
+                  "const": "VALID"
+                },
+                "stance": {
+                  "const": "CONTRADICTS"
+                }
+              }
+            }
+          },
+          "supporting_citations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "CONFLICTING"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution_mode": {
+            "enum": [
+              "LIVE",
+              "FIXTURE"
+            ]
+          },
+          "supporting_citations": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "integrity_status": {
+                  "const": "VALID"
+                },
+                "stance": {
+                  "const": "SUPPORTS"
+                }
+              }
+            }
+          },
+          "contradicting_citations": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "integrity_status": {
+                  "const": "VALID"
+                },
+                "stance": {
+                  "const": "CONTRADICTS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "VERIFIER_UNAVAILABLE"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution_mode": {
+            "const": "UNAVAILABLE"
           }
         }
       }
