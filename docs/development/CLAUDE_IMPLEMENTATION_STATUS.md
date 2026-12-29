@@ -9,18 +9,18 @@ Branch `feature/claude-intelligence`. Last updated 2026-12-29. Research prototyp
 | Engine | Status | What runs | Main gap |
 | --- | --- | --- | --- |
 | E01 Ingestion | PARTIAL | Content sniffing, hash check, limits | No malware scan (platform) |
-| E02 Privacy | PARTIAL | Rule-based identifier scan, redaction, classification | Names without a cue are missed; acceptance "all seeded identifiers or fail" not met; no DICOM redaction |
-| E03 Document | PARTIAL | PDF text layer, rapidocr OCR, lab rows | Degraded scans can still yield wrong digits (18.8% in evaluation); no real table layout |
+| E02 Privacy | PARTIAL | Rule-based identifier scan, redaction, classification | Names without a label, contact or kinship word are missed; no DICOM redaction |
+| E03 Document | PARTIAL | PDF text layer, rapidocr OCR, lab rows | Degraded scans: half the lab values are missed and units are often garbled; no real table layout |
 | E04 Clinical NLP | PARTIAL | Lexicon and context rules (`RULE_BASED_NER`) | Not a trained model; English only |
 | E05 Normalization | PARTIAL | Unit conversion from a small table | Code mapping needs a supplied licensed terminology |
 | E06 Imaging | PARTIAL | Format, DICOM and suitability checks | No model available; `segment_image` not implemented |
 | E07 Research | PARTIAL | PubMed and Europe PMC connectors | One live search and fetch each; all sources stay disabled until their terms are reviewed |
-| E08 Knowledge ingestion | PARTIAL | Licence gate, chunking, versioning | Qdrant not wired |
+| E08 Knowledge ingestion | PARTIAL | Licence gate, chunking, versioning | Qdrant adapter tested in memory only, never against a server |
 | E09 Hybrid RAG | PARTIAL | BM25, fusion, dense when an embedder exists | Embedding model has no manifest; floors are uncalibrated; index in memory |
 | E10 Reranking | PARTIAL | Quality grading; reranker interface | Reranker loaded once, not evaluated, no manifest |
 | E11 Evidence graph | PARTIAL | Build and lineage in memory | No persistence |
 | E12 Citation integrity | PARTIAL | Existence, verbatim, hash, retraction | Acceptance needs platform store |
-| E13 Orchestration | PARTIAL | `start` through LangGraph | `resume` needs a durable checkpoint store; `cancel` is on the facade |
+| E13 Orchestration | PARTIAL | `start` through LangGraph | Resume works with memory and file stores; no database store or job lease; `cancel` is on the facade |
 | E14 Model routing | PARTIAL | Provider and manifest selection | No model manifest is available |
 | E15 Reasoning | PARTIAL | Claim decomposition, cited candidates | Needs a generator provider |
 | E16 Fusion | PARTIAL | Exact code or label linking | No concept map |
@@ -51,7 +51,7 @@ A01 to A08 are PARTIAL: deterministic coordinators with engine permissions, budg
 
 | Command | Result |
 | --- | --- |
-| `uv run pytest -q` | 424 passed, 25 skipped (database and live tests) |
+| `uv run pytest -q` | 468 passed, 25 skipped (database and live tests) |
 | `uv run mypy` and `uv run ruff check .` | Passed |
 | `npm test`, `npm run typecheck` | Passed |
 | `python scripts/dev.py validate` | Passed |
@@ -61,4 +61,4 @@ Independent audit: 15 findings ([report](../audits/INTELLIGENCE_AUDIT_REPORT.md)
 
 ## Not started
 
-CT, MRI, segmentation, dermatology, pathology, voice, multilingual, the other knowledge sources, durable Qdrant indexing, and persistence adapters.
+CT, MRI, segmentation, dermatology, pathology, voice, multilingual, the other knowledge sources and database persistence adapters.
