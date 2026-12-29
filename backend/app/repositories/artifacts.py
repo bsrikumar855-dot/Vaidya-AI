@@ -3,13 +3,13 @@ from contextlib import contextmanager
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Engine, func, select, text, tuple_, update
+from sqlalchemy import ColumnElement, Engine, Select, select, text, tuple_, update
 from sqlalchemy.orm import Session
 
-from app.core.exceptions.errors import AppError
 from app.database.artifact_records import ArtifactRecord
+from app.database.case_records import CaseRecord
 from app.database.models import utcnow
-from vaidya_contracts.models import ErrorCode
+from app.repositories.case_locks import session_lock
 
 
 @contextmanager
@@ -22,36 +22,32 @@ def upload_session(
     db.rollback()
     if not isinstance(bind, Engine):
         raise RuntimeError("Artifact uploads require a PostgreSQL engine.")
-    lock_id = func.hashtextextended(f"artifact:{workspace}:{case}:{user}:{key}", 0)
-    with bind.connect() as connection:
-        acquired = connection.scalar(select(func.pg_try_advisory_lock(lock_id)))
-        connection.commit()
-        if not acquired:
-            raise AppError(
-                409,
-                ErrorCode.CONFLICT,
-                "This artifact upload is in progress.",
-                headers={"Retry-After": "1"},
-            )
-        try:
-            with Session(connection, expire_on_commit=False) as session:
-                yield session
-        finally:
-            try:
-                connection.rollback()
-                connection.execute(select(func.pg_advisory_unlock(lock_id)))
-                connection.commit()
-            except Exception:
-                connection.invalidate()
-                raise
+    with (
+        bind.connect() as connection,
+        session_lock(connection, f"case-storage:{case}", shared=True),
+        session_lock(connection, f"artifact:{workspace}:{case}:{user}:{key}"),
+        Session(connection, expire_on_commit=False) as session,
+    ):
+        yield session
 
 
-def find(db: Session, workspace: UUID, artifact: UUID) -> ArtifactRecord | None:
-    return db.scalar(
-        select(ArtifactRecord).where(
-            ArtifactRecord.workspace_id == workspace, ArtifactRecord.id == artifact
+def find(
+    db: Session, workspace: UUID, artifact: UUID, *, include_erasure: bool = False
+) -> ArtifactRecord | None:
+    query = (
+        select(ArtifactRecord)
+        .join(
+            CaseRecord,
+            (CaseRecord.workspace_id == ArtifactRecord.workspace_id)
+            & (CaseRecord.id == ArtifactRecord.case_id),
         )
+        .where(ArtifactRecord.workspace_id == workspace, ArtifactRecord.id == artifact)
     )
+    if not include_erasure:
+        query = query.where(
+            CaseRecord.erasure_requested_at.is_(None), ArtifactRecord.erasure_requested_at.is_(None)
+        )
+    return db.scalar(query)
 
 
 def list_for_case(
@@ -60,6 +56,7 @@ def list_for_case(
     query = select(ArtifactRecord).where(
         ArtifactRecord.workspace_id == workspace,
         ArtifactRecord.case_id == case,
+        ArtifactRecord.erasure_requested_at.is_(None),
     )
     if before is not None:
         query = query.where(tuple_(ArtifactRecord.created_at, ArtifactRecord.id) < before)
@@ -95,18 +92,39 @@ def _needs_quarantine_cleanup() -> tuple[ColumnElement[bool], ColumnElement[bool
     )
 
 
+def _quarantine_cleanup_rows() -> Select[UUID, UUID, int, str]:
+    return (
+        select(
+            ArtifactRecord.id,
+            ArtifactRecord.case_id,
+            ArtifactRecord.size_bytes,
+            ArtifactRecord.sha256,
+        )
+        .join(
+            CaseRecord,
+            (CaseRecord.id == ArtifactRecord.case_id)
+            & (CaseRecord.workspace_id == ArtifactRecord.workspace_id),
+        )
+        .where(*_needs_quarantine_cleanup(), ArtifactRecord.erasure_requested_at.is_(None))
+    )
+
+
 def pending_quarantine_cleanup(
     db: Session, limit: int, after: UUID | None
-) -> list[tuple[UUID, int, str]]:
-    query = select(ArtifactRecord.id, ArtifactRecord.size_bytes, ArtifactRecord.sha256).where(
-        *_needs_quarantine_cleanup()
-    )
+) -> list[tuple[UUID, UUID, int, str]]:
+    query = _quarantine_cleanup_rows()
     if after is not None:
         query = query.where(ArtifactRecord.id > after)
     return [
-        (artifact, size, digest)
-        for artifact, size, digest in db.execute(query.order_by(ArtifactRecord.id).limit(limit))
+        (artifact, case, size, digest)
+        for artifact, case, size, digest in db.execute(
+            query.order_by(ArtifactRecord.id).limit(limit)
+        )
     ]
+
+
+def can_clear_quarantine(db: Session, artifact: UUID) -> bool:
+    return db.scalar(_quarantine_cleanup_rows().where(ArtifactRecord.id == artifact)) is not None
 
 
 def use_quarantine_cleanup_role(db: Session) -> None:

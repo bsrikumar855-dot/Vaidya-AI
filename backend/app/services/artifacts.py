@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, timedelta
 from uuid import UUID, uuid4
 
@@ -10,9 +12,11 @@ from app.core.exceptions.errors import AppError
 from app.core.policies.pagination import decode_cursor, encode_cursor
 from app.core.telemetry.logging import correlation_id_var
 from app.database.artifact_records import ArtifactRecord
+from app.database.case_records import CaseRecord
 from app.database.models import utcnow
 from app.repositories import artifacts as repository
 from app.repositories.audit import record_event
+from app.repositories.case_locks import case_storage_session
 from app.repositories.membership import lock_workspace_access
 from app.schemas.artifacts import ArtifactPage, ArtifactUpload
 from app.services.artifact_scanner import ScanVerdict, scan_file
@@ -84,7 +88,7 @@ def _case(
     *,
     uploading: bool = False,
     audit_override: bool = True,
-) -> str:
+) -> CaseRecord:
     lock_workspace_access(db, workspace, shared=True)
     roles = scope_case_workspace(db, actor, workspace)
     case = require_visible_case(db, actor, workspace, case_id)
@@ -106,7 +110,7 @@ def _case(
             raise AppError(409, ErrorCode.CONFLICT, "Archived cases cannot receive artifacts.")
     if audit_override and roles.intersection(CASE_ADMINISTRATORS):
         record_access_overrides(db, actor, workspace, [case])
-    return case.data_classification
+    return case
 
 
 def authorize_upload(db: Session, actor: UUID, workspace: UUID, case_id: UUID) -> None:
@@ -173,7 +177,7 @@ def _reserve(
     key: str,
     upload: ArtifactUpload,
 ) -> ArtifactRecord:
-    classification = _case(db, actor, workspace, case_id, uploading=True)
+    classification = _case(db, actor, workspace, case_id, uploading=True).data_classification
     fields = upload.fields
     if fields.data_classification not in (classification, "UNCLASSIFIED"):
         raise AppError(
@@ -184,6 +188,8 @@ def _reserve(
     now = utcnow()
     row = repository.find_retry(db, workspace, case_id, actor, key)
     if row is not None and row.created_at > now - timedelta(hours=24):
+        if row.erasure_requested_at is not None:
+            raise AppError(409, ErrorCode.CONFLICT, "This artifact was requested for erasure.")
         if (row.sha256, row.filename, row.kind, row.modality, row.data_classification) != (
             upload.sha256,
             upload.filename,
@@ -244,7 +250,7 @@ def upload_artifact(
                 storage.promote(quarantine, accepted)
 
             # Recheck the current membership and case ACL before publishing any result.
-            _case(session, actor, workspace, case_id, uploading=True, audit_override=False)
+            case = _case(session, actor, workspace, case_id, uploading=True, audit_override=False)
             if accepted_file:
                 row.validation_status = "ACCEPTED"
             elif verdict == ScanVerdict.REJECTED:
@@ -267,7 +273,7 @@ def upload_artifact(
                 )
             output = _view(row)
             session.commit()
-            if row.validation_status == "ACCEPTED":
+            if row.validation_status == "ACCEPTED" and not case.legal_hold:
                 try:
                     storage.delete(quarantine)
                 except AppError:
@@ -280,31 +286,30 @@ def upload_artifact(
             storage.close()
 
 
+@contextmanager
 def open_download(
     db: Session,
     settings: Settings,
     actor: UUID,
     workspace: UUID,
     artifact: UUID,
-) -> tuple[ObjectStorage, ObjectBody, Artifact]:
-    row = _lookup(db, actor, workspace, artifact, audit_override=False)
-    if row.validation_status != "ACCEPTED":
-        db.commit()
-        raise AppError(409, ErrorCode.CONFLICT, "Only accepted artifacts can be downloaded.")
-    view = _view(row)
-    db.commit()
-    storage = ObjectStorage(settings)
-    try:
-        body = storage.open(f"accepted/{artifact}", view.size_bytes, view.sha256)
-    except BaseException:
-        storage.close()
-        raise
-    try:
-        row = _lookup(db, actor, workspace, artifact)
-        _event(db, actor, row, "downloaded")
-        db.commit()
-    except BaseException:
-        body.close()
-        storage.close()
-        raise
-    return storage, body, view
+) -> Iterator[tuple[ObjectStorage, ObjectBody, Artifact]]:
+    case_id = _lookup(db, actor, workspace, artifact, audit_override=False).case_id
+    with case_storage_session(db, case_id, shared=True) as locked:
+        row = _lookup(locked, actor, workspace, artifact, audit_override=False)
+        if row.validation_status != "ACCEPTED":
+            raise AppError(409, ErrorCode.CONFLICT, "Only accepted artifacts can be downloaded.")
+        view = _view(row)
+        locked.commit()
+        storage = ObjectStorage(settings)
+        try:
+            body = storage.open(f"accepted/{artifact}", view.size_bytes, view.sha256)
+            try:
+                row = _lookup(locked, actor, workspace, artifact)
+                _event(locked, actor, row, "downloaded")
+                locked.commit()
+                yield storage, body, view
+            finally:
+                body.close()
+        finally:
+            storage.close()

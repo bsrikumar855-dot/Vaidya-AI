@@ -19,7 +19,9 @@ def list_cases(
     *,
     include_archived: bool,
 ) -> list[CaseRecord]:
-    query = select(CaseRecord).where(CaseRecord.workspace_id == workspace_id)
+    query = select(CaseRecord).where(
+        CaseRecord.workspace_id == workspace_id, CaseRecord.erasure_requested_at.is_(None)
+    )
     if not include_archived:
         query = query.where(CaseRecord.status != "ARCHIVED")
     if before is not None:
@@ -28,10 +30,15 @@ def list_cases(
     return list(db.scalars(query))
 
 
-def get_case(db: Session, workspace_id: UUID, case_id: UUID) -> CaseRecord | None:
-    return db.scalar(
-        select(CaseRecord).where(CaseRecord.workspace_id == workspace_id, CaseRecord.id == case_id)
+def get_case(
+    db: Session, workspace_id: UUID, case_id: UUID, *, include_erasure: bool = False
+) -> CaseRecord | None:
+    query = select(CaseRecord).where(
+        CaseRecord.workspace_id == workspace_id, CaseRecord.id == case_id
     )
+    if not include_erasure:
+        query = query.where(CaseRecord.erasure_requested_at.is_(None))
+    return db.scalar(query)
 
 
 def reserve_creation(

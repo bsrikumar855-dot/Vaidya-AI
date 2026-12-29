@@ -1030,6 +1030,188 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+    delete:
+      operationId: eraseCase
+      tags:
+      - Cases
+      summary: Request case erasure
+      description: Immediately hides a case and its artifacts. An operator processes queued erasures. An active legal hold blocks new requests.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '202':
+          description: Erasure queued. Backups expire on their configured schedule.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            X-Retention-Notice:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/legal-hold:
+    get:
+      operationId: getCaseLegalHold
+      tags:
+      - Cases
+      summary: Read the legal hold flag
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Whether the hold is active
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: boolean
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    put:
+      operationId: setCaseLegalHold
+      tags:
+      - Cases
+      summary: Set a legal hold
+      description: Suspend deletion for this case, including any queued erasures.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Legal hold updated
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    delete:
+      operationId: releaseCaseLegalHold
+      tags:
+      - Cases
+      summary: Release a legal hold
+      description: Allow pending requests and applicable retention rules to resume.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Legal hold updated
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/artifacts:
     get:
       operationId: listArtifacts
@@ -1220,7 +1402,7 @@ paths:
       tags:
       - Artifacts
       summary: Delete an artifact
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       - SEC-10
@@ -1244,11 +1426,14 @@ paths:
       - $ref: '#/components/parameters/CorrelationId'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
-        '204':
-          description: Done, no body
+        '202':
+          description: Erasure queued. Backups expire on their configured schedule.
           headers:
             X-Correlation-ID:
               $ref: '#/components/headers/CorrelationId'
+            X-Retention-Notice:
+              schema:
+                type: string
         '401':
           $ref: '#/components/responses/E401'
         '403':
@@ -1261,7 +1446,7 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
-      description: Researchers may delete only their own artifacts, before analysis.
+      description: Immediately hides the artifact and queues storage erasure. Researchers may delete only their own artifacts, before analysis. An active legal hold blocks new requests.
   /api/v1/workspaces/{workspace_id}/artifacts/{artifact_id}/content:
     get:
       operationId: downloadArtifact

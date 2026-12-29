@@ -1,11 +1,13 @@
 import os
 from collections.abc import Callable
+from datetime import timedelta
 from hashlib import sha256
 from io import BytesIO
 from uuid import UUID
 
 import httpx
 import pytest
+from botocore.stub import Stubber
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine, select, text, update
@@ -16,12 +18,16 @@ from app.api.v1 import artifacts as artifact_router
 from app.config.settings import Settings
 from app.core.exceptions.errors import AppError
 from app.database import ArtifactRecord, AuditEvent, WorkspaceMember, set_tenant_context
+from app.database.case_records import CaseCreationResponse, CaseMember, CaseRecord
+from app.database.models import utcnow
 from app.main import create_app
+from app.repositories.case_locks import case_storage_session
 from app.schemas.artifacts import UploadFields
 from app.services.artifact_scanner import ScanVerdict, scan_file
 from app.services.artifact_validation import inspect_upload
 from app.services.object_storage import ObjectStorage, verify_round_trip
 from app.services.quarantine_cleanup import reconcile_quarantine
+from app.services.retention import run_retention
 from backend.tests.test_workspaces import client_as as client_as
 from backend.tests.test_workspaces import empty as empty
 from backend.tests.test_workspaces import engine as engine
@@ -103,6 +109,27 @@ def test_scanner_configuration_fails_closed() -> None:
     assert scan_file(Settings(app_env="test"), BytesIO(PDF)) is ScanVerdict.UNAVAILABLE
 
 
+@pytest.mark.parametrize("status", ["Enabled", "Suspended"])
+def test_erasure_refuses_versioned_storage(status: str) -> None:
+    settings = Settings(
+        app_env="test",
+        s3_endpoint_url="http://127.0.0.1:1",
+        s3_access_key_id="fixture-key",
+        s3_secret_access_key="fixture-signing-value",
+    )
+    storage = ObjectStorage(settings)
+    try:
+        with Stubber(storage.client) as stub:
+            stub.add_response(
+                "get_bucket_versioning", {"Status": status}, {"Bucket": storage.bucket}
+            )
+            with pytest.raises(AppError, match="without object versioning"):
+                storage.require_unversioned_bucket()
+            stub.assert_no_pending_responses()
+    finally:
+        storage.close()
+
+
 @pytest.mark.integration
 @requires_s3
 def test_storage_round_trip_and_authenticated_bucket() -> None:
@@ -126,6 +153,233 @@ def test_storage_round_trip_and_authenticated_bucket() -> None:
         check = next(item for item in response.json()["checks"] if item["name"] == "object_storage")
         assert check["status"] == expected
         assert check["required"] is True
+
+
+@pytest.mark.integration
+@needs_database
+@requires_s3
+@requires_clamd
+def test_case_erasure_queue_holds_and_verified_retry(
+    client_as: Callable[[UUID | None], TestClient], engine: Engine, tenants: dict[str, UUID]
+) -> None:
+    workspace = tenants["ws_a"]
+    other_workspace = tenants["ws_b"]
+    actor = tenants["user_a"]
+    admin_id = tenants["user_b"]
+    owner, admin = client_as(actor), client_as(admin_id)
+    settings = storage_settings(scanner=True)
+    owner.app.state.settings = settings
+    with Session(engine) as db, db.begin():
+        db.add(
+            WorkspaceMember(
+                workspace_id=workspace,
+                user_id=admin_id,
+                roles=["admin"],
+                status="ACTIVE",
+            )
+        )
+    case, etag = _case(owner, workspace)
+    case_id = UUID(case.rsplit("/", 1)[1])
+    assert (
+        owner.put(
+            f"{case}/access",
+            headers={"If-Match": etag},
+            json={"restricted": True, "user_ids": [str(actor)]},
+        ).status_code
+        == 200
+    )
+    uploaded = _upload(owner, case)
+    assert uploaded.status_code == 201 and uploaded.json()["validation_status"] == "ACCEPTED"
+    artifact_id = UUID(uploaded.json()["id"])
+    item = f"/api/v1/workspaces/{workspace}/artifacts/{artifact_id}"
+    assert owner.delete(case.replace(str(workspace), str(other_workspace))).status_code == 404
+    assert owner.delete(item.replace(str(workspace), str(other_workspace))).status_code == 404
+    assert admin.get(f"{case}/legal-hold").json() is False
+    assert admin.put(f"{case}/legal-hold").status_code == 403
+
+    with Session(engine) as db, case_storage_session(db, case_id, shared=True):
+        assert owner.delete(case).status_code == 409
+        assert owner.put(f"{case}/legal-hold").status_code == 409
+    assert owner.put(f"{case}/legal-hold").status_code == 204
+    assert admin.get(f"{case}/legal-hold").json() is True
+    assert owner.delete(case).status_code == 409
+    assert owner.delete(item).status_code == 409
+    assert admin.delete(f"{case}/legal-hold").status_code == 403
+    assert owner.delete(f"{case}/legal-hold").status_code == 204
+
+    queued = admin.delete(case)
+    assert queued.status_code == 202
+    assert "backups" in queued.headers["x-retention-notice"]
+    assert owner.get(case).status_code == 404
+    assert owner.get(f"{case}/artifacts").status_code == 404
+    assert owner.get(item).status_code == 404
+    assert owner.get(f"{item}/content").status_code == 404
+    assert _upload(owner, case).status_code == 404
+    root = f"/api/v1/workspaces/{workspace}"
+    assert (
+        owner.post(
+            f"{root}/cases",
+            headers={"Idempotency-Key": "test-artifact-case"},
+            json={
+                "title": "Synthetic artifact case",
+                "subject_pseudonym": "ART-001",
+                "data_classification": "SYNTHETIC",
+            },
+        ).status_code
+        == 404
+    )
+    assert owner.get(f"{root}/cases?include_archived=true").json()["items"] == []
+    assert owner.put(f"{case}/legal-hold").status_code == 204
+
+    digest = sha256(PDF).hexdigest()
+    accepted_key, quarantine_key = f"accepted/{artifact_id}", f"quarantine/{artifact_id}"
+    storage = ObjectStorage(settings)
+    try:
+        storage.put(quarantine_key, BytesIO(PDF), len(PDF), digest)
+        with Session(engine) as db:
+            assert run_retention(db, settings, workspace, apply=True).artifacts_selected == 0
+            assert reconcile_quarantine(db, settings, apply=True).selected == 0
+            assert b"".join(storage.chunks(storage.open(accepted_key, len(PDF), digest))) == PDF
+            assert owner.delete(f"{case}/legal-hold").status_code == 204
+            assert run_retention(db, settings, workspace).artifacts_selected == 1
+            assert run_retention(db, settings, other_workspace, apply=True).artifacts_selected == 0
+
+            bad_settings = settings.model_copy(
+                update={
+                    "s3_secret_access_key": SecretStr("invalid-synthetic-signing-credential"),
+                }
+            )
+            failure = run_retention(db, bad_settings, workspace, apply=True)
+            assert (failure.retry_needed, failure.artifacts_erased, failure.cases_erased) == (
+                1,
+                0,
+                0,
+            )
+            completed = run_retention(db, settings, workspace, apply=True)
+            assert (completed.artifacts_erased, completed.cases_erased, completed.retry_needed) == (
+                1,
+                1,
+                0,
+            )
+            replay = run_retention(db, settings, workspace, apply=True)
+            assert (replay.artifacts_selected, replay.cases_selected) == (0, 0)
+            case_row = db.get(CaseRecord, case_id)
+            artifact_row = db.get(ArtifactRecord, artifact_id)
+            assert case_row is not None and case_row.erased_at is not None
+            assert case_row.title == "Erased case" and case_row.subject_pseudonym != "ART-001"
+            assert artifact_row is not None and artifact_row.erased_at is not None
+            assert artifact_row.filename == "" and artifact_row.sha256 == digest
+            assert db.scalar(select(CaseMember).where(CaseMember.case_id == case_id)) is None
+            assert (
+                db.scalar(
+                    select(CaseCreationResponse).where(CaseCreationResponse.case_id == case_id)
+                )
+                is None
+            )
+            actions = db.scalars(
+                select(AuditEvent.action).where(AuditEvent.case_id == case_id)
+            ).all()
+            assert actions.count("case.erased") == actions.count("artifact.erased") == 1
+            assert actions.count("case.hold_set") == actions.count("case.hold_released") == 2
+        for key in (accepted_key, quarantine_key):
+            with pytest.raises(AppError):
+                storage.open(key, len(PDF), digest)
+        assert admin.delete(case).status_code == 202
+        assert owner.put(f"{case}/legal-hold").status_code == 409
+    finally:
+        for key in (accepted_key, quarantine_key):
+            storage.delete(key)
+        storage.close()
+
+
+@pytest.mark.integration
+@needs_database
+@requires_s3
+def test_artifact_erasure_roles_and_opt_in_quarantine_expiry(
+    client_as: Callable[[UUID | None], TestClient], engine: Engine, tenants: dict[str, UUID]
+) -> None:
+    workspace = tenants["ws_a"]
+    owner, researcher = client_as(tenants["user_a"]), client_as(tenants["user_b"])
+    settings = storage_settings(scanner=False)
+    owner.app.state.settings = researcher.app.state.settings = settings
+    with Session(engine) as db, db.begin():
+        db.add(
+            WorkspaceMember(
+                workspace_id=workspace,
+                user_id=tenants["user_b"],
+                roles=["researcher"],
+                status="ACTIVE",
+            )
+        )
+    case, etag = _case(owner, workspace)
+    assert researcher.delete(case).status_code == 403
+    own = _upload(researcher, case)
+    old = _upload(owner, case)
+    recent = _upload(owner, case, headers={"Idempotency-Key": "recent-artifact-key"})
+    assert all(upload.status_code == 201 for upload in (own, old, recent))
+    own_id, old_id, recent_id = (UUID(upload.json()["id"]) for upload in (own, old, recent))
+    root = f"/api/v1/workspaces/{workspace}/artifacts"
+    assert researcher.delete(f"{root}/{old_id}").status_code == 403
+    restricted = owner.put(
+        f"{case}/access", headers={"If-Match": etag}, json={"restricted": True, "user_ids": []}
+    )
+    assert restricted.status_code == 200
+    assert researcher.delete(f"{root}/{own_id}").status_code == 404
+    assert researcher.get(f"{case}/legal-hold").status_code == 404
+    assert (
+        owner.put(
+            f"{case}/access",
+            headers={"If-Match": restricted.headers["etag"]},
+            json={"restricted": False, "user_ids": []},
+        ).status_code
+        == 200
+    )
+    assert researcher.delete(f"{root}/{own_id}").status_code == 202
+    assert researcher.get(f"{root}/{own_id}").status_code == 404
+    assert researcher.delete(f"{root}/{own_id}").status_code == 202
+    assert _upload(researcher, case).status_code == 409
+    storage = ObjectStorage(settings)
+    try:
+        with Session(engine) as db, db.begin():
+            db.execute(
+                update(ArtifactRecord)
+                .where(ArtifactRecord.id == old_id)
+                .values(created_at=utcnow() - timedelta(days=8))
+            )
+        with Session(engine) as db:
+            assert run_retention(db, settings, workspace, apply=True).artifacts_erased == 1
+            assert _upload(researcher, case).status_code == 409
+            assert owner.get(f"{root}/{old_id}").status_code == 200
+            assert owner.put(f"{case}/legal-hold").status_code == 204
+            assert (
+                run_retention(
+                    db, settings, workspace, apply=True, quarantine_days=7
+                ).artifacts_selected
+                == 0
+            )
+            assert owner.delete(f"{case}/legal-hold").status_code == 204
+            assert run_retention(db, settings, workspace, quarantine_days=7).artifacts_selected == 1
+            assert owner.get(f"{root}/{old_id}").status_code == 200
+            assert (
+                run_retention(
+                    db, settings, workspace, apply=True, quarantine_days=7
+                ).artifacts_erased
+                == 1
+            )
+            assert owner.get(f"{root}/{old_id}").status_code == 404
+            assert owner.get(f"{root}/{recent_id}").status_code == 200
+            assert owner.get(case).status_code == 200
+        digest = sha256(PDF).hexdigest()
+        with pytest.raises(AppError):
+            storage.open(f"quarantine/{old_id}", len(PDF), digest)
+        assert (
+            b"".join(storage.chunks(storage.open(f"quarantine/{recent_id}", len(PDF), digest)))
+            == PDF
+        )
+    finally:
+        for artifact_id in (own_id, old_id, recent_id):
+            storage.delete(f"quarantine/{artifact_id}")
+        storage.close()
 
 
 @pytest.mark.integration

@@ -14,6 +14,7 @@ from app.config.settings import Settings
 from app.core.exceptions.errors import AppError
 from app.database import build_engine
 from app.repositories import artifacts
+from app.repositories.case_locks import case_storage_session
 from app.services.object_storage import ObjectStorage
 
 
@@ -47,17 +48,20 @@ def reconcile_quarantine(
         return result
 
     with closing(ObjectStorage(settings)) as storage:
-        for artifact, size, digest in batch:
-            # Storage I/O runs outside the DB transaction. An accepted row cannot return to
-            # quarantine, and repeated deletes of its staging key are safe.
+        for artifact, case, size, digest in batch:
             try:
-                storage.clear_quarantine(artifact, size, digest)
+                with case_storage_session(db, case, shared=True) as locked:
+                    with locked.begin():
+                        artifacts.use_quarantine_cleanup_role(locked)
+                        if not artifacts.can_clear_quarantine(locked, artifact):
+                            continue
+                    storage.clear_quarantine(artifact, size, digest)
+                    with locked.begin():
+                        artifacts.use_quarantine_cleanup_role(locked)
+                        artifacts.mark_quarantine_cleared(locked, artifact)
             except AppError:
                 result.retry_needed += 1
                 continue
-            with db.begin():
-                artifacts.use_quarantine_cleanup_role(db)
-                artifacts.mark_quarantine_cleared(db, artifact)
             result.confirmed += 1
     return result
 

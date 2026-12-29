@@ -31,6 +31,12 @@ class CaseRecord(Base):
         ),
         Index("ix_cases_workspace_created_by", "workspace_id", "created_by"),
         Index(
+            "ix_cases_erasure_pending",
+            "workspace_id",
+            "id",
+            postgresql_where=text("erasure_requested_at IS NOT NULL AND erased_at IS NULL"),
+        ),
+        Index(
             "ix_cases_workspace_status_updated_at",
             "workspace_id",
             "status",
@@ -48,6 +54,9 @@ class CaseRecord(Base):
     data_classification: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="OPEN", server_default="OPEN")
     restricted: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    legal_hold: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    erasure_requested_at: Mapped[datetime | None]
+    erased_at: Mapped[datetime | None]
     version: Mapped[int] = mapped_column(default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(

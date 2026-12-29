@@ -55,6 +55,14 @@ class ObjectStorage:
         with _storage_errors():
             self.client.head_bucket(Bucket=self.bucket)
 
+    def require_unversioned_bucket(self) -> None:
+        with _storage_errors():
+            configuration = self.client.get_bucket_versioning(Bucket=self.bucket)
+        if "Status" in configuration:
+            raise AppError(
+                409, ErrorCode.CONFLICT, "Erasure requires a bucket without object versioning."
+            )
+
     def put(self, key: str, file: BinaryIO, size: int, digest: str) -> None:
         with _storage_errors():
             self.client.put_object(
@@ -98,8 +106,11 @@ class ObjectStorage:
             checksum.update(chunk)
         if checksum.hexdigest() != digest:
             raise unavailable()
-        self.delete(quarantine)
-        if self._exists(quarantine):
+        self.delete_verified(quarantine)
+
+    def delete_verified(self, key: str) -> None:
+        self.delete(key)
+        if self._exists(key):
             raise unavailable()
 
     def open(self, key: str, size: int, digest: str) -> ObjectBody:

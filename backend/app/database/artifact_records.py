@@ -68,3 +68,5 @@ class ArtifactRecord(Base):
     rejection_error: Mapped[dict[str, Any] | None]
     idempotency_key: Mapped[str | None] = mapped_column(String(128))
     quarantine_cleared_at: Mapped[datetime | None]
+    erasure_requested_at: Mapped[datetime | None]
+    erased_at: Mapped[datetime | None]

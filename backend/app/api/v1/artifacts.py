@@ -3,7 +3,7 @@ from collections.abc import AsyncGenerator, Iterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
@@ -16,7 +16,7 @@ from app.api.v1.workspaces import Database, Identity, WriteIdentity
 from app.config.settings import Settings
 from app.core.exceptions.errors import AppError
 from app.schemas.artifacts import MAX_UPLOAD_BYTES, ArtifactPage, UploadFields
-from app.services import artifacts
+from app.services import artifacts, erasure
 from app.services.artifact_validation import inspect_upload, too_large, unsupported
 from app.services.object_storage import ObjectBody, ObjectStorage
 from vaidya_contracts.models import Artifact, ErrorCode
@@ -147,6 +147,14 @@ def get_artifact(
     return artifacts.get_artifact(db, identity.user_id, workspace_id, artifact_id)
 
 
+@router.delete("/artifacts/{artifact_id}", status_code=202, operation_id="deleteArtifact")
+def delete_artifact(
+    workspace_id: UUID, artifact_id: UUID, db: Database, identity: WriteIdentity
+) -> Response:
+    erasure.request_artifact_erasure(db, identity.user_id, workspace_id, artifact_id)
+    return Response(status_code=202, headers={"X-Retention-Notice": erasure.BACKUP_NOTICE})
+
+
 def download_source(
     workspace_id: UUID,
     artifact_id: UUID,
@@ -154,15 +162,10 @@ def download_source(
     identity: Identity,
     settings: AppSettings,
 ) -> Iterator[tuple[ObjectStorage, ObjectBody, Artifact]]:
-    storage, body, artifact = artifacts.open_download(
+    with artifacts.open_download(
         db, settings, identity.user_id, workspace_id, artifact_id
-    )
-
-    try:
-        yield storage, body, artifact
-    finally:
-        body.close()
-        storage.close()
+    ) as source:
+        yield source
 
 
 @router.get(
