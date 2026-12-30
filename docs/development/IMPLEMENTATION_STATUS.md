@@ -14,7 +14,7 @@ Current phase: **Phase 1 platform core in progress, with independent Phase 2 pla
 | Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
 | Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL. An operator can reconcile redundant copies for accepted uploads |
 | Platform erasure | PARTIAL | Case and artifact requests are queued with owner-managed holds. An operator can process erasure and opt into quarantine expiry. Production scheduling, backups and future analysis stores remain |
-| Document studio | PARTIAL | Accepted case PDFs can be previewed with page navigation and zoom or downloaded through the authenticated gateway. Extraction, OCR warnings and source highlighting remain pending |
+| Document studio | PARTIAL | Accepted case PDFs support inline preview, page navigation, zoom, selectable embedded source text and authenticated downloads. Clinical extraction, OCR warnings and source highlighting remain pending |
 | Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
@@ -22,6 +22,8 @@ Current phase: **Phase 1 platform core in progress, with independent Phase 2 pla
 ## Evidence
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
+
+For the embedded PDF text view, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 166 JavaScript workspace tests and the separate contract checks. PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures were enabled. Three live-provider tests and Compose were skipped. `npm run e2e -w @vaidya/frontend` passed 56 desktop and mobile tests, including keyboard access, page changes, plain-text markup handling and reuse of the protected download. Two live Keycloak browser tests were skipped.
 
 For the PRD mapping and inline viewer, the [PRD backlog map](PRD_BACKLOG_MAP.md) was checked against the repository requirement and task IDs. `scripts/dev.py check --skip-compose` passed with 499 Python tests, 3 live-provider skips, 166 JavaScript workspace tests and the separate contract checks. The Python run used disposable PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. `npm run e2e -w @vaidya/frontend -- document-viewer.spec.ts shell.spec.ts` passed 54 desktop and mobile tests. The standalone server served its packaged PDF font assets and refused an unsupported resource path. `npm audit --omit=dev` reported zero vulnerabilities. Compose was skipped because Docker was unavailable.
 

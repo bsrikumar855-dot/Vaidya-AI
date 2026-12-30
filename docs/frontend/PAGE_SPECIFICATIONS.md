@@ -171,7 +171,7 @@ Module: M04. Requirements: FR-0401 to FR-0405.
 | Empty | No document chosen: pick one from the case. Nothing extracted: says so without implying a normal result. |
 | Error | Unreadable or encrypted file: reason and next step. |
 | Unavailable | Document stays readable when extraction engines are down. |
-| Accessibility | Text layer exposed; every highlight has a textual page and quote; keyboard page navigation. |
+| Accessibility | The viewer offers selectable embedded text for the current page and keyboard page navigation. Source highlights will include a textual page and quote. |
 | Animation | Highlight outlines and scrolls into view. |
 | Responsive | Below 1024 px a switch shows one pane at a time. |
 | Acceptance criteria | Every value reaches its span; unreadable values show no number; negated and uncertain findings are worded as such; original and normalized units are both visible. |

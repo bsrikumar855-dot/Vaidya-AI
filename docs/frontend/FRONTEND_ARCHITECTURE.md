@@ -52,7 +52,7 @@ Rules for feature work:
 
 `next.config.ts` sets the static headers. `src/proxy.ts` requires a request nonce for scripts, refuses framing and limits connections and browser workers to the same origin. `style-src` allows React inline styles.
 
-Document Studio fetches accepted PDF bytes through the private artifact download gateway. PDF.js renders a single page to a bounded canvas in the browser with a same-origin parser worker. The preview excludes interactive annotations, XFA and WebAssembly. Its only auxiliary resources are the character maps and fonts from the installed PDF.js package. Access to the PDF is checked again when retrieving its bytes. Use the protected download for the original PDF and assistive readers.
+Document Studio fetches accepted PDF bytes through the private artifact download gateway. PDF.js renders a single page to a bounded canvas in the browser with a same-origin parser worker. The keyboard-accessible reading view streams a bounded amount of embedded text for the current page and presents it as selectable plain text. It uses the same PDF bytes and cancels the read when the page changes or the reading view closes. The preview excludes interactive annotations, XFA and WebAssembly. Its only auxiliary resources are the character maps and fonts from the installed PDF.js package. Access to the PDF is checked again when retrieving its bytes. The protected download delivers the original PDF.
 
 ## Building a planned page
 

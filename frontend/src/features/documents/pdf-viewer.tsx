@@ -6,6 +6,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { callWorkspaceApi } from "@/lib/workspace-session";
+import { PdfSourceText } from "./pdf-source-text";
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const MAX_CANVAS_EDGE = 4096;
@@ -134,6 +135,7 @@ function PdfPages({ document, annotationMode, initialPage }: {
         className="max-h-[70vh] min-w-0 overflow-auto border border-line bg-surface p-2">
         <PdfPage key={`${page}/${zoom}`} document={document} page={page} zoom={zoom} annotationMode={annotationMode} />
       </div>
+      <PdfSourceText document={document} page={page} />
     </div>
   );
 }

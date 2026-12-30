@@ -12,12 +12,15 @@ const metadata = {
 
 function fixturePdf() {
   const mark = "0 0 0 rg 10 10 30 30 re f\n";
+  const text = "BT /F1 8 Tf 10 65 Td (<strong>Synthetic text</strong>) Tj 0 -12 Td (Second source line) Tj ET\n";
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << >> /Contents 5 0 R >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 7 0 R >> >> /Contents [5 0 R 6 0 R] >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 160 120] /Resources << >> /Contents 5 0 R >>",
     `<< /Length ${mark.length} >>\nstream\n${mark}endstream`,
+    `<< /Length ${text.length} >>\nstream\n${text}endstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
   let body = "%PDF-1.4\n";
   const offsets = objects.map((object, index) => {
@@ -25,8 +28,9 @@ function fixturePdf() {
     body += `${index + 1} 0 obj\n${object}\nendobj\n`;
     return String(offset).padStart(10, "0");
   });
-  return Buffer.from(body + `xref\n0 6\n0000000000 65535 f \n${offsets.map((offset) => `${offset} 00000 n \n`).join("")}`
-    + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF\n`);
+  const size = objects.length + 1;
+  return Buffer.from(body + `xref\n0 ${size}\n0000000000 65535 f \n${offsets.map((offset) => `${offset} 00000 n \n`).join("")}`
+    + `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF\n`);
 }
 
 test("renders a protected PDF and supports navigation, zoom and page links", async ({ page }) => {
@@ -71,6 +75,34 @@ test("withholds the preview when artifact content access is revoked", async ({ p
   await page.goto(selection);
   await expect(page.getByText("PDF preview unavailable")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.getByText("Read source text")).toHaveCount(0);
+});
+
+test("reads the current page's embedded text as plain text and identifies a page without text", async ({ page }) => {
+  let contentRequests = 0;
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, (route) => {
+    contentRequests += 1;
+    return route.fulfill({ body: fixturePdf() });
+  });
+  await page.goto(selection);
+  const disclosure = page.getByText("Read source text", { exact: true });
+  await expect(disclosure).toBeVisible();
+  await expect(page.getByRole("region", { name: "Source text for page 1" })).toHaveCount(0);
+  await disclosure.focus();
+  await disclosure.press("Enter");
+  const first = page.getByRole("region", { name: "Source text for page 1" });
+  await expect(first.getByText(/<strong>Synthetic text<\/strong>\s+Second source line/)).toBeVisible();
+  await expect(first.locator("strong")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(first).toHaveCount(0);
+  const second = page.getByRole("region", { name: "Source text for page 2" });
+  await expect(second.getByText("No embedded text found on this page")).toBeVisible();
+  await expect(page.getByRole("img", { name: "PDF page 2" })).toBeVisible();
+  await disclosure.press("Enter");
+  await expect(second).toHaveCount(0);
+  expect(contentRequests).toBe(1);
 });
 
 test("reports an unreadable PDF without displaying a page", async ({ page }) => {
