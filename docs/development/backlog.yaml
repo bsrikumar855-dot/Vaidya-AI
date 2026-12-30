@@ -1161,14 +1161,16 @@ tasks:
     priority: P0
     complexity: L
     owner: codex
-    requirements: [FR-0405, FR-0402]
+    requirements: [FR-0302, FR-0405, FR-0402]
     covers: [/documents]
     depends_on: [FRONTEND-003, BACKEND-011]
     modules: [frontend/src/features/documents]
-    contracts: [ClinicalObservation]
+    contracts: [Artifact, ClinicalObservation]
     description: PDF viewer with extraction panel and source highlighting.
     deliverable: Documents route
     acceptance:
+      - Authorized users can browse and upload PDFs from Document Studio for a selected case
+      - Quarantined PDFs stay unavailable to preview and read-only and archived cases have no upload action
       - Accepted case PDFs render inline with page navigation, zoom and links to a page
       - Denied content and invalid PDFs show an explicit unavailable or error state
       - Embedded source text for the selected page can be read with a keyboard and pages without text have an explicit empty state
@@ -1176,6 +1178,7 @@ tasks:
       - Selecting a value highlights its span
       - Unreadable values are visibly marked
     tests:
+      - Playwright case PDF listing, upload, quarantine, preview and denied access
       - Playwright PDF preview, controls, access denial and invalid PDF
       - Playwright embedded source text and image-only page states
       - Playwright internal bookmarks, unavailable destinations and documents without bookmarks
@@ -1187,6 +1190,7 @@ tasks:
       - Desktop and mobile Playwright tests exercise inline rendering of a synthetic PDF, page navigation, zoom, page links, revoked content access and invalid input.
       - Desktop and mobile Playwright tests use the keyboard to open embedded source text, verify literal markup stays plain text and verify the empty state after navigating to a page without text.
       - Desktop and mobile Playwright tests follow named and direct PDF bookmarks, keep external and unresolved destinations inactive and retain page navigation without an outline.
+      - Desktop and mobile Playwright tests verify case-scoped PDF upload, multipart metadata, idempotent retry, quarantine visibility and preview after acceptance.
 
   - id: INTEGRATION-003
     title: Document vertical slice

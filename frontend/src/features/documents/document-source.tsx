@@ -4,7 +4,7 @@ import { ApiRequestError } from "@vaidya/api-client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { StatePanel } from "@/components/ui/state-panel";
-import { caseLink, CASE_LINK } from "@/features/cases/case-ui";
+import { caseDocumentsLink, caseLink, CASE_LINK } from "@/features/cases/case-ui";
 import { callWorkspaceApi, isObject, parseWorkspaceResponse } from "@/lib/workspace-session";
 import { PdfViewer } from "./pdf-viewer";
 
@@ -40,7 +40,10 @@ export function DocumentSource({ workspace, caseId, artifactId, initialPage = 1 
 
   return (
     <div className="grid min-w-0 gap-4">
-      <Link href={caseLink(workspace, caseId)} className={`w-fit ${CASE_LINK}`}>Back to case</Link>
+      <nav aria-label="Document navigation" className="flex flex-wrap gap-4">
+        <Link href={caseLink(workspace, caseId)} className={CASE_LINK}>Back to case</Link>
+        <Link href={caseDocumentsLink(workspace, caseId)} className={CASE_LINK}>Case documents</Link>
+      </nav>
       {!state && <StatePanel state="loading" title="Loading document source" />}
       {state?.status === "unavailable" && <StatePanel state="unavailable" title="Document source unavailable" />}
       {state?.status === "error" && <StatePanel state="error" title="Document source could not be loaded" />}

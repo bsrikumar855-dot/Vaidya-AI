@@ -52,7 +52,7 @@ The PRD and repository reuse several NFR numbers for different subjects. Use the
 | --- | --- |
 | §§4–5, 20–21, 27 Repository foundation, architecture and ownership | FOUNDATION-001–009 and the [ownership matrix](OWNERSHIP_MATRIX.md). Proposed technologies and service boundaries follow the accepted ADRs. |
 | §§12–15 API, contracts, jobs and persistence | FOUNDATION-002, FOUNDATION-006, INTEGRATION-001–002, BACKEND-001–018 and BACKEND-020. Use the [versioned API contract](../api/openapi.yaml) and the [database schema](../database/DATABASE_SCHEMA.md) to reconcile proposed endpoints and tables. |
-| §16 Frontend | FOUNDATION-004 and FRONTEND-001–018. The PDF viewer, page navigation and zoom belong to FRONTEND-005. Extracted results, OCR warnings and source-linked highlighting also require BACKEND-011 and INTEGRATION-003. |
+| §16 Frontend | FOUNDATION-004 and FRONTEND-001–018. Case-scoped PDF uploads, the PDF viewer, page navigation and zoom belong to FRONTEND-005. Upload validation uses BACKEND-006 and SECURITY-002. Extracted results, OCR warnings and source-linked highlighting also require BACKEND-011 and INTEGRATION-003. |
 | §17 Safety and verification | SAFE-01–SAFE-12, SEC-12, ENGINE-012, ENGINE-018–020, ENGINE-022, SECURITY-006, TEST-003. |
 | §18 Privacy and governance | SEC-01–SEC-13, BACKEND-001–006, SECURITY-001–007, DEVOPS-002–004. Deployment and processing policy decisions remain in [blockers](BLOCKERS.md). |
 | §§22–23, 28–29 Milestones, testing, traceability and release | FOUNDATION-009, TEST-001–003, ENGINE-023 and INTEGRATION-001–007. Map exit gates through these tasks. PRD timeline estimates and proposed targets carry no implementation or verification status. |

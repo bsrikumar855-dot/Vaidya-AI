@@ -10,7 +10,7 @@ import { archiveCase, readCase, updateCase, type CaseUpdate, type VersionedCase 
 import { loadSession } from "@/lib/workspace-session";
 import { CaseArtifacts } from "./case-artifacts";
 import { BACKUP_NOTICE, CaseRetention } from "./case-retention";
-import { canEditCases, CaseError, caseLink, CASE_LINK, SELECT } from "./case-ui";
+import { canEditCases, CaseError, caseDocumentsLink, caseLink, CASE_LINK, SELECT } from "./case-ui";
 
 type Detail =
   | { state: "loading" }
@@ -148,6 +148,7 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
       )}
       <CaseArtifacts workspace={workspace} caseId={id} csrf={csrf} classification={data.data_classification}
         canUpload={canEditCases(roles) && data.status !== "ARCHIVED"} canErase={canManageRetention} />
+      <Link href={caseDocumentsLink(workspace, id)} className={CASE_LINK}>Open Document Studio</Link>
       {canManageRetention && <CaseRetention key={id} workspace={workspace} caseId={id} csrf={csrf}
         owner={roles.includes("owner")} onErasure={() => setDetail({ state: "erasure", csrf, owner: roles.includes("owner") })} />}
       <StatePanel state="unavailable" title="Case analysis is unavailable" />

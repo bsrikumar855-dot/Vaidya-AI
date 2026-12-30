@@ -2,13 +2,13 @@
 
 import type { Artifact, ClinicalCase } from "@vaidya/shared-contracts";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { callWorkspaceApi, isObject, parseWorkspaceResponse } from "@/lib/workspace-session";
 import { actionError } from "@/lib/membership-api";
 import { BACKUP_NOTICE } from "./case-retention";
-import { CASE_LINK, SELECT } from "./case-ui";
+import { caseDocumentsLink, CASE_LINK, SELECT } from "./case-ui";
 
 type FileRecord = Pick<Artifact, "id" | "filename" | "size_bytes" | "validation_status" | "data_classification">
   & Partial<Pick<Artifact, "kind" | "media_type">>;
@@ -42,12 +42,19 @@ function fileStatus(item: FileRecord): string {
     ? "Quarantined pending classification" : "Quarantined pending validation";
 }
 
+function isPdf(item: FileRecord): boolean {
+  return item.kind === "CLINICAL_DOCUMENT" && item.media_type === "application/pdf";
+}
+
 type Props = {
   workspace: string; caseId: string; csrf: string;
   classification: ClinicalCase["data_classification"]; canUpload: boolean; canErase: boolean;
 };
 
-function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, canErase }: Props) {
+function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, canErase, pdfOnly = false }: Props & {
+  pdfOnly?: boolean;
+}) {
+  const fieldId = useId();
   const [page, setPage] = useState<ArtifactPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -58,6 +65,7 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, can
   const request = useRef<{ file: File; kind: string; classification: string; key: string } | null>(null);
   const base = `/workspaces/${encodeURIComponent(workspace)}`;
   const path = `${base}/cases/${encodeURIComponent(caseId)}/artifacts`;
+  const visible = pdfOnly ? page?.items.filter(isPdf) : page?.items;
 
   useEffect(() => {
     const abort = new AbortController();
@@ -70,12 +78,12 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, can
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (pdfOnly && (loading || !page))) return;
     const form = event.currentTarget;
     const input = form.elements.namedItem("artifact");
     const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
     const values = new FormData(form);
-    const document = values.get("kind") === "document";
+    const document = pdfOnly || values.get("kind") === "document";
     const kind = document ? "CLINICAL_DOCUMENT" : "MEDICAL_IMAGE";
     const level = values.get("unclassified") === "on" ? "UNCLASSIFIED" : classification;
     if (!file?.size || file.size > (document ? 50 : 200) * MIB) {
@@ -154,24 +162,26 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, can
 
   return (
     <div className="mt-4 grid max-w-3xl gap-4">
-      {loading && <StatePanel state="loading" title="Loading artifacts" />}
+      {loading && <StatePanel state="loading" title={pdfOnly ? "Loading case PDFs" : "Loading artifacts"} />}
       {notice && <p role="status">{notice}</p>}
       {error && <StatePanel state="error" title="Artifact request failed" description={error}>
         <Button variant="secondary" className="mt-2" disabled={loading || busy} onClick={() => {
+          if (pdfOnly) setPage(null);
           setError(""); setLoading(true); setReload((current) => current + 1);
-        }}>Reload artifacts</Button>
+        }}>{pdfOnly ? "Reload case PDFs" : "Reload artifacts"}</Button>
       </StatePanel>}
-      {page?.items.length === 0 && <StatePanel state="empty" title="No artifacts yet" />}
-      {page && page.items.length > 0 && <ul className="divide-y divide-line border-y border-line">
-        {page.items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+      {visible?.length === 0 && <StatePanel state="empty"
+        title={pdfOnly ? (page?.next_cursor ? "No PDFs in the loaded results" : "No PDFs in this case") : "No artifacts yet"} />}
+      {!!visible?.length && <ul aria-label={pdfOnly ? "Case PDFs" : "Case artifacts"} className="divide-y divide-line border-y border-line">
+        {visible.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             <p className="break-all font-medium">{item.filename}</p>
             <p className="text-sm text-muted">{formatSize(item.size_bytes)} · {fileStatus(item)}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {item.validation_status === "ACCEPTED" && item.kind === "CLINICAL_DOCUMENT" && item.media_type === "application/pdf" && (
+            {item.validation_status === "ACCEPTED" && isPdf(item) && (
               <Link className={CASE_LINK} aria-label={`View source for ${item.filename}`}
-                href={`/documents?${new URLSearchParams({ workspace, case: caseId, artifact: item.id })}`}>View source</Link>
+                href={caseDocumentsLink(workspace, caseId, item.id)}>View source</Link>
             )}
             {item.validation_status === "ACCEPTED" && (
               <a className={CASE_LINK} href={`/api/v1${base}/artifacts/${encodeURIComponent(item.id)}/content`}
@@ -191,27 +201,34 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, can
       </ul>}
       {page?.next_cursor && <Button variant="secondary" className="w-fit" disabled={busy} onClick={() => {
         if (page.next_cursor) void more(page.next_cursor);
-      }}>Load more artifacts</Button>}
-      {canUpload && <form className="grid max-w-lg gap-3 border-t border-line pt-4" onSubmit={(event) => void upload(event)}>
-        <h3 className="text-lg font-semibold">Upload artifact</h3>
-        <div className="grid gap-1">
-          <label htmlFor="artifact-kind">File type</label>
-          <select id="artifact-kind" name="kind" className={SELECT} disabled={busy}>
-            <option value="document">PDF document</option><option value="image">PNG or JPEG image</option>
-          </select>
-        </div>
-        <div className="grid gap-1">
-          <label htmlFor="artifact-file">Artifact file</label>
-          <input id="artifact-file" className="max-w-full" name="artifact" type="file" accept=".pdf,.png,.jpg,.jpeg" required disabled={busy} />
-        </div>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="unclassified" disabled={busy} /> Hold as unclassified
-        </label>
-        <p className="text-sm text-muted">Upload synthetic or licensed, de-identified files only. Downloading requires a clean malware scan.</p>
-        <Button type="submit" className="w-fit" disabled={busy}>{busy ? "Uploading…" : "Upload artifact"}</Button>
-      </form>}
+      }}>{pdfOnly ? "Load more results" : "Load more artifacts"}</Button>}
+      {canUpload && (!pdfOnly || (!loading && page)) && (
+        <form className="grid max-w-lg gap-3 border-t border-line pt-4" onSubmit={(event) => void upload(event)}>
+          <h3 className="text-lg font-semibold">{pdfOnly ? "Upload PDF" : "Upload artifact"}</h3>
+          {!pdfOnly && <div className="grid gap-1">
+            <label htmlFor={`${fieldId}-kind`}>File type</label>
+            <select id={`${fieldId}-kind`} name="kind" className={SELECT} disabled={busy}>
+              <option value="document">PDF document</option><option value="image">PNG or JPEG image</option>
+            </select>
+          </div>}
+          <div className="grid gap-1">
+            <label htmlFor={`${fieldId}-file`}>{pdfOnly ? "PDF file" : "Artifact file"}</label>
+            <input id={`${fieldId}-file`} className="max-w-full" name="artifact" type="file"
+              accept={pdfOnly ? "application/pdf,.pdf" : ".pdf,.png,.jpg,.jpeg"} required disabled={busy} />
+          </div>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="unclassified" disabled={busy} /> Hold as unclassified
+          </label>
+          <p className="text-sm text-muted">Upload synthetic or licensed, de-identified files only. Downloading requires a clean malware scan.</p>
+          <Button type="submit" className="w-fit" disabled={busy}>{busy ? "Uploading…" : pdfOnly ? "Upload PDF" : "Upload artifact"}</Button>
+        </form>
+      )}
     </div>
   );
+}
+
+export function CasePdfArtifacts(props: Omit<Props, "canErase">) {
+  return <ArtifactPanel {...props} canErase={false} pdfOnly />;
 }
 
 export function CaseArtifacts(props: Props) {

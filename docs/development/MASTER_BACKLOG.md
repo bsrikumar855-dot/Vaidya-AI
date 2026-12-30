@@ -735,14 +735,14 @@ Submit document analyses and read observations, entities and tables.
 
 PDF viewer with extraction panel and source highlighting.
 
-- Requirements: FR-0405, FR-0402
+- Requirements: FR-0302, FR-0405, FR-0402
 - Delivers: `/documents`
 - Depends on: FRONTEND-003, BACKEND-011
 - Modules: `frontend/src/features/documents`
-- Contracts: ClinicalObservation
+- Contracts: Artifact, ClinicalObservation
 - Deliverable: Documents route
-- Acceptance: Accepted case PDFs render inline with page navigation, zoom and links to a page; Denied content and invalid PDFs show an explicit unavailable or error state; Embedded source text for the selected page can be read with a keyboard and pages without text have an explicit empty state; Internal PDF bookmarks can be opened by keyboard and external or unresolved destinations remain inactive; Selecting a value highlights its span; Unreadable values are visibly marked
-- Tests: Playwright PDF preview, controls, access denial and invalid PDF; Playwright embedded source text and image-only page states; Playwright internal bookmarks, unavailable destinations and documents without bookmarks; Playwright document flow
+- Acceptance: Authorized users can browse and upload PDFs from Document Studio for a selected case; Quarantined PDFs stay unavailable to preview and read-only and archived cases have no upload action; Accepted case PDFs render inline with page navigation, zoom and links to a page; Denied content and invalid PDFs show an explicit unavailable or error state; Embedded source text for the selected page can be read with a keyboard and pages without text have an explicit empty state; Internal PDF bookmarks can be opened by keyboard and external or unresolved destinations remain inactive; Selecting a value highlights its span; Unreadable values are visibly marked
+- Tests: Playwright case PDF listing, upload, quarantine, preview and denied access; Playwright PDF preview, controls, access denial and invalid PDF; Playwright embedded source text and image-only page states; Playwright internal bookmarks, unavailable destinations and documents without bookmarks; Playwright document flow
 - Blockers: Extraction, OCR warnings and source highlighting require BACKEND-011 and the approved durable execution schema.
 
 ### INTEGRATION-003 — Document vertical slice

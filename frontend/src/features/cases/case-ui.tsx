@@ -11,6 +11,12 @@ export function caseLink(workspace: string, id?: string): string {
   return id ? `/cases/${encodeURIComponent(id)}?${query}` : `/cases?${query}`;
 }
 
+export function caseDocumentsLink(workspace: string, caseId: string, artifact?: string): string {
+  const query = new URLSearchParams({ workspace, case: caseId });
+  if (artifact) query.set("artifact", artifact);
+  return `/documents?${query}`;
+}
+
 export function canEditCases(roles: readonly string[]): boolean {
   return roles.some((role) => ["owner", "admin", "clinician_reviewer", "researcher"].includes(role));
 }

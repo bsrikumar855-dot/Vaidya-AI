@@ -4,11 +4,24 @@ const workspace = "5013ccb7-5894-408f-9523-c42161600bd5";
 const caseId = "86fc6fa4-3deb-414e-8c43-29e8aa7eb398";
 const artifact = "61559dbf-76af-4894-b491-694d039c5cd5";
 const selection = `/documents?workspace=${workspace}&case=${caseId}&artifact=${artifact}`;
+const caseDocuments = `/documents?workspace=${workspace}&case=${caseId}`;
+const caseApi = `/api/v1/workspaces/${workspace}/cases/${caseId}`;
 const artifactApi = `/api/v1/workspaces/${workspace}/artifacts/${artifact}`;
 const metadata = {
   id: artifact, workspace_id: workspace, case_id: caseId, filename: "synthetic.pdf",
   kind: "CLINICAL_DOCUMENT", media_type: "application/pdf", validation_status: "ACCEPTED",
 };
+const caseData = {
+  id: caseId, workspace_id: workspace, title: "Synthetic document case", subject_pseudonym: "synthetic-subject",
+  status: "OPEN", data_classification: "SYNTHETIC", version: 1, updated_at: "2030-01-01T00:00:00Z",
+};
+
+function session(roles: string[]) {
+  return {
+    user_id: "synthetic-reader", display_name: "Synthetic reader", expires_at: "2030-01-01T00:00:00Z",
+    csrf_token: "test-csrf", memberships: [{ workspace_id: workspace, roles }],
+  };
+}
 
 function fixturePdf(withBookmarks = false) {
   const mark = "0 0 0 rg 10 10 30 30 re f\n";
@@ -89,6 +102,95 @@ test("withholds the preview when artifact content access is revoked", async ({ p
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.getByText("Read source text")).toHaveCount(0);
   await expect(page.getByText("Document bookmarks")).toHaveCount(0);
+});
+
+test("opens a case PDF list and previews an upload only after acceptance", async ({ page }) => {
+  const attachApi = `${caseApi}/artifacts`;
+  const uploads: { key: string | null; body: string | null; csrf: string | null }[] = [];
+  const row = { ...metadata, filename: "synthetic-upload.pdf", data_classification: "SYNTHETIC", size_bytes: fixturePdf().length };
+  await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: session(["researcher"]) }));
+  await page.route(`**${caseApi}`, (route) => route.fulfill({ headers: { ETag: '"1"' }, json: caseData }));
+  await page.route(`**${attachApi}*`, async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      uploads.push({
+        key: await request.headerValue("idempotency-key"), body: request.postData(),
+        csrf: await request.headerValue("x-csrf-token"),
+      });
+      await route.fulfill({ status: 201, json: { ...row, validation_status: uploads.length === 1 ? "PENDING" : "ACCEPTED" } });
+      return;
+    }
+    const next = new URL(request.url()).searchParams.get("cursor");
+    await route.fulfill({ json: next ? { items: [], next_cursor: null } : {
+      items: [{ ...row, id: "synthetic-image", kind: "MEDICAL_IMAGE", media_type: "image/png", filename: "synthetic.png" }],
+      next_cursor: "next-page",
+    } });
+  });
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: row }));
+  await page.route(`**${artifactApi}/content`, (route) => route.fulfill({ body: fixturePdf() }));
+
+  await page.goto(`/cases/${caseId}?workspace=${workspace}`);
+  await page.getByRole("link", { name: "Open Document Studio" }).click();
+  await expect(page.getByRole("heading", { name: caseData.title })).toBeVisible();
+  await expect(page.getByText("No PDFs in the loaded results")).toBeVisible();
+  await expect(page.getByText("synthetic.png")).toHaveCount(0);
+  await page.getByRole("button", { name: "Load more results" }).click();
+  await expect(page.getByText("No PDFs in this case")).toBeVisible();
+
+  const chooser = page.getByLabel("PDF file");
+  await expect(chooser).toHaveAttribute("accept", "application/pdf,.pdf");
+  await chooser.setInputFiles({ name: row.filename, mimeType: "application/pdf", buffer: fixturePdf() });
+  const submit = page.getByRole("button", { name: "Upload PDF" });
+  await submit.click();
+  await expect(page.getByRole("list", { name: "Case PDFs" }).getByText("Quarantined pending validation")).toBeVisible();
+  const preview = page.getByRole("link", { name: `View source for ${row.filename}` });
+  await expect(preview).toHaveCount(0);
+  await submit.click();
+  await expect(preview).toBeVisible();
+  expect(uploads).toHaveLength(2);
+  expect(uploads[0]?.key).toBeTruthy();
+  expect(uploads[1]?.key).toBe(uploads[0]?.key);
+  expect(uploads[1]?.csrf).toBe("test-csrf");
+  expect(uploads[1]?.body).toMatch(/name="kind"\r?\n\r?\nCLINICAL_DOCUMENT/);
+  expect(uploads[1]?.body).toMatch(/name="modality"\r?\n\r?\nDOCUMENT/);
+  expect(uploads[1]?.body).toMatch(/name="data_classification"\r?\n\r?\nSYNTHETIC/);
+  await preview.click();
+  await expect(page.getByRole("img", { name: "PDF page 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Case documents" })).toHaveAttribute("href", caseDocuments);
+});
+
+for (const { roles, status } of [{ roles: ["viewer"], status: "OPEN" }, { roles: ["owner"], status: "ARCHIVED" }]) {
+  test(`lists PDFs in an ${status.toLowerCase()} case with the ${roles[0]} role and keeps upload unavailable`, async ({ page }) => {
+    await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: session(roles) }));
+    await page.route(`**${caseApi}`, (route) => route.fulfill({ headers: { ETag: '"1"' }, json: { ...caseData, status } }));
+    await page.route(`**${caseApi}/artifacts`, (route) => route.fulfill({ json: { items: [], next_cursor: null } }));
+    await page.goto(caseDocuments);
+    await expect(page.getByText("No PDFs in this case")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Upload PDF" })).toHaveCount(0);
+  });
+}
+
+test("does not list or offer uploads when the case cannot be accessed", async ({ page }) => {
+  let listRequests = 0;
+  await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: session(["researcher"]) }));
+  await page.route(`**${caseApi}`, (route) => route.fulfill({ status: 404 }));
+  await page.route(`**${caseApi}/artifacts`, (route) => {
+    listRequests += 1;
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto(caseDocuments);
+  await expect(page.getByText("The requested resource is unavailable")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload PDF" })).toHaveCount(0);
+  expect(listRequests).toBe(0);
+});
+
+test("keeps upload unavailable if artifact access is denied after the case loads", async ({ page }) => {
+  await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: session(["researcher"]) }));
+  await page.route(`**${caseApi}`, (route) => route.fulfill({ headers: { ETag: '"1"' }, json: caseData }));
+  await page.route(`**${caseApi}/artifacts`, (route) => route.fulfill({ status: 404 }));
+  await page.goto(caseDocuments);
+  await expect(page.getByText("Artifact request failed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload PDF" })).toHaveCount(0);
 });
 
 test("opens internal PDF bookmarks and leaves external and broken destinations inactive", async ({ page }) => {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { routeMetadata } from "@/components/ui/development-page";
 import { StatePanel } from "@/components/ui/state-panel";
 import { CASE_LINK } from "@/features/cases/case-ui";
+import { CaseDocuments } from "@/features/documents/case-documents";
 import { DocumentSource } from "@/features/documents/document-source";
 import { correlationReference } from "@/lib/auth-proxy";
 
@@ -25,8 +26,10 @@ export default async function Page({
       {workspace && caseId && artifactId ? (
         <DocumentSource key={`${workspace}/${caseId}/${artifactId}`} workspace={workspace} caseId={caseId}
           artifactId={artifactId} initialPage={initialPage} />
+      ) : workspace && caseId && query.artifact === undefined ? (
+        <CaseDocuments key={`${workspace}/${caseId}`} workspace={workspace} caseId={caseId} />
       ) : (
-        <StatePanel state="empty" title="Choose a PDF from a case" description="Open the case’s Artifacts section and select an available PDF.">
+        <StatePanel state="empty" title="Choose a case" description="Open Document Studio from a case to find or upload its PDFs.">
           <Link href="/cases" className={`${CASE_LINK} mt-3 inline-block`}>Browse cases</Link>
         </StatePanel>
       )}
