@@ -1,6 +1,6 @@
 # Product Requirements Document
 
-**Status:** provisional baseline, version 0.1. No separate PRD was found in the repository, so this document organizes the [Phase 0 master brief](source/PHASE_0_MASTER_BRIEF.md). It has not been reconciled with any fuller PRD (blocker B-04 in [BLOCKERS.md](../development/BLOCKERS.md)).
+**Status:** Provisional repository baseline, version 0.1. This document organizes the [Phase 0 master brief](source/PHASE_0_MASTER_BRIEF.md). Reconciliation with the [Vaidya AI Master PRD v2.0](source/Vaidya_AI_Master_PRD.pdf) is pending.
 
 The binding requirement texts are in [requirements.yaml](requirements.yaml). This page explains scope; the pages below add detail.
 
