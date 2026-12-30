@@ -27,6 +27,8 @@ for (const route of ROUTES) {
         await expect(page.getByText(/The case request could not be completed|Sign in to access cases/)).toBeVisible();
       } else if (route.path === "/cases/[id]") {
         await expect(page.getByRole("link", { name: "Choose a case from the workspace list" })).toBeVisible();
+      } else if (route.path === "/documents") {
+        await expect(page.getByRole("link", { name: "Browse cases" })).toBeVisible();
       } else if (route.path === "/admin") {
         await expect(page.getByText(/Workspace administration unavailable|Sign in to administer a workspace/)).toBeVisible();
       } else {

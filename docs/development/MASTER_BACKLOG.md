@@ -731,7 +731,7 @@ Submit document analyses and read observations, entities and tables.
 
 ### FRONTEND-005 — Document studio
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity L
+**PARTIAL** · owner codex · priority P0 · V1 · complexity L
 
 PDF viewer with extraction panel and source highlighting.
 
@@ -743,7 +743,7 @@ PDF viewer with extraction panel and source highlighting.
 - Deliverable: Documents route
 - Acceptance: Selecting a value highlights its span; Unreadable values are visibly marked
 - Tests: Playwright document flow
-- Blockers: None
+- Blockers: PDF rendering and source highlighting are pending. Extraction results require BACKEND-011 and the approved durable execution schema.
 
 ### INTEGRATION-003 — Document vertical slice
 

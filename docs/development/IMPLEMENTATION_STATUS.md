@@ -1,6 +1,6 @@
 # Implementation Status
 
-Current phase: **Phase 1 platform core in progress.** The owner approved the foundation on 2026-12-29. Current platform evidence is in the [Codex status](CODEX_IMPLEMENTATION_STATUS.md) and [platform audit](../audits/PLATFORM_AUDIT_REPORT.md). The [master backlog](MASTER_BACKLOG.md) tracks acceptance per task, and [traceability](REQUIREMENTS_TRACEABILITY.md) tracks function, test and release evidence separately.
+Current phase: **Phase 1 platform core in progress, with independent Phase 2 platform work underway.** The owner approved the foundation on 2026-12-29. Current platform evidence is in the [Codex status](CODEX_IMPLEMENTATION_STATUS.md) and [platform audit](../audits/PLATFORM_AUDIT_REPORT.md). The [master backlog](MASTER_BACKLOG.md) tracks acceptance per task, and [traceability](REQUIREMENTS_TRACEABILITY.md) tracks function, test and release evidence separately.
 
 ## Summary
 
@@ -14,6 +14,7 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 | Authentication, workspaces and cases | PARTIAL | Implemented core APIs and screens, verified in-app invitations, role administration and restricted cases. Live Keycloak, retention and future-resource permission checks remain |
 | Artifact transport | PARTIAL | Private storage, quarantine and restricted-case downloads verified against native SeaweedFS, test-signature ClamAV and PostgreSQL. An operator can reconcile redundant copies for accepted uploads |
 | Platform erasure | PARTIAL | Case and artifact requests are queued with owner-managed holds. An operator can process erasure and opt into quarantine expiry. Production scheduling, backups and future analysis stores remain |
+| Document studio | PARTIAL | Accepted PDFs open from case artifacts and download through the authenticated gateway. PDF rendering, extraction and source highlighting remain pending |
 | Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
@@ -21,6 +22,8 @@ Current phase: **Phase 1 platform core in progress.** The owner approved the fou
 ## Evidence
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
+
+On `feature/codex-phase2`, `scripts/dev.py check --skip-compose` passed lint, type checks, Python and JavaScript tests, contract checks, the production build and repository validation. The full Python suite passed 499 tests with disposable PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Three live-provider tests were skipped. The JavaScript workspace suites passed 166 tests, including 10 source navigation, access and artifact gateway tests. The Document studio landing page passed Playwright smoke tests on desktop and mobile. Docker Compose verification was skipped because Docker was unavailable.
 
 The generated API client passed TypeScript 6 type checking and request tests. Its isolated generation dependencies reported zero vulnerabilities in npm audit. The pinned compatibility command accepted identical schemas and failed on a fixture with the case route removed. The first hosted compatibility comparison requires a base revision with a generated snapshot.
 

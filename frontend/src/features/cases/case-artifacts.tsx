@@ -1,6 +1,7 @@
 "use client";
 
 import type { Artifact, ClinicalCase } from "@vaidya/shared-contracts";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
@@ -9,7 +10,8 @@ import { actionError } from "@/lib/membership-api";
 import { BACKUP_NOTICE } from "./case-retention";
 import { CASE_LINK, SELECT } from "./case-ui";
 
-type FileRecord = Pick<Artifact, "id" | "filename" | "size_bytes" | "validation_status" | "data_classification">;
+type FileRecord = Pick<Artifact, "id" | "filename" | "size_bytes" | "validation_status" | "data_classification">
+  & Partial<Pick<Artifact, "kind" | "media_type">>;
 interface ArtifactPage { items: FileRecord[]; next_cursor: string | null }
 
 function isFile(value: unknown): value is FileRecord {
@@ -167,6 +169,10 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, can
             <p className="text-sm text-muted">{formatSize(item.size_bytes)} · {fileStatus(item)}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            {item.validation_status === "ACCEPTED" && item.kind === "CLINICAL_DOCUMENT" && item.media_type === "application/pdf" && (
+              <Link className={CASE_LINK} aria-label={`View source for ${item.filename}`}
+                href={`/documents?${new URLSearchParams({ workspace, case: caseId, artifact: item.id })}`}>View source</Link>
+            )}
             {item.validation_status === "ACCEPTED" && (
               <a className={CASE_LINK} href={`/api/v1${base}/artifacts/${encodeURIComponent(item.id)}/content`}
                 download={item.filename} aria-label={`Download ${item.filename}`}>Download</a>

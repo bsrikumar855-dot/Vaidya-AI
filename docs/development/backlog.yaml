@@ -1157,7 +1157,7 @@ tasks:
     title: Document studio
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: L
     owner: codex
@@ -1173,8 +1173,10 @@ tasks:
       - Unreadable values are visibly marked
     tests:
       - Playwright document flow
-    blockers: []
-    evidence: []
+    blockers:
+      - PDF rendering and source highlighting are pending. Extraction results require BACKEND-011 and the approved durable execution schema.
+    evidence:
+      - The case artifact list opens accepted PDFs in Document studio. Component tests cover protected downloads and withheld documents after a mismatch or denied access.
 
   - id: INTEGRATION-003
     title: Document vertical slice
