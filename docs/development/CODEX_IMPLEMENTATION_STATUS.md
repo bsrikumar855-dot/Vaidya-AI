@@ -2,6 +2,8 @@
 
 Phase 1 checkpoint on `feature/codex-platform`, based on owner-approved foundation `4130adc4476090da5d320e02ae9dc05c49936ae9`. Task acceptance and requirement IDs are tracked in the [master backlog](MASTER_BACKLOG.md). The [platform audit](../audits/PLATFORM_AUDIT_REPORT.md) records route and verification coverage.
 
+The independent Phase 2 capabilities fix is on `feature/codex-phase2`. The API reports registry status and operation readiness with its current dependencies. Engine and agent execution remain unavailable through the API. All 92 platform API and OpenAPI contract tests passed locally. Worker integration follows ADR-0021 approval and the durable jobs and execution migrations.
+
 | Task | Status | Delivered | Remaining |
 | --- | --- | --- | --- |
 | BACKEND-001 · FR-0101, SEC-01 | PARTIAL | OIDC code flow with PKCE, verified ID tokens, revocable opaque sessions, CSRF checks, audit events and local Keycloak realm | Run the real provider browser flow and complete operational rate limiting |

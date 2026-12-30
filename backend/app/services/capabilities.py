@@ -4,11 +4,14 @@ import logging
 
 import httpx
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from app import __version__
 from app.config.settings import Settings
 from app.domain.modules import MODULES
 from app.schemas.platform import Capabilities, Capability
+from intelligence.contracts.base import BaseEngine
+from intelligence.contracts.engine import NotImplementedEngine, build_engine
 from intelligence.registry import load_agents, load_engines
 from vaidya_contracts import CONTRACT_VERSION, ContractError, parse
 from vaidya_contracts.models import ImplementationStatus, ModelManifest, ModelManifestAvailability
@@ -18,7 +21,34 @@ DISCLAIMER = (
     "Vaidya AI is a research and educational platform. It is not a validated diagnostic system "
     "or an approved medical device."
 )
-_REASON = "Specified, not implemented. No medical functionality exists in this release."
+_EXECUTION_PENDING = "Platform execution is not enabled."
+
+
+def _engine_reasons() -> dict[str, str]:
+    # The API has no worker service bindings. This check does not execute engines or
+    # import the workflow runtime. A missing optional engine dependency affects only that engine.
+    reasons = {}
+    for spec in load_engines():
+        try:
+            engine = build_engine(spec.id)
+            if isinstance(engine, NotImplementedEngine):
+                reasons[spec.id] = "No engine operations are implemented."
+            elif isinstance(engine, BaseEngine):
+                supported = engine.operations()
+                ready = sum(
+                    operation in supported and engine.check_operation(operation).ready
+                    for operation in spec.operations
+                )
+                reasons[spec.id] = (
+                    f"{ready} of {len(spec.operations)} operations ready with the API's current "
+                    f"dependencies. {_EXECUTION_PENDING}"
+                )
+        except ImportError as exc:
+            logger.debug(
+                "engine readiness unavailable",
+                extra={"fields": {"engine": spec.id, "error": type(exc).__name__}},
+            )
+    return reasons
 
 
 async def _models(settings: Settings) -> list[Capability]:
@@ -52,10 +82,21 @@ async def _models(settings: Settings) -> list[Capability]:
 
 
 async def get_capabilities(settings: Settings) -> Capabilities:
+    engine_reasons = await run_in_threadpool(_engine_reasons)
+
     def describe(
         id_: str, name: str, kind: str, release: str, status: ImplementationStatus
     ) -> Capability:
-        working = status is ImplementationStatus.WORKING
+        available = kind == "module" and status is ImplementationStatus.WORKING
+        reason = None
+        if kind == "engine":
+            reason = engine_reasons.get(
+                id_, f"Engine readiness could not be determined. {_EXECUTION_PENDING}"
+            )
+        elif kind == "agent":
+            reason = "Platform agent execution is not enabled."
+        elif not available:
+            reason = "This module is not available through the platform."
         return Capability.model_validate(
             {
                 "id": id_,
@@ -63,8 +104,8 @@ async def get_capabilities(settings: Settings) -> Capabilities:
                 "kind": kind,
                 "release": release,
                 "status": status,
-                "available": working,
-                "reason": None if working else _REASON,
+                "available": available,
+                "reason": reason,
             }
         )
 
