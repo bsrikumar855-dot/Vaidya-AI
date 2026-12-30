@@ -23,6 +23,7 @@ from intelligence.contracts.services import LLMResponse
 from intelligence.engines.model_routing.engine import same_model
 from intelligence.engines.safety.inputs import one
 from intelligence.prompts import data_block, load
+from intelligence.providers.literature.text import looks_like_instructions
 from intelligence.providers.llm.base import ProviderError
 from intelligence.providers.llm.policy import external_refusal
 from vaidya_contracts.models import (
@@ -273,6 +274,12 @@ class VerificationEngine(BaseEngine):
                 continue
             if stance == "SUPPORTS" and not numbers <= set(_NUMBER.findall(quote)):
                 notes["NUMBER_NOT_IN_QUOTE"] = "A number in the claim is absent from the quote."
+                continue
+            if looks_like_instructions(chunk.text):
+                notes["INSTRUCTION_LIKE_PASSAGE"] = (
+                    "A passage that reads as an instruction was ignored."
+                )
+                weak_against = weak_against or stance != "SUPPORTS"
                 continue
             if not _substantive(quote, claim.text):
                 notes["QUOTE_TOO_WEAK"] = "A quote too short or unrelated to the claim was ignored."

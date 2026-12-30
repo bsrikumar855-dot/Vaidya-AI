@@ -1,13 +1,14 @@
 # Orchestration (E13)
 
-Only `state/` has code: `advance()` moves a `WorkflowState` through the shared state machine and rejects illegal transitions.
+`graph/` drives the workflows with LangGraph and checkpoints and resumes them; `workflows/` defines
+them; `state/advance()` moves a `WorkflowState` through the shared state machine.
 
-| Directory | Planned content |
+| Directory | Content |
 | --- | --- |
-| `graph/` | LangGraph graph construction and the mandatory-step check |
-| `state/` | State transitions (exists) |
-| `routing/` | Conditional edges: continue, abstain, fail |
-| `checkpoints/` | PostgreSQL checkpoint store, resume and cancel |
+| `graph/` | Runner, safety gate call, checkpoint sealing and validation |
+| `state/` | State transitions |
+| `routing/` | Planned: conditional edges |
+| `checkpoints/` | [Checkpoint behaviour](checkpoints/README.md) |
 | `workflows/` | One definition per workflow in [WORKFLOWS.md](../../docs/architecture/WORKFLOWS.md) |
 
-LangGraph is proposed and not installed. Design: [AGENT_ORCHESTRATION.md](../../docs/intelligence/AGENT_ORCHESTRATION.md).
+Design: [AGENT_ORCHESTRATION.md](../../docs/intelligence/AGENT_ORCHESTRATION.md).

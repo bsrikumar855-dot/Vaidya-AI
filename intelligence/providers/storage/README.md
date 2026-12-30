@@ -1,3 +1,10 @@
-# Storage provider
+# Storage providers
 
-Planned: S3-compatible reads and writes that verify the artifact's SHA-256. Receives object keys from the platform and never builds public URLs. Owner: Claude Code. Status: NOT_STARTED.
+- `memory.py`: in-memory artifact and evidence stores for tests and local runs.
+- `vectors.py`: the in-memory `VectorIndex` (the default) and the one indexing routine.
+- `qdrant.py`: the Qdrant `VectorIndex`. Tested only with `QdrantClient(":memory:")`, never against
+  a real server. One collection per embedding model; holds ids, text hashes and vectors only.
+- `checkpoints.py`: in-memory and JSON-file `CheckpointStore`. Checkpoints hold clinical content.
+- `model_client.py`: HTTP client for model-service.
+
+Not started: S3-compatible object storage and a PostgreSQL checkpoint store.

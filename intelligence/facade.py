@@ -2,6 +2,7 @@
 
 intel = Intelligence(Services(artifacts=..., evidence=...))
 outcome = intel.analyze(analysis_request)        # any AnalysisType except REPORT
+outcome = intel.resume(analysis_request, run_id) # after a crash; needs Services.checkpoints
 report = intel.report(outcome, title="...")
 """
 
@@ -47,22 +48,54 @@ class Intelligence:
         if request.analysis_type.value not in WORKFLOWS:
             raise ValueError(f"no workflow for {request.analysis_type.value}; use report()")
         self._check_inputs(request, inputs or {})
+        return self._drive(
+            request,
+            job_id,
+            inputs=inputs,
+            allow_external_providers=allow_external_providers,
+            data_classification=data_classification,
+        )
+
+    def resume(
+        self,
+        request: AnalysisRequest,
+        run_id: UUID,
+        *,
+        allow_external_providers: bool = False,
+        job_id: UUID | None = None,
+        data_classification: str | None = None,
+    ) -> WorkflowOutcome:
+        """Continue an interrupted run from its checkpoint. `request` is the original one.
+
+        Raises CheckpointError for an unknown, foreign, altered or finished run.
+        """
+        parse(AnalysisRequest, request.model_dump(mode="json"))
+        return self._drive(
+            request,
+            job_id,
+            resume_run_id=run_id,
+            allow_external_providers=allow_external_providers,
+            data_classification=data_classification,
+        )
+
+    def _drive(
+        self, request: AnalysisRequest, job_id: UUID | None, **options: Any
+    ) -> WorkflowOutcome:
         key = job_id or request.id
         outer = self.services.cancelled
+        ids = {key}  # a resumed run also answers to the job id restored from its checkpoint
         services = Services(
-            **{**self.services.__dict__, "cancelled": lambda: key in self._cancelled or outer()}
+            **{
+                **self.services.__dict__,
+                "cancelled": lambda: bool(ids & self._cancelled) or outer(),
+            }
         )
         try:
-            return WorkflowRunner(
-                request,
-                services,
-                inputs=inputs,
-                allow_external_providers=allow_external_providers,
-                job_id=job_id,
-                data_classification=data_classification,
-            ).run()
+            runner = WorkflowRunner(request, services, job_id=job_id, **options)
+            ids.add(runner.job_id)
+            return runner.run()
         finally:
-            self._cancelled.discard(key)
+            self._cancelled -= ids
 
     def cancel(self, job_id: UUID) -> None:
         """Ask a running job (job_id, or request id) to stop before its next step."""

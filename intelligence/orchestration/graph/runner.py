@@ -1,17 +1,24 @@
-"""Drives a registered workflow as a LangGraph loop with budgets, checkpoints and the safety gate."""
+"""Drives a registered workflow as a LangGraph loop with budgets, checkpoints and the safety gate.
+
+With Services.checkpoints set, state is saved around every engine call, so another process can
+resume an interrupted run. A completed call is not repeated; one in flight at a crash is.
+The safety gate is never checkpointed as done: it runs in whichever process finishes the run.
+"""
 
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, TypedDict
 from uuid import UUID, uuid4
 
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from intelligence.agents.runtime import AgentSession
 from intelligence.contracts.build import dump, error, now, record
 from intelligence.contracts.engine import NO_USAGE, run_engine
 from intelligence.contracts.services import Services
+from intelligence.orchestration.graph import checkpoint
 from intelligence.orchestration.workflows.definitions import WORKFLOW_IDS, WORKFLOWS, Context, Step
 from vaidya_contracts import assert_transition
 from vaidya_contracts.models import (
@@ -27,6 +34,7 @@ from vaidya_contracts.models import (
     JobEvent,
     JobState,
     WorkflowRun,
+    WorkflowState,
 )
 
 VERSION = "0.1.0"
@@ -50,7 +58,7 @@ class WorkflowOutcome:
 
 
 class WorkflowRunner:
-    """One instance per run. The graph checkpoints after every step under the workflow run id."""
+    """One instance per run. Pass resume_run_id to continue an interrupted run."""
 
     def __init__(
         self,
@@ -61,6 +69,7 @@ class WorkflowRunner:
         allow_external_providers: bool = False,
         job_id: UUID | None = None,
         data_classification: str | None = None,
+        resume_run_id: UUID | None = None,
     ) -> None:
         self.request = request
         self.services = services
@@ -92,6 +101,126 @@ class WorkflowRunner:
         self.max_cost = request.budget.max_cost_usd
         self.max_ms = request.budget.max_wall_time_ms
         self.max_steps = request.budget.max_agent_steps
+        self.cursor = 0
+        self.item = 0  # calls already completed within the current step
+        self.produced = False
+        self.inflight: str | None = None  # agent whose call has not returned
+        self.seq = 0
+        self.lost = 0  # calls a dead worker started and never finished
+        if services.checkpoints is not None:
+            checkpoint.require_key(services)  # fail before spending anything
+        self.resuming = resume_run_id is not None
+        if resume_run_id is not None:
+            saved = checkpoint.open_checkpoint(services, request, resume_run_id, len(self.steps))
+            if job_id is not None and str(job_id) != saved["job_id"]:
+                raise checkpoint.CheckpointError(
+                    ErrorCode.VALIDATION_FAILED, "The checkpoint was made for another job."
+                )
+            self._restore(resume_run_id, saved)
+
+    # -- checkpoints -------------------------------------------------------------------------
+
+    def _save(self) -> None:
+        store = self.services.checkpoints
+        if store is None:
+            return
+        self.seq += 1
+        elapsed = int((time.monotonic() - self.clock) * 1000)
+        body = {
+            "format": checkpoint.FORMAT,
+            "workspace_id": str(self.request.workspace_id),
+            "case_id": str(self.request.case_id) if self.request.case_id else None,
+            "run_id": str(self.run_id),
+            "job_id": str(self.job_id),
+            "request_sha256": checkpoint.request_digest(self.request),
+            "state": self.state.value,
+            "workflow_state": dump(self._workflow_state(elapsed)),
+            "cursor": self.cursor,
+            "item": self.item,
+            "produced": self.produced,
+            "inflight": self.inflight,
+            "seq": self.seq,
+            "lost": self.lost,
+            "elapsed_ms": elapsed,
+            "started_at": self.started_at.isoformat(),
+            "cost_usd": self.cost,
+            "tokens": self.tokens,
+            "context": self.context,
+            "events": [dump(e) for e in self.events],
+            "results": [dump(r) for r in self.results],
+            "errors": [dump(e) for e in self.errors],
+            "step_log": [
+                s | {"run_id": str(s["run_id"]) if s["run_id"] else None} for s in self.step_log
+            ],
+            "sessions": {
+                agent: {
+                    "steps": s.steps,
+                    "cost_usd": s.cost_usd,
+                    "attempts": s.attempts,
+                    "input_tokens": s.input_tokens,
+                    "output_tokens": s.output_tokens,
+                    "timed_out": s.timed_out,
+                    "over_budget": s.over_budget,
+                    "tools": s.tools,
+                    "results": [str(r.run_id) for r in s.results],
+                }
+                for agent, s in self.sessions.items()
+            },
+        }
+        sealed = checkpoint.seal(body, checkpoint.require_key(self.services))
+        store.save(self.request.workspace_id, self.run_id, sealed)
+
+    def _restore(self, run_id: UUID, saved: dict[str, Any]) -> None:
+        self.run_id, self.job_id = run_id, UUID(saved["job_id"])
+        self.state = JobState(saved["state"])
+        self.cursor, self.item = saved["cursor"], saved["item"]
+        self.produced, self.seq = saved["produced"], saved["seq"]
+        # Budgets carry over: time, money and calls already used stay used.
+        self.clock = time.monotonic() - saved["elapsed_ms"] / 1000
+        self.started_at = datetime.fromisoformat(saved["started_at"])
+        self.cost, self.tokens = saved["cost_usd"], list(saved["tokens"])
+        self.context = saved["context"]
+        self.context.pop("decisions", None)  # only the safety gate of this process may decide
+        self.events = [JobEvent.model_validate(e) for e in saved["events"]]
+        self.results = [EngineResult.model_validate(r) for r in saved["results"]]
+        self.errors = [EngineError.model_validate(e) for e in saved["errors"]]
+        self.step_log = [
+            s | {"run_id": UUID(s["run_id"]) if s["run_id"] else None} for s in saved["step_log"]
+        ]
+        by_id = {str(r.run_id): r for r in self.results}
+        for agent, data in saved["sessions"].items():
+            found = [by_id[i] for i in data.pop("results")]
+            self.sessions[agent] = AgentSession(agent, self.services, results=found, **data)
+        # A lost call counts against the run's step budget, so a crash loop is bounded. It does
+        # not count against the agent's own cap, which is sized for one uninterrupted pass.
+        self.lost = saved["lost"] + bool(saved["inflight"])
+
+    def _workflow_state(self, elapsed_ms: int) -> WorkflowState:
+        """The contract view of the checkpoint: references only."""
+        used = self.lost + sum(s.steps for s in self.sessions.values())
+        return record(
+            WorkflowState,
+            _Envelope(self.request),
+            "workflow",
+            VERSION,
+            workflow_run_id=self.run_id,
+            state=self.state,
+            steps=self.step_log,
+            checkpoint_seq=self.seq,
+            budget_remaining={
+                "cost_usd": max(0.0, self.max_cost - self.cost),
+                "wall_time_ms": max(0, self.max_ms - elapsed_ms),
+                "agent_steps": max(0, self.max_steps - used),
+            },
+            observation_ids=[o["id"] for o in self.context["observations"]],
+            claim_ids=[c["id"] for c in self.context["claims"]],
+            contradiction_ids=[c["id"] for c in self.context["contradictions"]],
+            safety_decision_id=None,
+            errors=self.errors,
+            execution_mode=ExecutionMode.LIVE
+            if any(r.status in RAN for r in self.results)
+            else ExecutionMode.UNAVAILABLE,
+        )
 
     # -- envelopes ---------------------------------------------------------------------------
 
@@ -154,8 +283,9 @@ class WorkflowRunner:
 
     def _node(self, graph_state: GraphState) -> GraphState:
         cursor = graph_state["cursor"]
-        step = self.steps[cursor]
-        halted = not self._run_step(step)
+        halted = not self._run_step(self.steps[cursor])
+        self.cursor, self.item, self.produced = cursor + 1, 0, False
+        self._save()
         return {"cursor": cursor + 1, "halted": halted}
 
     def _run_step(self, step: Step) -> bool:
@@ -168,9 +298,8 @@ class WorkflowRunner:
             return True
         if step.verifying and self.state is JobState.PROCESSING:
             self.move(JobState.VERIFYING)
-        produced = False
-        for item in items:
-            used = sum(s.steps for s in self.sessions.values())
+        for item in items[self.item :]:
+            used = self.lost + sum(s.steps for s in self.sessions.values())
             if (
                 used >= self.max_steps
                 or self.cost > self.max_cost
@@ -185,7 +314,10 @@ class WorkflowRunner:
                 step.engine, step.operation, step.payload(self.context, item)
             )
             before = session.cost_usd
+            self.inflight = step.agent
+            self._save()
             result = session.call(request)
+            self.inflight = None
             self.cost += session.cost_usd - before
             if result is None:
                 code = ErrorCode.TIMEOUT if session.timed_out else ErrorCode.BUDGET_EXCEEDED
@@ -197,7 +329,7 @@ class WorkflowRunner:
             self.tokens[0] += result.usage.input_tokens
             self.tokens[1] += result.usage.output_tokens
             ran = result.status in RAN
-            produced |= ran
+            self.produced |= ran
             self._collect(result)
             self.event("step_completed" if ran else "step_failed", result.status.value, step.engine)
             status = (
@@ -208,10 +340,12 @@ class WorkflowRunner:
                 else result.status.value
             )
             self._log(step, status, result.run_id, 1)
+            self.item += 1
+            self._save()
         if self.services.cancelled():
             self.stop(JobState.CANCELLED, ErrorCode.CANCELLED, "The run was cancelled.")
             return False
-        if step.essential and not produced:
+        if step.essential and not self.produced:
             last = self.results[-1]
             abstained = last.status in (
                 EngineRunStatus.ABSTAINED,
@@ -268,6 +402,39 @@ class WorkflowRunner:
         ctx["contradictions"] += out.get("contradictions", [])
         ctx.setdefault("outputs", {})[f"{result.engine_id}.{result.provenance.parent_ids[0]}"] = out
 
+    def _recheck_sources(self) -> None:
+        """Sources retracted since they were read (a resumed run) no longer support anything."""
+        store, ctx = self.services.evidence, self.context
+        if store is None:
+            return
+
+        def records(value: Any) -> Iterator[dict[str, Any]]:
+            if isinstance(value, dict):
+                yield value
+                for child in value.values():
+                    yield from records(child)
+            elif isinstance(value, list):
+                for child in value:
+                    yield from records(child)
+
+        def retracted(source_id: Any) -> bool:
+            source = store.source(UUID(str(source_id)))
+            return source is not None and source.retracted is True
+
+        cited = [r for r in records(ctx) if "evidence_chunk_id" in r and "integrity_status" in r]
+        stale = {e["id"] for e in ctx["evidence"] if retracted(e["evidence_source_id"])}
+        for citation in cited:
+            chunk = store.chunk(UUID(str(citation["evidence_chunk_id"])))
+            if chunk is not None and retracted(chunk.evidence_source_id):
+                stale.add(str(chunk.id))
+        if not stale:
+            return
+        for citation in cited:
+            if str(citation["evidence_chunk_id"]) in stale:
+                citation["integrity_status"] = "INVALID"
+        ctx["evidence"] = [e for e in ctx["evidence"] if e["id"] not in stale]
+        ctx["chunk_ids"] = [e["id"] for e in ctx["evidence"]]
+
     def _gate(self) -> None:
         """Every run that produced subjects passes E22. A gate failure fails the job."""
         ctx = self.context
@@ -281,6 +448,7 @@ class WorkflowRunner:
             self.stop(JobState.ABSTAINED, ErrorCode.BUDGET_EXCEEDED, "Run budget exhausted.")
             ctx["budget_exceeded"] = True
             return
+        self._recheck_sources()
         subjects = ctx["claims"] or ctx["observations"]
         if not subjects:
             if ctx["evidence"] or self.request.analysis_type.value in (
@@ -312,24 +480,24 @@ class WorkflowRunner:
             self.move(target)
 
     def run(self) -> WorkflowOutcome:
-        self.move(JobState.VALIDATING)
-        self.move(JobState.PROCESSING)
+        if not self.resuming:
+            self.move(JobState.VALIDATING)
+            self.move(JobState.PROCESSING)
+            self._save()
         graph = StateGraph(GraphState)
         graph.add_node("step", self._node)  # type: ignore[call-overload]
         graph.add_edge(START, "step")
         graph.add_conditional_edges(
             "step", lambda s: END if s["halted"] or s["cursor"] >= len(self.steps) else "step"
         )
-        app = graph.compile(checkpointer=InMemorySaver())
-        app.invoke(
-            {"cursor": 0, "halted": False},
-            {
-                "configurable": {"thread_id": str(self.run_id)},
-                "recursion_limit": len(self.steps) * 2 + 5,
-            },
-        )
+        if self.cursor < len(self.steps):
+            graph.compile().invoke(
+                {"cursor": self.cursor, "halted": False},
+                {"recursion_limit": len(self.steps) * 2 + 5},
+            )
         if self.state not in TERMINAL:
             self._gate()
+            self._save()
         return self.outcome()
 
     def outcome(self) -> WorkflowOutcome:

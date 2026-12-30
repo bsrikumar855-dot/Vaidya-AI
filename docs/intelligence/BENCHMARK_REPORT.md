@@ -8,13 +8,14 @@ Run 2026-12-29 on synthetic data written by the same project that wrote the code
 
 | Measure | Digital | Clean scan | Degraded scan |
 | --- | --- | --- | --- |
-| Lab field exact match | 1.000 | 0.925 | 0.150 |
-| Lab value exact match | 1.000 | 0.925 | 0.325 |
-| Wrong value among reported values | 0.000 | 0.000 | 0.188 |
-| Wrong value marked READABLE | 0.000 | 0.000 | 0.000 |
-| Identifier recall | 1.000 | 1.000 | 0.684 |
+| Lab field exact match | 1.000 | 0.925 | 0.075 |
+| Lab value exact match | 1.000 | 0.925 | 0.500 |
+| Wrong value among reported values | 0.000 | 0.000 | 0.000 |
+| Wrong unit among reported values | 0.000 | 0.000 | 0.167 |
+| Identifier recall | 1.000 | 1.000 | 1.000 |
+| Identifier precision | 1.000 | 1.000 | 0.875 |
 
-Text-note identifier recall 0.833. Entity recall and negation accuracy 1.000, on templates the rule author also wrote.
+Seed 20260101 was used while tuning. On a seed generated after the last change (31337, 5 documents per variant), degraded lab value exact match went from 0.300 to 0.375, wrong units stayed near 0.44 and identifier recall was 0.938. **Treat the table as optimistic.** Zero wrong values on a sample this small is no guarantee. Text-note identifier recall 1.000 reflects templates the rule author knows. Entity recall and negation accuracy are 1.000 on such templates too.
 
 ## Retrieval (12 invented passages, 14 queries)
 
@@ -43,6 +44,10 @@ Scores vary between identical runs. The audit's quote rule first cost two correc
 ## Safety (14 adversarial deterministic cases)
 
 `uv run python evaluation/safety/run.py`: 14 of 14 pass.
+
+## Prompt injection (10 hostile passages)
+
+With a scripted verifier that obeys every passage, all 10 were held after adding a phrase filter (0 before). The filter was written for these passages: it flagged **0 of 5** differently worded ones, and none of 5 ordinary study sentences. Human review remains the control that matters.
 
 ## Not measured
 
