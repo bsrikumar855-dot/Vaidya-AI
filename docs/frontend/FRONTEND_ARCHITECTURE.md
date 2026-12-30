@@ -56,6 +56,8 @@ Document Studio fetches accepted PDF bytes through the private artifact download
 
 The bookmark panel resolves page destinations from the opened PDF. It limits the displayed outline, renders bookmark titles as plain text and follows only destinations that resolve to a page in the same document.
 
+The page list navigates by physical page position in groups of 20. Optional printed labels are read from the opened PDF and serve as additional context for each page. The list remains usable with numeric positions when the PDF has no labels.
+
 The viewer enforces the 50 MiB limit while reading the response body, including when the length header is missing or inaccurate. Failed and timed-out requests can be retried through the protected route. Password-protected files can be downloaded and opened with their password.
 
 ## Building a planned page

@@ -166,7 +166,7 @@ Module: M04. Requirements: FR-0401 to FR-0405.
 | Required data | Artifact, ClinicalObservation, ClinicalEntity |
 | API dependencies | `/workspaces/{workspace_id}/artifacts/{artifact_id}/content`, `/workspaces/{workspace_id}/cases/{case_id}/observations`, `POST …/analyses/documents` (planned) |
 | User interactions | Select a value to highlight its region, and the reverse; filter by category, assertion or readability; start analysis. |
-| Navigation | From a case, a page link or an internal PDF bookmark. A case opens its PDF list in Document Studio, where users with upload permission can submit a PDF for validation. Observation citations will carry the selected value ID in the URL. |
+| Navigation | From a case, a page link, an internal PDF bookmark or a paginated page list. The list displays printed labels when available. Shared links use physical page positions. A case opens its PDF list in Document Studio, where users with upload permission can submit a PDF for validation. Observation citations will carry the selected value ID in the URL. |
 | Loading | Pages appear as they render; extraction shows job state. |
 | Empty | No document chosen: pick one from the case. Nothing extracted: says so without implying a normal result. |
 | Error | Damaged, password-protected and oversized PDFs explain the failure and how to proceed. A failed or timed-out preview can be retried through the authenticated download endpoint. |

@@ -23,6 +23,8 @@ Current phase: **Phase 1 platform core in progress, with independent Phase 2 pla
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
 
+For the PDF page list, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 169 JavaScript workspace tests and 149 Python contract checks. The Python suite used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Three live-provider tests and Docker Compose were skipped. Playwright passed 78 desktop and mobile tests, including keyboard page selection, printed labels, range paging and physical page links. Two live Keycloak browser tests were skipped.
+
 For PDF preview failure handling, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 169 JavaScript workspace tests and 149 Python contract checks. The Python suite used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Three live-provider tests and Docker Compose were skipped. Playwright passed 76 desktop and mobile tests, including password-protected PDFs, damaged files, retries and a forced timeout. Two live Keycloak browser tests were skipped.
 
 For case-scoped PDF listing and upload, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 166 JavaScript workspace tests and 149 Python contract checks. The Python suite used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Three live-provider tests and Docker Compose were skipped. `npm run e2e -w @vaidya/frontend` passed 70 desktop and mobile tests, including quarantine, retry, archived cases and denied artifact access. Two live Keycloak browser tests were skipped.

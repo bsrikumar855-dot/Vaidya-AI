@@ -48,6 +48,20 @@ function fixturePdf(withBookmarks = false) {
       "<< /Title (End) /Parent 8 0 R /Prev 12 0 R /Dest [4 0 R /Fit] >>",
     );
   }
+  return pdfFromObjects(objects);
+}
+
+function labeledPdf(pageCount: number) {
+  const pages = Array.from({ length: pageCount }, (_, index) => `${index + 4} 0 R`);
+  return pdfFromObjects([
+    "<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /S /r >> 2 << /P (Appendix-) /S /D >>] >> >>",
+    `<< /Type /Pages /Count ${pageCount} /Kids [${pages.join(" ")}] >>`,
+    "<< /Length 0 >>\nstream\nendstream",
+    ...pages.map(() => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << >> /Contents 3 0 R >>"),
+  ]);
+}
+
+function pdfFromObjects(objects: string[]) {
   let body = "%PDF-1.4\n";
   const offsets = objects.map((object, index) => {
     const offset = body.length;
@@ -221,8 +235,34 @@ test("retains page navigation for a PDF without bookmarks", async ({ page }) => 
   await page.goto(selection);
   await page.getByText("Document bookmarks", { exact: true }).click();
   await expect(page.getByText("No internal bookmarks in this document")).toBeVisible();
-  await page.getByRole("button", { name: "Next page" }).click();
+  await page.getByText("Page list", { exact: true }).click();
+  await page.getByRole("navigation", { name: "PDF page list" }).getByRole("button", { name: "Page 2", exact: true }).click();
   await expect(page.getByRole("img", { name: "PDF page 2" })).toBeVisible();
+});
+
+test("shows labeled PDF pages in bounded ranges and keeps links tied to physical pages", async ({ page }) => {
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, (route) => route.fulfill({ body: labeledPdf(23) }));
+  await page.goto(selection);
+  await page.getByText("Page list", { exact: true }).press("Enter");
+  const list = page.getByRole("navigation", { name: "PDF page list" });
+  await expect(list.getByRole("button", { name: "Page 1, i", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(list.getByRole("listitem")).toHaveCount(20);
+  await expect(list.getByRole("button", { name: "Previous page range" })).toBeDisabled();
+  await list.getByRole("button", { name: "Next page range" }).click();
+  await expect(list.getByText("Pages 21–23 of 23")).toBeVisible();
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await expect(list.getByRole("button", { name: "Next page range" })).toBeDisabled();
+  await expect(page.getByRole("img", { name: "PDF page 1" })).toBeVisible();
+  const appendix = list.getByRole("button", { name: "Page 21, Appendix-19", exact: true });
+  await appendix.press("Enter");
+  await expect(page.getByRole("img", { name: "PDF page 21" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "PDF page preview" })).toBeFocused();
+  await expect(appendix).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Link to page 21" })).toHaveAttribute("href", /[?&]page=21$/);
+  await page.getByRole("button", { name: "Previous page", exact: true }).click();
+  await expect(list.getByText("Pages 1–20 of 23")).toBeVisible();
+  await expect(list.getByRole("button", { name: "Page 20, Appendix-18", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("reads the current page's embedded text as plain text and identifies a page without text", async ({ page }) => {

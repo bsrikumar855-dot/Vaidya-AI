@@ -8,6 +8,7 @@ import { StatePanel } from "@/components/ui/state-panel";
 import { callWorkspaceApi } from "@/lib/workspace-session";
 import { PdfPreviewTooLarge, readPdfContent } from "./pdf-content";
 import { PdfOutline } from "./pdf-outline";
+import { PdfPageList } from "./pdf-page-list";
 import { PdfSourceText } from "./pdf-source-text";
 
 const PREVIEW_TIMEOUT_MS = 120_000;
@@ -146,6 +147,11 @@ function PdfPages({ document, annotationMode, initialPage }: {
     setPage(next);
   }
 
+  function focusPage(next: number) {
+    showPage(next);
+    scrollArea.current?.focus();
+  }
+
   return (
     <div className="grid min-w-0 gap-3">
       <div role="group" aria-label="PDF controls" className="flex flex-wrap items-center gap-2">
@@ -167,10 +173,8 @@ function PdfPages({ document, annotationMode, initialPage }: {
           onClick={() => setZoomIndex(zoomIndex + 1)}>Zoom in</Button>
         <a href={pageLink.search} className="text-sm underline">Link to page {page}</a>
       </div>
-      <PdfOutline document={document} page={page} onNavigate={(target) => {
-        showPage(target);
-        scrollArea.current?.focus();
-      }} />
+      <PdfPageList document={document} page={page} onNavigate={focusPage} />
+      <PdfOutline document={document} page={page} onNavigate={focusPage} />
       <div ref={scrollArea} role="region" aria-label="PDF page preview" tabIndex={0}
         className="max-h-[70vh] min-w-0 overflow-auto border border-line bg-surface p-2">
         <PdfPage key={`${page}/${zoom}`} document={document} page={page} zoom={zoom} annotationMode={annotationMode} />
