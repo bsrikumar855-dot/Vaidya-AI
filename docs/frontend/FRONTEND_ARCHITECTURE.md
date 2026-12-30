@@ -54,6 +54,8 @@ Rules for feature work:
 
 Document Studio fetches accepted PDF bytes through the private artifact download gateway. PDF.js renders a single page to a bounded canvas in the browser with a same-origin parser worker. The keyboard-accessible reading view streams a bounded amount of embedded text for the current page and presents it as selectable plain text. It uses the same PDF bytes and cancels the read when the page changes or the reading view closes. The preview excludes interactive annotations, XFA and WebAssembly. Its only auxiliary resources are the character maps and fonts from the installed PDF.js package. Access to the PDF is checked again when retrieving its bytes. The protected download delivers the original PDF.
 
+The bookmark panel resolves page destinations from the opened PDF. It limits the displayed outline, renders bookmark titles as plain text and follows only destinations that resolve to a page in the same document.
+
 ## Building a planned page
 
 1. Read its entry in [PAGE_SPECIFICATIONS.md](PAGE_SPECIFICATIONS.md) and its backlog task.

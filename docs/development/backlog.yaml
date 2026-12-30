@@ -1172,11 +1172,13 @@ tasks:
       - Accepted case PDFs render inline with page navigation, zoom and links to a page
       - Denied content and invalid PDFs show an explicit unavailable or error state
       - Embedded source text for the selected page can be read with a keyboard and pages without text have an explicit empty state
+      - Internal PDF bookmarks can be opened by keyboard and external or unresolved destinations remain inactive
       - Selecting a value highlights its span
       - Unreadable values are visibly marked
     tests:
       - Playwright PDF preview, controls, access denial and invalid PDF
       - Playwright embedded source text and image-only page states
+      - Playwright internal bookmarks, unavailable destinations and documents without bookmarks
       - Playwright document flow
     blockers:
       - Extraction, OCR warnings and source highlighting require BACKEND-011 and the approved durable execution schema.
@@ -1184,6 +1186,7 @@ tasks:
       - The case artifact list opens accepted PDFs in Document studio. Component tests cover protected downloads and withheld documents after a mismatch or denied access.
       - Desktop and mobile Playwright tests exercise inline rendering of a synthetic PDF, page navigation, zoom, page links, revoked content access and invalid input.
       - Desktop and mobile Playwright tests use the keyboard to open embedded source text, verify literal markup stays plain text and verify the empty state after navigating to a page without text.
+      - Desktop and mobile Playwright tests follow named and direct PDF bookmarks, keep external and unresolved destinations inactive and retain page navigation without an outline.
 
   - id: INTEGRATION-003
     title: Document vertical slice

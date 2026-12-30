@@ -741,8 +741,8 @@ PDF viewer with extraction panel and source highlighting.
 - Modules: `frontend/src/features/documents`
 - Contracts: ClinicalObservation
 - Deliverable: Documents route
-- Acceptance: Accepted case PDFs render inline with page navigation, zoom and links to a page; Denied content and invalid PDFs show an explicit unavailable or error state; Embedded source text for the selected page can be read with a keyboard and pages without text have an explicit empty state; Selecting a value highlights its span; Unreadable values are visibly marked
-- Tests: Playwright PDF preview, controls, access denial and invalid PDF; Playwright embedded source text and image-only page states; Playwright document flow
+- Acceptance: Accepted case PDFs render inline with page navigation, zoom and links to a page; Denied content and invalid PDFs show an explicit unavailable or error state; Embedded source text for the selected page can be read with a keyboard and pages without text have an explicit empty state; Internal PDF bookmarks can be opened by keyboard and external or unresolved destinations remain inactive; Selecting a value highlights its span; Unreadable values are visibly marked
+- Tests: Playwright PDF preview, controls, access denial and invalid PDF; Playwright embedded source text and image-only page states; Playwright internal bookmarks, unavailable destinations and documents without bookmarks; Playwright document flow
 - Blockers: Extraction, OCR warnings and source highlighting require BACKEND-011 and the approved durable execution schema.
 
 ### INTEGRATION-003 — Document vertical slice

@@ -6,6 +6,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { callWorkspaceApi } from "@/lib/workspace-session";
+import { PdfOutline } from "./pdf-outline";
 import { PdfSourceText } from "./pdf-source-text";
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
@@ -131,6 +132,10 @@ function PdfPages({ document, annotationMode, initialPage }: {
           onClick={() => setZoomIndex(zoomIndex + 1)}>Zoom in</Button>
         <a href={pageLink.search} className="text-sm underline">Link to page {page}</a>
       </div>
+      <PdfOutline document={document} page={page} onNavigate={(target) => {
+        showPage(target);
+        scrollArea.current?.focus();
+      }} />
       <div ref={scrollArea} role="region" aria-label="PDF page preview" tabIndex={0}
         className="max-h-[70vh] min-w-0 overflow-auto border border-line bg-surface p-2">
         <PdfPage key={`${page}/${zoom}`} document={document} page={page} zoom={zoom} annotationMode={annotationMode} />

@@ -166,7 +166,7 @@ Module: M04. Requirements: FR-0401 to FR-0405.
 | Required data | Artifact, ClinicalObservation, ClinicalEntity |
 | API dependencies | `/workspaces/{workspace_id}/artifacts/{artifact_id}/content`, `/workspaces/{workspace_id}/cases/{case_id}/observations`, `POST …/analyses/documents` (planned) |
 | User interactions | Select a value to highlight its region, and the reverse; filter by category, assertion or readability; start analysis. |
-| Navigation | From a case or a citation of an observation; the selected value is part of the URL by id. |
+| Navigation | From a case, a page link or an internal PDF bookmark. Observation citations will carry the selected value ID in the URL. |
 | Loading | Pages appear as they render; extraction shows job state. |
 | Empty | No document chosen: pick one from the case. Nothing extracted: says so without implying a normal result. |
 | Error | Unreadable or encrypted file: reason and next step. |

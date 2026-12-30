@@ -10,11 +10,13 @@ const metadata = {
   kind: "CLINICAL_DOCUMENT", media_type: "application/pdf", validation_status: "ACCEPTED",
 };
 
-function fixturePdf() {
+function fixturePdf(withBookmarks = false) {
   const mark = "0 0 0 rg 10 10 30 30 re f\n";
   const text = "BT /F1 8 Tf 10 65 Td (<strong>Synthetic text</strong>) Tj 0 -12 Td (Second source line) Tj ET\n";
   const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
+    withBookmarks
+      ? "<< /Type /Catalog /Pages 2 0 R /Outlines 8 0 R /Dests << /summary [4 0 R /Fit] >> >>"
+      : "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 7 0 R >> >> /Contents [5 0 R 6 0 R] >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 160 120] /Resources << >> /Contents 5 0 R >>",
@@ -22,6 +24,16 @@ function fixturePdf() {
     `<< /Length ${text.length} >>\nstream\n${text}endstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
+  if (withBookmarks) {
+    objects.push(
+      "<< /Type /Outlines /First 9 0 R /Last 13 0 R /Count 5 >>",
+      "<< /Title (Start here) /Parent 8 0 R /Next 11 0 R /Dest [3 0 R /Fit] /First 10 0 R /Last 10 0 R /Count 1 >>",
+      "<< /Title (Summary) /Parent 9 0 R /Dest (summary) >>",
+      "<< /Title (External site) /Parent 8 0 R /Prev 9 0 R /Next 12 0 R /A << /S /URI /URI (https://example.invalid/) >> >>",
+      "<< /Title (Missing section) /Parent 8 0 R /Prev 11 0 R /Next 13 0 R /Dest (missing) >>",
+      "<< /Title (End) /Parent 8 0 R /Prev 12 0 R /Dest [4 0 R /Fit] >>",
+    );
+  }
   let body = "%PDF-1.4\n";
   const offsets = objects.map((object, index) => {
     const offset = body.length;
@@ -76,6 +88,38 @@ test("withholds the preview when artifact content access is revoked", async ({ p
   await expect(page.getByText("PDF preview unavailable")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.getByText("Read source text")).toHaveCount(0);
+  await expect(page.getByText("Document bookmarks")).toHaveCount(0);
+});
+
+test("opens internal PDF bookmarks and leaves external and broken destinations inactive", async ({ page }) => {
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, (route) => route.fulfill({ body: fixturePdf(true) }));
+  await page.goto(selection);
+  const disclosure = page.getByText("Document bookmarks", { exact: true });
+  await disclosure.press("Enter");
+  const outline = page.getByRole("navigation", { name: "PDF bookmarks" });
+  const start = outline.getByRole("button", { name: "Start here · Page 1" });
+  const summary = outline.getByRole("button", { name: "Summary · Page 2" });
+  await expect(start).toHaveAttribute("aria-current", "page");
+  await expect(outline.getByText("Missing section · Page unavailable")).toBeVisible();
+  await expect(outline.getByText("External site")).toHaveCount(0);
+  await expect(outline.getByRole("link")).toHaveCount(0);
+  await summary.press("Enter");
+  await expect(page.getByRole("img", { name: "PDF page 2" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "PDF page preview" })).toBeFocused();
+  await expect(summary).toHaveAttribute("aria-current", "page");
+  await start.click();
+  await expect(page.getByRole("img", { name: "PDF page 1" })).toBeVisible();
+});
+
+test("retains page navigation for a PDF without bookmarks", async ({ page }) => {
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, (route) => route.fulfill({ body: fixturePdf() }));
+  await page.goto(selection);
+  await page.getByText("Document bookmarks", { exact: true }).click();
+  await expect(page.getByText("No internal bookmarks in this document")).toBeVisible();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByRole("img", { name: "PDF page 2" })).toBeVisible();
 });
 
 test("reads the current page's embedded text as plain text and identifies a page without text", async ({ page }) => {
