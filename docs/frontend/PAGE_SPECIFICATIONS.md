@@ -169,7 +169,7 @@ Module: M04. Requirements: FR-0401 to FR-0405.
 | Navigation | From a case, a page link or an internal PDF bookmark. A case opens its PDF list in Document Studio, where users with upload permission can submit a PDF for validation. Observation citations will carry the selected value ID in the URL. |
 | Loading | Pages appear as they render; extraction shows job state. |
 | Empty | No document chosen: pick one from the case. Nothing extracted: says so without implying a normal result. |
-| Error | Unreadable or encrypted file: reason and next step. |
+| Error | Damaged, password-protected and oversized PDFs explain the failure and how to proceed. A failed or timed-out preview can be retried through the authenticated download endpoint. |
 | Unavailable | Document stays readable when extraction engines are down. |
 | Accessibility | The viewer offers selectable embedded text for the current page and keyboard page navigation. Source highlights will include a textual page and quote. |
 | Animation | Highlight outlines and scrolls into view. |

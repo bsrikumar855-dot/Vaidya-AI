@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dirname, join } from "node:path";
 
 const workspace = "5013ccb7-5894-408f-9523-c42161600bd5";
 const caseId = "86fc6fa4-3deb-414e-8c43-29e8aa7eb398";
@@ -255,8 +256,56 @@ test("reports an unreadable PDF without displaying a page", async ({ page }) => 
   await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
   await page.route(`**${artifactApi}/content`, (route) => route.fulfill({ body: "invalid synthetic data" }));
   await page.goto(selection);
-  await expect(page.getByText("PDF preview could not be loaded")).toBeVisible();
+  await expect(page.getByText("This PDF could not be read")).toBeVisible();
+  await expect(page.getByText("Check the original PDF for damage or upload a readable copy.")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
+});
+
+test("explains why a password-protected PDF cannot be previewed", async ({ page }, testInfo) => {
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, (route) => route.fulfill({
+    path: join(dirname(testInfo.file), "fixtures", "synthetic-password-protected.pdf"),
+  }));
+  await page.goto(selection);
+  await expect(page.getByText("This PDF is password-protected")).toBeVisible();
+  await expect(page.getByText("Download the original PDF and open it with its password.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+});
+
+test("retries a failed PDF preview using the authenticated content route again", async ({ page }) => {
+  let requests = 0;
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, (route) => {
+    requests += 1;
+    return route.fulfill(requests === 1 ? { status: 503 } : { body: fixturePdf() });
+  });
+  await page.goto(selection);
+  await expect(page.getByText("PDF preview could not be loaded")).toBeVisible();
+  await page.getByRole("button", { name: "Retry PDF preview" }).click();
+  await expect(page.getByRole("img", { name: "PDF page 1" })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+test("offers a retry when a PDF preview cannot finish before its timeout", async ({ page }) => {
+  const pending = Promise.withResolvers<void>();
+  await page.clock.install();
+  await page.route(`**${artifactApi}`, (route) => route.fulfill({ json: metadata }));
+  await page.route(`**${artifactApi}/content`, async (route) => {
+    await pending.promise;
+    await route.abort().catch(() => undefined);
+  });
+  try {
+    const contentRequest = page.waitForRequest(`**${artifactApi}/content`);
+    await page.goto(selection);
+    await contentRequest;
+    await page.clock.fastForward(120_001);
+    await expect(page.getByText("PDF preview timed out")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry PDF preview" })).toBeVisible();
+    await expect(page.locator("canvas")).toHaveCount(0);
+  } finally {
+    pending.resolve();
+  }
 });
 
 test("serves only the packaged PDF fonts and character maps", async ({ request }) => {

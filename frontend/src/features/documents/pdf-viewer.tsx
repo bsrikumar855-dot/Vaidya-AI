@@ -6,49 +6,77 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { callWorkspaceApi } from "@/lib/workspace-session";
+import { PdfPreviewTooLarge, readPdfContent } from "./pdf-content";
 import { PdfOutline } from "./pdf-outline";
 import { PdfSourceText } from "./pdf-source-text";
 
-const MAX_PDF_BYTES = 50 * 1024 * 1024;
+const PREVIEW_TIMEOUT_MS = 120_000;
 const MAX_CANVAS_EDGE = 4096;
 const MAX_CANVAS_PIXELS = 8 * 1024 * 1024;
 const ZOOM_LEVELS = [75, 100, 125, 150, 200] as const;
 
+type PreviewFailure = "denied" | "password" | "oversized" | "invalid" | "request" | "timeout";
 type LoadState =
   | { status: "ready"; document: PDFDocumentProxy; annotationMode: number }
-  | { status: "unavailable" | "error" };
+  | { status: "failed"; reason: PreviewFailure };
+
+const FAILURES: Record<PreviewFailure, { title: string; description?: string; retry?: boolean }> = {
+  denied: { title: "PDF preview unavailable", description: "Return to the case to check whether the document is still available." },
+  password: { title: "This PDF is password-protected", description: "Download the original PDF and open it with its password." },
+  oversized: { title: "This PDF exceeds the preview limit", description: "Download the PDF to read it. The preview supports files up to 50 MiB." },
+  invalid: { title: "This PDF could not be read", description: "Check the original PDF for damage or upload a readable copy." },
+  request: { title: "PDF preview could not be loaded", description: "Try again or use the download link to open the original PDF.", retry: true },
+  timeout: { title: "PDF preview timed out", description: "Try again or use the download link to open the original PDF.", retry: true },
+};
 
 export function PdfViewer({ contentPath, initialPage }: { contentPath: string; initialPage: number }) {
   const [state, setState] = useState<LoadState | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const abort = new AbortController();
     let loading: PDFDocumentLoadingTask | undefined;
     let worker: Worker | undefined;
     let disposed = false;
+    let invalidPdf: typeof import("pdfjs-dist").InvalidPDFException | undefined;
+    const timeout = window.setTimeout(() => fail("timeout"), PREVIEW_TIMEOUT_MS);
 
     function dispose() {
       if (disposed) return;
       disposed = true;
-      if (loading) void loading.destroy().catch(() => undefined).finally(() => worker?.terminate());
-      else worker?.terminate();
+      if (!loading) {
+        worker?.terminate();
+        return;
+      }
+      // A stalled parser may never acknowledge PDF.js teardown.
+      const terminate = window.setTimeout(() => worker?.terminate(), 1_000);
+      void loading.destroy().catch(() => undefined).finally(() => {
+        window.clearTimeout(terminate);
+        worker?.terminate();
+      });
+    }
+
+    function fail(reason: PreviewFailure) {
+      if (abort.signal.aborted) return;
+      abort.abort();
+      window.clearTimeout(timeout);
+      setState({ status: "failed", reason });
+      dispose();
     }
 
     async function load() {
       const response = await callWorkspaceApi(contentPath, { signal: abort.signal });
-      const declaredSize = Number(response.headers.get("content-length"));
-      if (declaredSize > MAX_PDF_BYTES) throw new Error("PDF exceeds preview limit");
-      const data = new Uint8Array(await response.arrayBuffer());
-      if (!data.length || data.length > MAX_PDF_BYTES) throw new Error("Invalid PDF size");
+      const data = await readPdfContent(response);
+      if (!data.length) {
+        fail("invalid");
+        return;
+      }
 
-      const { AnnotationMode, getDocument, PDFWorker, VerbosityLevel } = await import("pdfjs-dist");
+      const { AnnotationMode, getDocument, InvalidPDFException, PDFWorker, VerbosityLevel } = await import("pdfjs-dist");
       if (abort.signal.aborted) return;
+      invalidPdf = InvalidPDFException;
       worker = new Worker(new URL("pdfjs-dist/build/pdf.worker.mjs", import.meta.url), { type: "module" });
-      worker.addEventListener("error", () => {
-        if (!abort.signal.aborted) setState({ status: "error" });
-        worker?.terminate();
-        dispose();
-      }, { once: true });
+      worker.addEventListener("error", () => fail("request"), { once: true });
       const pdfWorker = PDFWorker.create({ port: worker });
       loading = getDocument({
         data,
@@ -62,36 +90,43 @@ export function PdfViewer({ contentPath, initialPage }: { contentPath: string; i
         standardFontDataUrl: "/pdf-resources/standard_fonts/",
         useWorkerFetch: false,
       });
-      // Password-protected documents are outside the inline preview flow.
-      loading.onPassword = () => {
-        if (!abort.signal.aborted) setState({ status: "error" });
-        dispose();
-      };
+      loading.onPassword = () => fail("password");
       const document = await loading.promise;
       if (!abort.signal.aborted) {
+        window.clearTimeout(timeout);
         setState({ status: "ready", document, annotationMode: AnnotationMode.DISABLE });
       }
     }
 
     void load().catch((error: unknown) => {
-      if (abort.signal.aborted) return;
       const denied = error instanceof ApiRequestError && [401, 403, 404].includes(error.status);
-      setState({ status: denied ? "unavailable" : "error" });
-      dispose();
+      if (denied) fail("denied");
+      else if (error instanceof PdfPreviewTooLarge) fail("oversized");
+      else if (invalidPdf && error instanceof invalidPdf) fail("invalid");
+      else fail("request");
     });
 
     return () => {
       abort.abort();
+      window.clearTimeout(timeout);
       dispose();
     };
-  }, [contentPath]);
+  }, [contentPath, attempt]);
 
   if (!state) return <StatePanel state="loading" title="Loading PDF preview" />;
-  if (state.status === "unavailable") return <StatePanel state="unavailable" title="PDF preview unavailable" />;
   if (state.status === "ready") {
     return <PdfPages document={state.document} annotationMode={state.annotationMode} initialPage={initialPage} />;
   }
-  return <StatePanel state="error" title="PDF preview could not be loaded" />;
+  const failure = FAILURES[state.reason];
+  return (
+    <StatePanel state={state.reason === "denied" ? "unavailable" : "error"}
+      title={failure.title} description={failure.description}>
+      {failure.retry && <Button variant="secondary" className="mt-2" onClick={() => {
+        setState(null);
+        setAttempt((value) => value + 1);
+      }}>Retry PDF preview</Button>}
+    </StatePanel>
+  );
 }
 
 function PdfPages({ document, annotationMode, initialPage }: {
