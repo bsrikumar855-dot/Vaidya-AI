@@ -741,9 +741,9 @@ PDF viewer with extraction panel and source highlighting.
 - Modules: `frontend/src/features/documents`
 - Contracts: ClinicalObservation
 - Deliverable: Documents route
-- Acceptance: Selecting a value highlights its span; Unreadable values are visibly marked
-- Tests: Playwright document flow
-- Blockers: PDF rendering and source highlighting are pending. Extraction results require BACKEND-011 and the approved durable execution schema.
+- Acceptance: Accepted case PDFs render inline with page navigation, zoom and links to a page; Denied content and invalid PDFs show an explicit unavailable or error state; Selecting a value highlights its span; Unreadable values are visibly marked
+- Tests: Playwright PDF preview, controls, access denial and invalid PDF; Playwright document flow
+- Blockers: Extraction, OCR warnings and source highlighting require BACKEND-011 and the approved durable execution schema.
 
 ### INTEGRATION-003 — Document vertical slice
 

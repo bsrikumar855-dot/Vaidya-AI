@@ -50,7 +50,9 @@ Rules for feature work:
 
 ## Security headers
 
-`next.config.ts` sets the static headers. `src/proxy.ts` sets the CSP: scripts need the request nonce, framing is refused, connections are limited to the same origin. `style-src` still allows inline styles because React `style` attributes need them. PDF.js and Cornerstone3D use workers and WebAssembly and will need a reviewed CSP change.
+`next.config.ts` sets the static headers. `src/proxy.ts` requires a request nonce for scripts, refuses framing and limits connections and browser workers to the same origin. `style-src` allows React inline styles.
+
+Document Studio fetches accepted PDF bytes through the private artifact download gateway. PDF.js renders a single page to a bounded canvas in the browser with a same-origin parser worker. The preview excludes interactive annotations, XFA and WebAssembly. Its only auxiliary resources are the character maps and fonts from the installed PDF.js package. Access to the PDF is checked again when retrieving its bytes. Use the protected download for the original PDF and assistive readers.
 
 ## Building a planned page
 

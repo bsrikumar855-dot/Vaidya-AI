@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 import { StatePanel } from "@/components/ui/state-panel";
 import { caseLink, CASE_LINK } from "@/features/cases/case-ui";
 import { callWorkspaceApi, isObject, parseWorkspaceResponse } from "@/lib/workspace-session";
+import { PdfViewer } from "./pdf-viewer";
 
-type Selection = { workspace: string; caseId: string; artifactId: string };
+type Selection = { workspace: string; caseId: string; artifactId: string; initialPage?: number };
 type State =
   | { status: "ready"; filename: string }
   | { status: "unavailable" | "error" };
 
-export function DocumentSource({ workspace, caseId, artifactId }: Selection) {
+export function DocumentSource({ workspace, caseId, artifactId, initialPage = 1 }: Selection) {
   const [state, setState] = useState<State | null>(null);
   const path = `/workspaces/${encodeURIComponent(workspace)}/artifacts/${encodeURIComponent(artifactId)}`;
 
@@ -38,17 +39,18 @@ export function DocumentSource({ workspace, caseId, artifactId }: Selection) {
   }, [path, workspace, caseId, artifactId]);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <Link href={caseLink(workspace, caseId)} className={`w-fit ${CASE_LINK}`}>Back to case</Link>
       {!state && <StatePanel state="loading" title="Loading document source" />}
       {state?.status === "unavailable" && <StatePanel state="unavailable" title="Document source unavailable" />}
       {state?.status === "error" && <StatePanel state="error" title="Document source could not be loaded" />}
       {state?.status === "ready" && (
         <>
-          <section aria-labelledby="source-document" className="grid gap-2 border border-line bg-surface px-5 py-4">
+          <section aria-labelledby="source-document" className="grid min-w-0 gap-3 border border-line bg-surface px-5 py-4">
             <h2 id="source-document" className="font-semibold">Source document</h2>
             <p className="break-all">{state.filename}</p>
             <a href={`/api/v1${path}/content`} className={`w-fit ${CASE_LINK}`} download={state.filename}>Download PDF</a>
+            <PdfViewer key={initialPage} contentPath={`${path}/content`} initialPage={initialPage} />
           </section>
           <StatePanel state="unavailable" title="Document analysis unavailable" />
         </>

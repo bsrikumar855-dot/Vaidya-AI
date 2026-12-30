@@ -1169,14 +1169,18 @@ tasks:
     description: PDF viewer with extraction panel and source highlighting.
     deliverable: Documents route
     acceptance:
+      - Accepted case PDFs render inline with page navigation, zoom and links to a page
+      - Denied content and invalid PDFs show an explicit unavailable or error state
       - Selecting a value highlights its span
       - Unreadable values are visibly marked
     tests:
+      - Playwright PDF preview, controls, access denial and invalid PDF
       - Playwright document flow
     blockers:
-      - PDF rendering and source highlighting are pending. Extraction results require BACKEND-011 and the approved durable execution schema.
+      - Extraction, OCR warnings and source highlighting require BACKEND-011 and the approved durable execution schema.
     evidence:
       - The case artifact list opens accepted PDFs in Document studio. Component tests cover protected downloads and withheld documents after a mismatch or denied access.
+      - Desktop and mobile Playwright tests exercise inline rendering of a synthetic PDF, page navigation, zoom, page links, revoked content access and invalid input.
 
   - id: INTEGRATION-003
     title: Document vertical slice
