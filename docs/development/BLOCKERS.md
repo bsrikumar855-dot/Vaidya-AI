@@ -30,7 +30,7 @@ Open items that limit progress. Close one by moving it to the last section with 
 
 ## Closed
 
-- B-04 (2026-12-30). The owner supplied the [Vaidya AI Master PRD v2.0](../product/source/Vaidya_AI_Master_PRD.pdf). The repository requirements still need to be reconciled with it.
+- B-04 (2026-12-30). The owner supplied the [Vaidya AI Master PRD v2.0](../product/source/Vaidya_AI_Master_PRD.pdf). The [PRD backlog map](PRD_BACKLOG_MAP.md) records the corresponding tasks and remaining scope gaps.
 
 - B-20 (2026-12-29): the owner allowed the literature and Hugging Face hosts in their environment. Live connector calls and the dense retrieval evaluation then ran.
 - Open within B-05: `CVE-2026-137940` in Pillow 13.0.0 (`ImageMath` divide or modulo by -1, unused here) has no fixed release. CI ignores this one advisory, approved by the owner on 2026-12-29; remove the ignore once a fixed Pillow exists.

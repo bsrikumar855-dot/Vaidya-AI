@@ -28,6 +28,7 @@ Every major document, with a shortcut by task. Canonical data sources are listed
 - [requirements.yaml](../product/requirements.yaml): canonical requirement texts
 - [PHASE_0_MASTER_BRIEF](../product/source/PHASE_0_MASTER_BRIEF.md): original brief
 - [PRD](../product/PRD.md): Scope, modules and principles
+- [PRD backlog map](../development/PRD_BACKLOG_MAP.md): Master PRD v2.0 requirements mapped to repository tasks
 - [PRODUCT_VISION](../product/PRODUCT_VISION.md): Intent and success signals
 - [USER_PERSONAS](../product/USER_PERSONAS.md): Roles and their risks
 - [USER_STORIES](../product/USER_STORIES.md): Stories mapped to requirements
