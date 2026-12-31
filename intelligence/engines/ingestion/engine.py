@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import json
 from typing import Any
 from uuid import UUID
 
@@ -74,13 +75,18 @@ def count_pages(media_type: str, data: bytes) -> int | None:
     """Page count of a PDF, 1 for a raster image, None where pages do not apply."""
     if media_type == "application/pdf":
         import pypdfium2 as pdfium  # type: ignore[import-untyped]
+        import pypdfium2.raw as raw  # type: ignore[import-untyped]
 
         try:
             pdf = pdfium.PdfDocument(data)
             pages = len(pdf)
+            # An owner-password file opens without a password but is still encrypted.
+            encrypted = raw.FPDF_GetSecurityHandlerRevision(pdf) != -1
             pdf.close()
         except pdfium.PdfiumError:
             raise _corrupt() from None
+        if encrypted:
+            raise _corrupt()
         if pages > MAX_PAGES:
             raise _too_large()
         if pages == 0:
@@ -94,6 +100,8 @@ def count_pages(media_type: str, data: bytes) -> int | None:
                 if image.width * image.height > MAX_PIXELS:
                     raise _too_large()
                 image.verify()
+            with Image.open(io.BytesIO(data)) as image:
+                image.load()  # verify() does not read JPEG pixel data, so truncation passes it
         except Image.DecompressionBombError:
             raise _too_large() from None
         except (OSError, SyntaxError, ValueError):
@@ -138,6 +146,11 @@ class IngestionEngine(BaseEngine):
     def _accept(self, request: EngineRequest) -> tuple[Artifact, str, str, int | None]:
         artifact, data = load_artifact(self.services, request)
         media_type = sniff(data)
+        if media_type == "application/json":
+            try:
+                json.loads(data)
+            except (ValueError, RecursionError):
+                raise _corrupt() from None
         if artifact.media_type not in (media_type, "application/octet-stream") and not (
             media_type == "text/plain" and artifact.media_type.startswith("text/")
         ):

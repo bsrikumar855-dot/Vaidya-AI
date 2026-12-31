@@ -7,6 +7,7 @@ from typing import Any
 
 from intelligence.contracts.build import now, provenance, record, sha256_text, stable_id
 from intelligence.contracts.engine import InputValidationError
+from intelligence.providers.literature import terms_verified
 from intelligence.providers.literature.text import sanitize
 from vaidya_contracts.models import EngineRequest, EvidenceChunk, EvidenceSource
 
@@ -23,8 +24,16 @@ _TIERS = (
 )
 
 
+_GUIDELINE_SOURCES = ("WHO", "NICE")
+
+
 def may_store_text(source_system: str, licence: str | None) -> bool:
-    """Passages are stored only under a recorded open licence. NICE forbids any AI use."""
+    """Passages are stored only under a recorded open licence. NICE forbids any AI use.
+
+    Guideline publishers also need their terms verified in the source register.
+    """
+    if source_system in _GUIDELINE_SOURCES and not terms_verified(source_system):
+        return False
     if source_system == "NICE" or not licence:
         return False
     return bool(_OPEN.match(licence.strip()))

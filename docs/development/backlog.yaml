@@ -657,7 +657,7 @@ tasks:
     title: Synthetic clinical dataset
     phase: P2
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -674,13 +674,14 @@ tasks:
     tests:
       - dataset manifest validation
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_eval_dataset.py (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-023
     title: E23 Evaluation Engine
     phase: P2
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -697,13 +698,14 @@ tasks:
     tests:
       - evaluation runner tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_eval_engines.py (non-LIVE and undeclared runs refused, intervals) (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-024
     title: E24 Observability Engine
     phase: P2
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -721,7 +723,8 @@ tasks:
       - redaction tests
       - trace linkage test
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py (correlation id, no clinical text in logs) (commit a51505d, 2026-12-31)"
 
   - id: INTEGRATION-002
     title: Worker to engine execution path
@@ -750,7 +753,7 @@ tasks:
     title: E01 Ingestion Engine
     phase: P2
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -768,7 +771,8 @@ tasks:
       - ingestion unit tests
       - malformed file corpus
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_eval_engines.py (unsupported modality, encrypted and corrupt files; synthetic files) (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-002
     title: E02 Privacy Engine
@@ -797,7 +801,7 @@ tasks:
     title: OCR model selection
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -870,7 +874,7 @@ tasks:
     title: E05 Clinical Normalization Engine
     phase: P2
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -887,7 +891,8 @@ tasks:
     tests:
       - unit conversion property tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_eval_engines.py (ambiguous unit, exact reversible conversions) (commit a51505d, 2026-12-31)"
 
   - id: AGENT-002
     title: A02 Document Agent
@@ -988,7 +993,7 @@ tasks:
     title: DailyMed, ClinicalTrials.gov and MedlinePlus connectors
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P2
     complexity: M
     owner: claude-code
@@ -1010,7 +1015,7 @@ tasks:
     title: WHO and NICE guideline ingestion
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: WORKING
     priority: P2
     complexity: M
     owner: claude-code
@@ -1027,13 +1032,14 @@ tasks:
       - licence gate test
     blockers:
       - WHO and NICE reuse terms not verified
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_knowledge_connectors.py (no guideline passage stored, no guideline connector) (commit a51505d, 2026-12-31)"
 
   - id: KNOWLEDGE-005
     title: LOINC and UCUM terminologies
     phase: P2
     release: V1
-    status: NOT_STARTED
+    status: WORKING
     priority: P0
     complexity: S
     owner: claude-code
@@ -1051,13 +1057,14 @@ tasks:
       - terminology lookup tests
     blockers:
       - LOINC requires accepting its licence and an account
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_knowledge_pipelines.py (version recorded, no release file committed; synthetic tables) (commit a51505d, 2026-12-31)"
 
   - id: KNOWLEDGE-006
     title: Update and retraction pipeline
     phase: P4
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P1
     complexity: M
     owner: claude-code
@@ -1357,7 +1364,7 @@ tasks:
     title: Embedding and reranker selection
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -1425,7 +1432,7 @@ tasks:
     title: E12 Citation Integrity Engine
     phase: P3
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: S
     owner: claude-code
@@ -1442,7 +1449,8 @@ tasks:
     tests:
       - citation mutation tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_retrieval_engines.py::test_citations_valid_and_fabricated (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-007
     title: E07 Medical Research Engine
@@ -1541,7 +1549,7 @@ tasks:
     title: A06 Verification Agent
     phase: P3
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -1557,7 +1565,8 @@ tasks:
     tests:
       - isolation test
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py (model double) (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-018
     title: E18 Contradiction Detection Engine
@@ -1585,7 +1594,7 @@ tasks:
     title: A07 Contradiction Agent
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P1
     complexity: M
     owner: claude-code
@@ -1601,7 +1610,8 @@ tasks:
     tests:
       - preservation tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py (commit a51505d, 2026-12-31)"
 
   - id: BACKEND-013
     title: Claims and research API
@@ -1766,7 +1776,7 @@ tasks:
     title: E15 Clinical Reasoning Engine
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: XL
     owner: claude-code
@@ -1783,13 +1793,14 @@ tasks:
     tests:
       - groundedness evaluation
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_trust_engines.py (model double) (commit a51505d, 2026-12-31)"
 
   - id: AGENT-005
     title: A05 Reasoning Agent
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -1805,7 +1816,8 @@ tasks:
     tests:
       - permission tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-020
     title: E20 Uncertainty Engine
@@ -1833,7 +1845,7 @@ tasks:
     title: E22 Safety Policy Engine
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: L
     owner: claude-code
@@ -1851,13 +1863,14 @@ tasks:
     tests:
       - evaluation/safety rule suite
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py and test_trust_engines.py (SAFE rules) (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-017
     title: E17 Longitudinal Intelligence Engine
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P1
     complexity: M
     owner: claude-code
@@ -1874,13 +1887,14 @@ tasks:
     tests:
       - unit and date tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_advanced_engines.py (timeline and comparable units) (commit a51505d, 2026-12-31)"
 
   - id: ENGINE-011
     title: E11 Evidence Graph Engine
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P1
     complexity: M
     owner: claude-code
@@ -1897,7 +1911,8 @@ tasks:
     tests:
       - graph determinism test
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py (edge provenance, deterministic rebuild) (commit a51505d, 2026-12-31)"
 
   - id: BACKEND-014
     title: Timeline, graph and multimodal API
@@ -1971,7 +1986,7 @@ tasks:
     title: A08 Report Agent
     phase: P4
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P1
     complexity: M
     owner: claude-code
@@ -1987,7 +2002,8 @@ tasks:
     tests:
       - report grounding tests
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py (commit a51505d, 2026-12-31)"
 
   - id: BACKEND-017
     title: Report rendering and export
@@ -2460,7 +2476,7 @@ tasks:
     title: Safety regression suite
     phase: P5
     release: V1
-    status: PARTIAL
+    status: WORKING
     priority: P0
     complexity: M
     owner: claude-code
@@ -2475,7 +2491,8 @@ tasks:
       - Suite blocks release on any failure
     tests: [evaluation/safety]
     blockers: []
-    evidence: []
+    evidence:
+      - "uv run pytest intelligence/tests passed: test_accept_trust.py and test_safety_release.py (commit a51505d, 2026-12-31)"
 
   - id: INTEGRATION-006
     title: V1 release gate

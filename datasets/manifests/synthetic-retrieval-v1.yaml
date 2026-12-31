@@ -1,0 +1,23 @@
+# Generated data is not committed. Reproduce with:
+#   python datasets/synthetic/retrieval.py OUT.json --seed 20260101
+dataset_id: vaidya-synthetic-retrieval
+kind: SYNTHETIC
+source_url: null
+version: 1.0.0
+generator: datasets/synthetic/retrieval.py
+seed: 20260101
+passages: 162
+queries: 202
+unanswerable_queries: 40
+licence: To follow the repository licence, which the owner has not chosen
+licence_status: PENDING
+access: GENERATED
+permitted_uses: [software_testing]
+prohibited_uses: [claims_of_clinical_accuracy]
+phi_risk: None; no person is described and every drug name is invented by code
+# SHA-256 of the generated dataset as canonical JSON (sorted keys).
+checksum_sha256: 9f3c4d1c78bfcb1c4acd814f8960a75bcd648666bc40b7b4aac07663cff1b0b7  # pragma: allowlist secret
+split_policy: single test split; nothing is tuned on it
+intended_evaluations: [E09, E10]
+approved_by: null
+approved_on: null

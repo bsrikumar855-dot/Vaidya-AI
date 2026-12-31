@@ -1,7 +1,9 @@
 """E14: pick a permitted model for a task and record why. Nothing is ever substituted.
 
 Policy, in code so it is versioned with the engine: "generation" and "verification" go to the
-configured LLM of that role; every other task needs an AVAILABLE local model manifest.
+configured LLM of that role; every other task needs an AVAILABLE local model manifest. Among
+local manifests any AVAILABLE one declaring the task and modality is permitted; passing over an
+unavailable candidate is a fallback and is logged.
 """
 
 from pathlib import Path
@@ -45,18 +47,31 @@ class ModelRoutingEngine(BaseEngine):
         task, modality = request.payload.get("task"), request.payload.get("modality")
         if not isinstance(task, str) or modality not in {m.value for m in Modality}:
             raise InputValidationError("payload needs a task and a known modality")
+        skipped: list[str] = []
         if task in LLM_TASKS:
             model, reason = self._llm(request, task, str(modality))
         else:
-            model, reason = self._local(task, str(modality))
+            model, reason, skipped = self._local(task, str(modality))
         decision: dict[str, Any] = {
             "task": task,
             "modality": modality,
             "policy_version": POLICY_VERSION,
             "reason": reason,
+            "skipped_models": skipped,
             "allow_external_providers": request.allow_external_providers,
             "data_classification": request.payload.get("data_classification"),
         }
+        if skipped:
+            self.services.emit(
+                "model_fallback",
+                {
+                    "task": task,
+                    "selected": model.model_id,
+                    "skipped": skipped,
+                    "policy_version": POLICY_VERSION,
+                    "correlation_id": str(request.correlation_id),
+                },
+            )
         return Outcome(
             output={"model": model.model_dump(mode="json"), "decision": decision}, model=model
         )
@@ -83,9 +98,10 @@ class ModelRoutingEngine(BaseEngine):
         )
         return model, f"configured {role} provider"
 
-    def _local(self, task: str, modality: str) -> tuple[ModelReference, str]:
+    def _local(self, task: str, modality: str) -> tuple[ModelReference, str, list[str]]:
         manifests = load_manifests(self.manifest_dir)
         unmet = []
+        skipped = []
         for model_id, manifest in sorted(manifests.items()):
             if task not in manifest.tasks or modality not in [m.value for m in manifest.modalities]:
                 continue
@@ -93,6 +109,7 @@ class ModelRoutingEngine(BaseEngine):
                 require_model(manifests, model_id)
             except ModelUnavailableError as exc:
                 unmet.append(str(exc))
+                skipped.append(model_id)
                 continue
             model = ModelReference(
                 model_id=model_id,
@@ -100,6 +117,6 @@ class ModelRoutingEngine(BaseEngine):
                 checksum_sha256=manifest.checksum_sha256,
                 provider="local",
             )
-            return model, "first available manifest by model id"
+            return model, "first available manifest by model id", skipped
         detail = "; ".join(unmet) or "no manifest declares this task and modality"
         raise unavailable(ErrorCode.MODEL_UNAVAILABLE, f"No model for {task}/{modality}: {detail}")

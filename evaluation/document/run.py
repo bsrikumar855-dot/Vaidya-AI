@@ -8,7 +8,6 @@ The numbers describe this software on generated text. They are not clinical perf
 import argparse
 import hashlib
 import json
-import math
 import re
 import subprocess
 import sys
@@ -27,6 +26,8 @@ from intelligence.contracts.engine import run_engine
 from intelligence.contracts.services import Services
 from intelligence.engines.clinical_nlp import ClinicalNLPEngine
 from intelligence.engines.document import DocumentEngine
+from intelligence.engines.document.reading import UNREADABLE
+from intelligence.engines.evaluation.metrics import bootstrap, edit_distance, wilson
 from intelligence.engines.privacy import PrivacyEngine
 from intelligence.providers.storage.memory import MemoryArtifactStore
 from vaidya_contracts import CONTRACT_VERSION, parse, validate
@@ -91,6 +92,8 @@ def _add_artifact(store: MemoryArtifactStore, path: Path) -> UUID:
 
 
 def _ok(result: EngineResult) -> EngineResult:
+    if result.execution_mode.value != "LIVE":
+        raise SystemExit(f"{result.engine_id}: only LIVE runs are scored")
     if result.status.value not in ("SUCCEEDED", "PARTIAL"):
         raise SystemExit(f"{result.engine_id} {result.status.value}: {result.errors[0].message}")
     return result
@@ -168,6 +171,9 @@ def _score_identifiers(
                     for d in found
                 )
                 hit = covered if hit is None else hit and covered
+        # Of every printed identifier: one that OCR garbled counts as not detected.
+        counts[f"identifier_recall_all_printed_{variant}"][0] += bool(hit)
+        counts[f"identifier_recall_all_printed_{variant}"][1] += 1
         if hit is None:  # OCR garbled it: not measurable either way, reported separately
             counts[f"identifier_located_rate_{variant}"][1] += 1
             continue
@@ -201,12 +207,53 @@ def _score_entities(
             counts["negated_emitted_as_present_rate"][1] += 1
 
 
-def _wilson(successes: int, total: int) -> tuple[float, float]:
-    z, p = 1.96, successes / total
-    centre = p + z * z / (2 * total)
-    margin = z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))
-    scale = 1 + z * z / total
-    return max(0.0, (centre - margin) / scale), min(1.0, (centre + margin) / scale)
+# Truth lists these types completely; doses, dates, anatomy and tests are not annotated.
+SPAN_TYPES = ("PROBLEM", "MEDICATION", "PROCEDURE")
+
+
+def _score_spans(
+    documents: list[tuple[int, int, int]], assertions: list[bool]
+) -> list[dict[str, Any]]:
+    """Exact-boundary span scores, then assertion accuracy on the matched spans only.
+
+    `documents` holds (matched, predicted, expected) per note; intervals resample notes.
+    """
+
+    def scores(sample: Any) -> tuple[float, float, float]:
+        hit, predicted, expected = (sum(d[i] for d in sample) for i in range(3))
+        precision = hit / predicted if predicted else 0.0
+        recall = hit / expected if expected else 0.0
+        both = precision + recall
+        return precision, recall, 2 * precision * recall / both if both else 0.0
+
+    names = ("entity_span_precision", "entity_span_recall", "entity_span_f1")
+    metrics = [
+        {"name": n, "value": v, "ci_low": low, "ci_high": high}
+        for n, v, (low, high) in zip(
+            names, scores(documents), bootstrap(documents, scores), strict=True
+        )
+    ]
+    if assertions:
+        low, high = wilson(sum(assertions), len(assertions))
+        value = sum(assertions) / len(assertions)
+        name = "assertion_accuracy_on_matched_spans"
+        metrics.append({"name": name, "value": value, "ci_low": low, "ci_high": high})
+    return metrics
+
+
+def _cer(pairs: list[tuple[int, int]], name: str) -> dict[str, Any]:
+    """Micro-averaged character error rate over (edits, reference characters) per document."""
+
+    def rate(sample: Any) -> tuple[float]:
+        return (sum(e for e, _ in sample) / sum(n for _, n in sample),)
+
+    [(low, high)] = bootstrap(pairs, rate)
+    return {"name": name, "value": rate(pairs)[0], "ci_low": low, "ci_high": high}
+
+
+def _characters(text: str) -> str:
+    """Line breaks and cell gaps depend on layout grouping, so whitespace runs count as one."""
+    return " ".join(text.replace(UNREADABLE, " ").split())
 
 
 def _git(*args: str) -> str:
@@ -215,13 +262,19 @@ def _git(*args: str) -> str:
 
 
 def _result(
-    subject: str, version: str, samples: int, counts: Counts, limits: list[tuple[str, str]]
+    subject: str,
+    version: str,
+    samples: int,
+    counts: Counts,
+    limits: list[tuple[str, str]],
+    extra: list[dict[str, Any]] | None = None,
+    subject_type: str = "ENGINE",
 ) -> dict[str, Any]:
     metrics = [
-        {"name": name, "value": s / n, "ci_low": _wilson(s, n)[0], "ci_high": _wilson(s, n)[1]}
+        {"name": name, "value": s / n, "ci_low": wilson(s, n)[0], "ci_high": wilson(s, n)[1]}
         for name, (s, n) in sorted(counts.items())
         if n
-    ]
+    ] + (extra or [])
     run = str(uuid4())
     record = {
         "schema_version": CONTRACT_VERSION,
@@ -231,7 +284,7 @@ def _result(
         "created_at": datetime.now(UTC).isoformat(),
         "provenance": provenance("evaluation/document/run.py", "1.0.0").model_dump(mode="json"),
         "evaluation_run_id": run,
-        "subject_type": "ENGINE",
+        "subject_type": subject_type,
         "subject_id": subject,
         "subject_version": version,
         "dataset_id": "vaidya-synthetic-clinical",
@@ -253,6 +306,10 @@ def evaluate(seed: int = DEFAULT_SEED, count: int = 5) -> list[dict[str, Any]]:
     e03: Counts = defaultdict(lambda: [0, 0])
     e04: Counts = defaultdict(lambda: [0, 0])
     store = MemoryArtifactStore()
+    spans: list[tuple[int, int, int]] = []
+    assertions: list[bool] = []
+    errors: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    ocr_model = None
     services = Services(artifacts=store)
     with tempfile.TemporaryDirectory() as tmp:
         truth = generate(Path(tmp), seed, count)
@@ -261,6 +318,17 @@ def evaluate(seed: int = DEFAULT_SEED, count: int = 5) -> list[dict[str, Any]]:
             variant = document["variant"]
             parsed = _ok(run_engine(_request("E03", "parse_document", artifact_ids=ids), services))
             texts = [p["text"] for p in (parsed.output or {})["pages"]]
+            if document["kind"] == "lab":
+                text = _characters(" ".join(texts))
+                if variant == "digital":
+                    reference = text  # the same PDF's text layer: exact ground truth
+                else:
+                    errors[variant].append((edit_distance(reference, text), len(reference)))
+                    joined, expected = text.replace(" ", ""), reference.replace(" ", "")
+                    errors[f"{variant}_ignoring_spaces"].append(
+                        (edit_distance(expected, joined), len(expected))
+                    )
+                    ocr_model = parsed.model
             scan = _ok(run_engine(_request("E02", "scan_identifiers", artifact_ids=ids), services))
             _score_identifiers(
                 e02, variant, document["identifiers"], texts, (scan.output or {})["identifiers"]
@@ -275,7 +343,20 @@ def evaluate(seed: int = DEFAULT_SEED, count: int = 5) -> list[dict[str, Any]]:
                 nlp = _ok(
                     run_engine(_request("E04", "assert_status", payload={"pages": pages}), services)
                 )
-                _score_entities(e04, texts[0], document["entities"], (nlp.output or {})["entities"])
+                entities = (nlp.output or {})["entities"]
+                _score_entities(e04, texts[0], document["entities"], entities)
+                truth_spans = {}
+                for item in document["entities"]:
+                    start = texts[0].index(item["sentence"]) + item["sentence"].index(item["text"])
+                    truth_spans[start, start + len(item["text"])] = item["assertion"]
+                predicted = {
+                    (e["source_span"]["char_start"], e["source_span"]["char_end"]): e["assertion"]
+                    for e in entities
+                    if e["entity_type"] in SPAN_TYPES
+                }
+                matched = truth_spans.keys() & predicted.keys()
+                spans.append((len(matched), len(predicted), len(truth_spans)))
+                assertions += [predicted[m] == truth_spans[m] for m in matched]
 
     common = [
         (
@@ -297,7 +378,23 @@ def evaluate(seed: int = DEFAULT_SEED, count: int = 5) -> list[dict[str, Any]]:
     return [
         _result("E02", PrivacyEngine.version, 4 * count, e02, [*common, authored]),
         _result("E03", DocumentEngine.version, 3 * count, e03, common),
-        _result("E04", ClinicalNLPEngine.version, count, e04, [*common, authored]),
+        _result(
+            "E04",
+            ClinicalNLPEngine.version,
+            count,
+            e04,
+            [*common, authored],
+            _score_spans(spans, assertions),
+        ),
+        _result(
+            ocr_model.model_id if ocr_model else "ocr",
+            ocr_model.version if ocr_model else "unknown",
+            2 * count,
+            defaultdict(lambda: [0, 0]),
+            common,
+            [_cer(v, f"character_error_rate_{k}") for k, v in sorted(errors.items())],
+            "MODEL",
+        ),
     ]
 
 

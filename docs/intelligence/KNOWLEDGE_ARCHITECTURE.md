@@ -1,6 +1,6 @@
 # Knowledge Architecture
 
-Design for E07 and E08 (FR-0703). Status: NOT_STARTED; no connector exists and every source is disabled. The register is [sources.yaml](../../knowledge/source-registry/sources.yaml).
+Design for E07 and E08 (FR-0703). Status: connectors, terminology loaders and the update pipeline are written and tested against synthetic responses only. Every source is disabled and none has been called live. The register is [sources.yaml](../../knowledge/source-registry/sources.yaml).
 
 ## Sources at a glance
 
@@ -20,6 +20,26 @@ Design for E07 and E08 (FR-0703). Status: NOT_STARTED; no connector exists and e
 "Official summary" means the publisher's page was read through a search summary, not directly. Terms must be read in full before a source is enabled.
 
 Recommended start: PubMed and the PMC commercial-use group, because their identifiers and per-article licences are clearest.
+
+## What exists
+
+| Part | Where | Limits |
+| --- | --- | --- |
+| PubMed, PMC open access, Europe PMC connectors | [literature](../../intelligence/providers/literature) | Full text only from PMC, under one recognised Creative Commons licence; figures and tables are dropped |
+| DailyMed, ClinicalTrials.gov, MedlinePlus connectors | same | Metadata and link only until terms are verified. MedlinePlus has no version, so a digest of the summary is stored |
+| UCUM and LOINC lookup | [terminology.py](../../knowledge/pipelines/terminology.py) | Over files the operator supplies; no unit conversion |
+| Refresh and retraction flags | [refresh.py](../../knowledge/pipelines/refresh.py) | The platform must schedule it, supply stored results and persist the flags |
+
+A connector runs only if the register has `enabled: true`, `verification.status: VERIFIED` and no `blocked_by`. It may contact only the entry's `api_host`, over HTTPS, without redirects. Response shapes and rate limits are unverified against the live services.
+
+ClinicalTrials.gov asks for the data processing date to be shown. `EvidenceSource` has no field for it, so this source must not be displayed until it does.
+
+## Guideline sources
+
+WHO and NICE ingestion is **refused**. There is no connector, and E08 stores no passage from either until the register records their terms as verified.
+
+- NICE: AI use needs a licence the project does not hold.
+- WHO: the licence recorded here is non-commercial and share-alike, and was read only as a search summary.
 
 ## Storage
 

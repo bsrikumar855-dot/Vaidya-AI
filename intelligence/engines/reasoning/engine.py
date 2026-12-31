@@ -131,6 +131,8 @@ class ReasoningEngine(BaseEngine):
         if not chunk_ids:
             raise abstain(ErrorCode.EVIDENCE_NOT_FOUND, "No evidence was supplied.")
         chunks = {str(i): self._chunk(i) for i in chunk_ids}
+        # A value that could not be read supports nothing.
+        observations = [o for o in observations if o.readability.value != "UNREADABLE"]
         by_id = {str(o.id): o for o in observations}
         data = {
             "question": question,

@@ -7,7 +7,6 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-01 | PyMuPDF is AGPL-3.0 or commercially licensed (checked on PyPI, December 2026) | `ENGINE-003` | Owner: buy a licence, accept AGPL for the product, or use a permissive library such as pypdfium2 or Docling | Do not install it |
 | B-02 | No licence file | Contributions and reuse | Owner chooses a licence, or states that rights are reserved | Outside contributions cannot be accepted |
 | B-03 | The repository is public | Everything committed | Owner confirms this is intended | Treat every commit as published; no licensed terminology, weights or data |
-| B-04 | No PRD beyond the master brief | All requirements | Owner supplies it or confirms the brief is complete | [requirements.yaml](../product/requirements.yaml) is provisional |
 | B-05 | Weights, licences and checksums unverified for every model | `MODEL-001`, `MODEL-002`, `MODEL-005`–`MODEL-011` | Claude Code verifies at the source; owner accepts restrictions | All models `UNAVAILABLE` |
 | B-06 | No licensed medical image or report dataset | `MODEL-004`, `NFR-06` | Owner: data-use agreements and required training | Synthetic data only, which cannot show clinical performance |
 | B-07 | No GPU in the hosted environment | `MODEL-004`, V2 models | Owner: GPU host or budget | CPU-sized models |
@@ -26,6 +25,8 @@ Open items that limit progress. Close one by moving it to the last section with 
 | B-21 | The Groq account used here allows 100 requests a day | Live tests and evaluation | Owner: higher tier, or accept slow evaluation | The verifier reports unavailable |
 
 ## Closed
+
+- B-04 (2026-12-30). The owner supplied the [Vaidya AI Master PRD v2.0](../product/source/Vaidya_AI_Master_PRD.pdf). The repository requirements still need to be reconciled with it.
 
 - B-20 (2026-12-29): the owner allowed the literature and Hugging Face hosts in their environment. Live connector calls and the dense retrieval evaluation then ran.
 - Open within B-05: `CVE-2026-137940` in Pillow 13.0.0 (`ImageMath` divide or modulo by -1, unused here) has no fixed release. CI ignores this one advisory, approved by the owner on 2026-12-29; remove the ignore once a fixed Pillow exists.
