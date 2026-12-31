@@ -96,6 +96,7 @@ class WorkflowRunner:
             "claim_text": request.claim_text,
             "question": request.question,
         } | (inputs or {})
+        self.context.pop("decisions", None)  # only the safety gate may decide
         self.clock = time.monotonic()
         self.started_at = now()
         self.max_cost = request.budget.max_cost_usd
@@ -194,6 +195,9 @@ class WorkflowRunner:
         # A lost call counts against the run's step budget, so a crash loop is bounded. It does
         # not count against the agent's own cap, which is sized for one uninterrupted pass.
         self.lost = saved["lost"] + bool(saved["inflight"])
+        if saved["inflight"]:
+            # What the dead call spent is unknown: charge one step's share of the budget.
+            self.cost += self.max_cost / max(1, self.max_steps)
 
     def _workflow_state(self, elapsed_ms: int) -> WorkflowState:
         """The contract view of the checkpoint: references only."""

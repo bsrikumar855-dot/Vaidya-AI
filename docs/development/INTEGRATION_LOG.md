@@ -6,7 +6,7 @@ Newest first. Record contract changes, cross-division requests, approvals and in
 
 - Platform requirements for resumable runs: `Services.checkpoints` and a secret `Services.checkpoint_key` (16 bytes or more). A checkpoint holds clinical content, although [integration architecture](../architecture/INTEGRATION_ARCHITECTURE.md) says state references only: protect it as clinical data. An ADR is needed before a database store is built.
 - The platform must hold a job lease: two workers must not resume one run. Older checkpoints can be replayed by anyone who can write to the store.
-- A call in flight at a crash is not charged to the cost or time budget; repeated crashes can exceed `max_cost_usd` by about one call each. The platform should cap retries.
+- A call in flight at a crash is charged an estimate (`max_cost_usd / max_agent_steps`), not its real cost, and its time is not counted. The platform should cap retries.
 - `EvidenceStore` now requires `sources()`.
 - `Services.vector_index` takes the Qdrant adapter; the index is rebuilt from the evidence store.
 

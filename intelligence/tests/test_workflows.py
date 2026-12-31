@@ -376,7 +376,9 @@ def test_orchestration_evaluation_and_observability_engines() -> None:
     }
     scored = intelligence.run(
         engine_request(
-            "E23", "run_evaluation", meta | {"truth": ["a", "b"], "predictions": ["a", "a"]}
+            "E23",
+            "run_evaluation",
+            meta | {"execution_mode": "LIVE", "truth": ["a", "b"], "predictions": ["a", "a"]},
         )
     )
     assert {m["name"]: m["value"] for m in scored.output["evaluation"]["metrics"]}[
@@ -819,3 +821,11 @@ def test_clinical_words_are_not_redacted_as_names() -> None:
 )
 def test_ordinary_evidence_is_not_read_as_an_instruction(text: str) -> None:
     assert not looks_like_instructions(text)
+
+
+def test_a_call_lost_in_a_crash_is_charged_an_estimate() -> None:
+    store, request = MemoryCheckpointStore(), analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store, request)
+    done = Intelligence(durable(store, two_claims(), verifier("SUPPORTS"))).resume(request, run_id)
+    budget = request.budget
+    assert done.run.usage.cost_usd >= budget.max_cost_usd / budget.max_agent_steps

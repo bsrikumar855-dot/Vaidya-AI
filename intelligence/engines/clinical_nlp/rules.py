@@ -55,7 +55,7 @@ def _cues(cues: str) -> re.Pattern[str]:
 
 
 TERMINATOR = _cues(
-    r"but|however|although|though|except|apart from|aside from|which|has(?! been)|have(?! been)|had|reports|reported|complains|presents|"
+    r"but|however|although|though|except|apart from|aside from|which|has(?! been)|have(?! been)|(?<!never )had|reports|reported|complains|presents|"
     r"presented|shows|showed|noted|positive for|started|continue[sd]?"
 )
 IGNORED = _cues(r"no (?:change|increase|interval change|improvement)|not only|no further")

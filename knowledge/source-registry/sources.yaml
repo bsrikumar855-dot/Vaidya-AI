@@ -1,6 +1,9 @@
 # Approved-source register for E07 (research) and E08 (knowledge ingestion).
 # enabled: may a connector run? Every source is false in Phase 0: no connector exists.
+# A connector runs only when enabled is true AND verification.status is VERIFIED AND nothing is in blocked_by.
+# api_host: the only host a connector for that source may contact.
 # verification.status:
+#   VERIFIED          the publisher's terms page was read in full and recorded in references
 #   OFFICIAL_SUMMARY  terms read through search summaries of the publisher's own page; read the page itself before enabling
 #   SECONDARY         only third-party descriptions seen
 #   PENDING           nothing confirmed; content is prior knowledge
@@ -11,6 +14,7 @@ sources:
     name: PubMed
     publisher: US National Library of Medicine
     homepage: https://pubmed.ncbi.nlm.nih.gov/
+    api_host: eutils.ncbi.nlm.nih.gov
     access_method: NCBI E-utilities (esearch, efetch, elink)
     rate_limit: "3 requests/s without a key, 10 with one (expected; pending confirmation)"
     credentials: optional NCBI API key
@@ -28,6 +32,7 @@ sources:
     name: PubMed Central Open Access Subset
     publisher: US National Library of Medicine
     homepage: https://pmc.ncbi.nlm.nih.gov/tools/textmining/
+    api_host: eutils.ncbi.nlm.nih.gov
     access_method: PMC Cloud Service (AWS) for bulk; E-utilities, OAI-PMH or BioC API for single articles
     rate_limit: See each service
     credentials: none expected for the cloud datasets
@@ -49,6 +54,7 @@ sources:
     name: Europe PMC
     publisher: EMBL-EBI
     homepage: https://europepmc.org/RestfulWebService
+    api_host: www.ebi.ac.uk
     access_method: REST search and fullTextXML endpoints with cursorMark paging
     rate_limit: "Not officially confirmed; third parties report about 10 requests/s and 500/min"
     credentials: none
@@ -111,6 +117,7 @@ sources:
     name: DailyMed drug labelling
     publisher: US National Library of Medicine
     homepage: https://dailymed.nlm.nih.gov/dailymed/
+    api_host: dailymed.nlm.nih.gov
     access_method: Web services v2 (SPL XML and JSON) or bulk SPL downloads
     rate_limit: pending confirmation
     credentials: none
@@ -128,6 +135,7 @@ sources:
     name: ClinicalTrials.gov
     publisher: US National Library of Medicine
     homepage: https://clinicaltrials.gov/data-api/api
+    api_host: clinicaltrials.gov
     access_method: REST API v2 (/api/v2/studies, /api/v2/version)
     rate_limit: not found; throttle conservatively
     credentials: none
@@ -151,6 +159,7 @@ sources:
     name: MedlinePlus
     publisher: US National Library of Medicine
     homepage: https://medlineplus.gov/about/developers/
+    api_host: wsearch.nlm.nih.gov
     access_method: Health topic web service and MedlinePlus Connect
     rate_limit: pending confirmation
     credentials: none

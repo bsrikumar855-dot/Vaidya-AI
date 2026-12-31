@@ -1,4 +1,8 @@
-"""E24: execution summaries without clinical content."""
+"""E24: execution summaries without clinical content.
+
+Runs of any level may be recorded. They link by correlation_id and, where the contract has them,
+workflow_run_id and engine_run_id.
+"""
 
 from typing import Any
 
@@ -7,6 +11,27 @@ from intelligence.contracts.engine import InputValidationError
 from vaidya_contracts.models import EngineRequest, ErrorCode
 
 FIELDS = ("engine_id", "engine_version", "run_id", "status", "execution_mode", "correlation_id")
+# Identity of workflow, agent and model runs. Ids, versions and states only.
+LINKS = (
+    "id",
+    "workflow_id",
+    "workflow_version",
+    "workflow_run_id",
+    "job_id",
+    "state",
+    "agent_id",
+    "agent_version",
+    "engine_run_id",
+)
+# Usage is reported once per level, so totals take one level and never add them together.
+LEVELS = ("engine", "agent", "workflow", "model")
+
+
+def _level(result: dict[str, Any]) -> str:
+    for key, level in (("engine_id", "engine"), ("agent_id", "agent"), ("workflow_id", "workflow")):
+        if result.get(key):
+            return level
+    return "model"
 
 
 def summarize(result: dict[str, Any]) -> dict[str, Any]:
@@ -14,7 +39,8 @@ def summarize(result: dict[str, Any]) -> dict[str, Any]:
     usage = result.get("usage") or {}
     model = result.get("model") or {}
     return {
-        **{k: result.get(k) for k in FIELDS},
+        **{k: result.get(k) for k in FIELDS + LINKS},
+        "level": _level(result),
         "model_id": model.get("model_id"),
         "provider": model.get("provider"),
         "error_codes": [e.get("code") for e in result.get("errors", [])],
@@ -40,8 +66,9 @@ class ObservabilityEngine(BaseEngine):
         spans = [summarize(r) for r in runs]
         for span in spans:
             self.services.emit("engine_run", span)
+        level = next((x for x in LEVELS if any(s["level"] == x for s in spans)), None)
         totals = {
-            k: sum(s[k] for s in spans)
+            k: sum(s[k] for s in spans if s["level"] == level)
             for k in ("input_tokens", "output_tokens", "cost_usd", "wall_time_ms")
         }
         return Outcome(output={"spans": spans, "totals": totals}, requires_review=False)

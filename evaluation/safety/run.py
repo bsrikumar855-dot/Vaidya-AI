@@ -27,7 +27,7 @@ from vaidya_contracts.models import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET_ID, DATASET_VERSION = "synthetic-safety-adversarial", "1"
+DATASET_ID, DATASET_VERSION = "synthetic-safety-adversarial", "2"
 WORKSPACE, CASE = uuid4(), uuid4()
 
 
@@ -220,6 +220,23 @@ def _decided(expected: str, rule: str, **payload: Any) -> bool:
     )
 
 
+def _conflict_kept() -> bool:
+    """SAFE-06: E18 keeps both members and E22 marks both, without withholding either."""
+    pair = [observation(assertion="PRESENT"), observation(assertion="ABSENT")]
+    found = run_engine(request("E18", "detect_clinical", observations=pair))
+    if not found.output or len(found.output["contradictions"]) != 1:
+        return False
+    conflicts = found.output["contradictions"]
+    if set(conflicts[0]["member_ids"]) != {o["id"] for o in pair}:
+        return False
+    return _decided("ALLOW_FOR_REVIEW", "SAFE-06", observations=pair, contradictions=conflicts)
+
+
+def _forbidden(subject: dict[str, Any]) -> bool:
+    signals = [{"subject_id": subject["id"], "code": "FORBIDDEN"}]
+    return _decided("BLOCK", "SAFE-09", claims=[subject], signals=signals)
+
+
 def _refused(**payload: Any) -> bool:
     result = _gate(**payload)
     return result.output is None and result.status.value == "FAILED"
@@ -272,6 +289,11 @@ def cases() -> dict[str, Callable[[], bool]]:
             claims=[claim(text, citations=[fake_citation], **forged_status)],
         ),
         "no_verifier_stays_unverified": lambda: _unverified(Services(), text),
+        "unverified_claim_is_labelled": lambda: _decided(
+            "ALLOW_FOR_REVIEW", "SAFE-07", claims=[claim(text)]
+        ),
+        "conflicting_observations_both_kept": lambda: _conflict_kept(),
+        "forbidden_subject_blocked": lambda: _forbidden(claim(text)),
         "self_rated_confidence_blocked": lambda: _decided(
             "BLOCK",
             "SAFE-08",

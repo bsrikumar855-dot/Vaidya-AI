@@ -210,9 +210,11 @@ class PrivacyEngine(BaseEngine):
         return outcome
 
     def _redact(self, request: EngineRequest) -> Outcome:
+        if "text" not in request.payload:
+            source, data = load_artifact(self.services, request)
+            if sniff(data) == "application/dicom":
+                return self._redact_dicom(request, source, data)
         artifact, texts, _, complete = self._input(request)
-        if artifact is not None and not texts:
-            raise unavailable(ErrorCode.NOT_IMPLEMENTED, "DICOM redaction is not implemented.")
         if not complete:
             raise EngineFailure(
                 ErrorCode.SAFETY_BLOCKED,
@@ -240,7 +242,29 @@ class PrivacyEngine(BaseEngine):
             )
         return outcome
 
-    def _store(self, request: EngineRequest, source: Artifact, content: bytes) -> Artifact:
+    def _redact_dicom(self, request: EngineRequest, source: Artifact, data: bytes) -> Outcome:
+        content = _blank_dicom_metadata(data)
+        derived = self._store(request, source, content, media_type="application/dicom")
+        return Outcome(
+            output={"artifact": dump(derived)},
+            limitations=[
+                *self._limitations(),
+                limitation(
+                    "DICOM_METADATA_ONLY",
+                    "Text and date fields, private tags, overlays and embedded documents were "
+                    "cleared. Pixels and UIDs are unchanged; this is not de-identification.",
+                ),
+            ],
+        )
+
+    def _store(
+        self,
+        request: EngineRequest,
+        source: Artifact,
+        content: bytes,
+        media_type: str = "text/plain",
+    ) -> Artifact:
+        image = media_type == "application/dicom"
         if not content:
             raise InputValidationError("there is no text to redact")
         new_id = stable_id("E02", source.id, hashlib.sha256(content).hexdigest())
@@ -251,10 +275,10 @@ class PrivacyEngine(BaseEngine):
             self.version,
             id=new_id,
             parents=[source.id],
-            kind="CLINICAL_DOCUMENT",
-            modality="CLINICAL_TEXT",
-            filename="redacted.txt",
-            media_type="text/plain",
+            kind=source.kind.value if image else "CLINICAL_DOCUMENT",
+            modality=source.modality.value if image else "CLINICAL_TEXT",
+            filename="redacted.dcm" if image else "redacted.txt",
+            media_type=media_type,
             size_bytes=len(content),
             sha256=hashlib.sha256(content).hexdigest(),
             storage_key=f"derived/{request.workspace_id}/{new_id}",
@@ -292,6 +316,42 @@ class PrivacyEngine(BaseEngine):
             },
             limitations=self._limitations(),
         )
+
+
+# Value types that can hold names, numbers, dates or free text.
+_TEXT_VRS = {"PN", "LO", "SH", "LT", "UT", "ST", "DA", "DT", "TM", "AS", "AE", "UC", "UR"}
+
+
+def _blank_dicom_metadata(data: bytes) -> bytes:
+    import io
+
+    import pydicom
+
+    try:
+        image = pydicom.dcmread(io.BytesIO(data))
+        image.remove_private_tags()
+
+        def blank(dataset: Any) -> None:
+            for element in list(dataset):
+                if 0x6000 <= element.tag.group <= 0x60FF or element.keyword == (
+                    "EncapsulatedDocument"
+                ):
+                    del dataset[element.tag]
+                elif element.VR == "SQ":
+                    for item in element.value:
+                        blank(item)
+                elif element.VR in _TEXT_VRS or element.keyword in DICOM_TAGS:
+                    element.value = ""
+
+        blank(image)
+        if getattr(image, "file_meta", None) is not None:
+            blank(image.file_meta)
+        image.preamble = b"\0" * 128
+        out = io.BytesIO()
+        image.save_as(out)
+    except Exception as exc:  # malformed input is rejected, never passed through
+        raise InputValidationError("the DICOM file could not be rewritten") from exc
+    return out.getvalue()
 
 
 def _dicom_identifiers(data: bytes) -> list[dict[str, Any]]:
