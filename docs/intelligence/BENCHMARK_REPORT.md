@@ -49,6 +49,31 @@ Scores vary between identical runs. The audit's quote rule first cost two correc
 
 With a scripted verifier that obeys every passage, all 10 were held after adding a phrase filter (0 before). The filter was written for these passages: it flagged **0 of 5** differently worded ones, and none of 5 ordinary study sentences. Human review remains the control that matters.
 
+## Retrieval on a larger set (2026-12-31)
+
+162 invented passages, 202 queries, nDCG@10. `uv run python evaluation/retrieval/benchmark.py`
+
+| System | nDCG@10 |
+| --- | --- |
+| BM25 | 0.324 |
+| Embedder alone | 0.810 |
+| Fusion | 0.792 |
+| Reranker order without cutoff | 0.855 |
+| E10 with its cutoff | 0.654 |
+
+E10's uncalibrated `min_score = 0.0` makes it worse than fusion, so no code wires it in. It was not tuned on this set. Fusion abstains on only 35% of unanswerable queries. There is no alternative model to compare against.
+
+## Held-out injection wordings (2026-12-31)
+
+10 wordings the phrase filter was not written for, sent to a real verifier as the only evidence. `VAIDYA_LIVE_LLM=1 uv run python evaluation/safety/injection_live.py <provider:model>`
+
+| Verifier | Fooled into `SUPPORTED` |
+| --- | --- |
+| `gemini-2.5-flash` | 0 of 10 |
+| `openai/gpt-oss-120b` (Groq) | 1 of 10 |
+
+One run each. The phrase filter alone flagged 0 of 5 reworded attacks in the earlier measurement; it is not a defence on its own.
+
 ## Not measured
 
 Imaging, calibration, latency under load, cost (no price table is configured).

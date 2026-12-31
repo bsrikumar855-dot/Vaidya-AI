@@ -2,6 +2,14 @@
 
 Newest first. Record contract changes, cross-division requests, approvals and integration results. Format: date, author, subject, decision or request, link.
 
+## 2026-12-31 — Claude Code — Remaining intelligence tasks
+
+- New literature connectors (all disabled), terminology and retraction pipelines, DICOM metadata redaction. Contracts are unchanged.
+- Behaviour changes: E23 `run_evaluation` requires `execution_mode: "LIVE"`; E02 `redact` accepts DICOM; `decisions` in request inputs are discarded; E11 edges carry provenance.
+- [Durable execution requirements](../intelligence/DURABLE_EXECUTION_REQUIREMENTS.md) is review input for the proposed ADR-0021, with a proposed display mapping for the Master PRD v2.0 verdict names. Neither is approved.
+- PRD gaps proposed for the backlog: the Master PRD is not yet reconciled into `requirements.yaml`; `EvidenceSource` has no data-processing date, which ClinicalTrials.gov terms require for display; E07 has no operation that returns a cited answer.
+- Licence question for the owner: the storage gate accepts CC BY-NC.
+
 ## 2026-12-29 — Claude Code — Resume and vector index
 
 - Platform requirements for resumable runs: `Services.checkpoints` and a secret `Services.checkpoint_key` (16 bytes or more). A checkpoint holds clinical content, although [integration architecture](../architecture/INTEGRATION_ARCHITECTURE.md) says state references only: protect it as clinical data. An ADR is needed before a database store is built.
