@@ -39,8 +39,15 @@ async function versioned(response: Response): Promise<VersionedCase> {
   return { etag, data: await parseWorkspaceResponse(response, isCase) };
 }
 
-export async function listCases(workspace: string, cursor?: string, signal?: AbortSignal): Promise<CasePage> {
-  const query = new URLSearchParams({ include_archived: "true" });
+export type CaseFilters = { search: string; status: "current" | "all" | ClinicalCase["status"] };
+export const DEFAULT_CASE_FILTERS: CaseFilters = { search: "", status: "current" };
+
+export async function listCases(
+  workspace: string, filters = DEFAULT_CASE_FILTERS, cursor?: string, signal?: AbortSignal,
+): Promise<CasePage> {
+  const query = new URLSearchParams({ include_archived: String(filters.status === "all") });
+  if (filters.search) query.set("q", filters.search);
+  if (filters.status !== "all" && filters.status !== "current") query.set("status", filters.status);
   if (cursor) query.set("cursor", cursor);
   return parseWorkspaceResponse(await callWorkspaceApi(`${path(workspace)}?${query}`, { signal }), isCasePage);
 }

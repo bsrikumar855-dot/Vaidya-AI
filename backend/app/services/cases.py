@@ -127,16 +127,25 @@ def list_cases(
     cursor: str | None,
     *,
     include_archived: bool,
+    search: str | None = None,
+    status: str | None = None,
 ) -> CasePage:
     lock_workspace_access(db, workspace_id, shared=True)
     roles = scope_case_workspace(db, identity.user_id, workspace_id)
     cursor_scope = b"cases:" + workspace_id.bytes + (b":all" if include_archived else b":active")
+    search = search.strip() if search else None
+    if status:
+        cursor_scope += b":status:" + status.encode()
+    if search:
+        cursor_scope += b":q:" + search.encode()
     records = repository.list_cases(
         db,
         workspace_id,
         limit + 1,
         decode_cursor(identity.cursor_key, cursor_scope, cursor),
         include_archived=include_archived,
+        search=search,
+        status=status,
     )
     next_cursor = None
     if len(records) > limit:

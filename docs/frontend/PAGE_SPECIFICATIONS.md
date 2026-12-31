@@ -118,8 +118,8 @@ Module: M03. Requirements: FR-0301, FR-0302.
 | Page architecture | Filter bar over a table; creation in a dialog. |
 | Main components | `CaseTable`, `CaseForm` (planned) |
 | Required data | ClinicalCase list with cursor pagination |
-| API dependencies | `GET` and `POST` `/workspaces/{workspace_id}/cases` (planned) |
-| User interactions | Search by title or pseudonym, filter by status, sort, create, archive. |
+| API dependencies | `GET` and `POST` `/workspaces/{workspace_id}/cases` |
+| User interactions | Search by title or pseudonym and filter by status across all authorized case pages. Sort loaded results, create or archive cases. |
 | Navigation | Row opens `/cases/[id]`. Filters live in the URL as ids and states only. |
 | Loading | Table header stays; one status line replaces rows. |
 | Empty | No cases: explains data rules and offers "Create case". No match: offers to clear filters. |

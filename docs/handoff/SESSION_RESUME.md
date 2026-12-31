@@ -4,7 +4,7 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
-- **Platform completion checkpoint:** `feature/codex-phase2` incorporates the latest verified `develop` baseline. [Audit and integration checkpoint](../audits/PLATFORM_COMPLETION_CHECKPOINT.md) · [Endpoint coverage](../audits/API_ENDPOINT_COVERAGE.md) · [ADR-0021 review](../audits/DURABLE_EXECUTION_REVIEW.md). Archived cases can be restored as open through the case detail and authenticated API. Continue with independent case search and administration while durable execution awaits approval.
+- **Platform completion checkpoint:** `feature/codex-phase2` incorporates the verified `develop` baseline. [PR #14](https://github.com/bsrikumar855-dot/Vaidya-AI/pull/14) includes archived-case restoration and server-side case search and status filtering. [Audit and integration checkpoint](../audits/PLATFORM_COMPLETION_CHECKPOINT.md) · [Endpoint coverage](../audits/API_ENDPOINT_COVERAGE.md) · [ADR-0021 review](../audits/DURABLE_EXECUTION_REVIEW.md). Continue independent administration work while durable execution awaits approval.
 
 - **Imaging Studio:** The independent `FRONTEND-006` slice previews accepted case PNGs and JPEGs with zoom and the protected original download. DICOM, inference and overlays remain pending. Continue independent platform work while ADR-0021 and the durable job schema remain open.
 

@@ -49,6 +49,8 @@ The case access endpoints use the case ETag. A restricted case is visible to nam
 
 `POST /workspaces/{workspace_id}/cases/{case_id}/restore` reopens an archived case. It requires a valid session, CSRF token, current case ETag and the same case management permission as archive. Restoration preserves the access list, returns the new ETag, and writes a `case.restored` audit event. Active cases return 409 and cases pending erasure remain inaccessible.
 
+`GET /workspaces/{workspace_id}/cases` accepts optional `q` and `status`. Search trims surrounding whitespace and matches a case-insensitive literal substring of the title or subject pseudonym. A status of `OPEN`, `CLOSED` or `ARCHIVED` takes precedence over `include_archived`. Results are filtered before pagination and ordered by newest creation first. Continue with the same filters for each cursor. Case visibility and erasure filtering apply on every page.
+
 ## Asynchronous work
 
 1. `POST …/analyses/{type}` or `POST …/reports` validates input, authorization and capability availability.

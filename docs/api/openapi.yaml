@@ -812,6 +812,19 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: q
+        in: query
+        description: Case-insensitive literal substring of the case title or subject pseudonym.
+        schema:
+          type: string
+          maxLength: 200
+          pattern: '^[^\x00-\x1f\x7f]*$'
+      - name: status
+        in: query
+        description: Select an exact status. When supplied, this takes precedence over include_archived.
+        schema:
+          type: string
+          enum: [OPEN, CLOSED, ARCHIVED]
       - name: workspace_id
         in: path
         required: true

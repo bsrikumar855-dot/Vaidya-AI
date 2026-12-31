@@ -1620,6 +1620,8 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 include_archived?: boolean;
+                q?: string | null;
+                status?: ("OPEN" | "CLOSED" | "ARCHIVED") | null;
             };
             header?: never;
             path: {

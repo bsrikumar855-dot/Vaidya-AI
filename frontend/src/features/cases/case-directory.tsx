@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { TextField } from "@/components/ui/text-field";
-import { createCase, listCases, type CasePage, type NewCase } from "@/lib/cases-api";
+import { createCase, DEFAULT_CASE_FILTERS, listCases, type CaseFilters, type CasePage, type NewCase } from "@/lib/cases-api";
 import { listWorkspaces, loadSession, type WorkspaceSummary } from "@/lib/workspace-session";
 import { canEditCases, CaseError, caseLink, CASE_LINK, SELECT } from "./case-ui";
 
@@ -19,11 +19,10 @@ type Directory =
 export function CaseDirectory({ preferredWorkspace }: { preferredWorkspace?: string }) {
   const [directory, setDirectory] = useState<Directory>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [action, setAction] = useState<"create" | "more" | null>(null);
+  const [action, setAction] = useState<"create" | "more" | "search" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<{ value: unknown } | null>(null);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("current");
+  const [filters, setFilters] = useState<CaseFilters>(DEFAULT_CASE_FILTERS);
   const [order, setOrder] = useState("updated");
   const request = useRef<{ input: string; key: string } | null>(null);
 
@@ -49,7 +48,7 @@ export function CaseDirectory({ preferredWorkspace }: { preferredWorkspace?: str
           if (!abort.signal.aborted) setDirectory({ state: "workspaces", workspaces });
           return;
         }
-        const page = await listCases(workspace.id, undefined, abort.signal);
+        const page = await listCases(workspace.id, DEFAULT_CASE_FILTERS, undefined, abort.signal);
         if (!abort.signal.aborted) setDirectory({ state: "ready", workspace, workspaces, page, csrf: session.csrf_token });
       } catch (failure) {
         if (!abort.signal.aborted) setDirectory({ state: "error", error: failure });
@@ -91,11 +90,7 @@ export function CaseDirectory({ preferredWorkspace }: { preferredWorkspace?: str
   }
 
   const { workspace, workspaces, page, csrf } = directory;
-  const query = search.trim().toLowerCase();
-  const cases = page.items.filter((item) => (
-    (status === "current" && item.status !== "ARCHIVED") || status === "all" || item.status === status
-  )
-    && (!query || `${item.title} ${item.subject_pseudonym}`.toLowerCase().includes(query)));
+  const cases = [...page.items];
   if (order === "name") cases.sort((a, b) => a.title.localeCompare(b.title));
 
   async function create(event: FormEvent<HTMLFormElement>) {
@@ -119,15 +114,37 @@ export function CaseDirectory({ preferredWorkspace }: { preferredWorkspace?: str
     setNotice("");
     try {
       const item = await createCase(workspace.id, input, csrf, request.current.key);
-      setDirectory({
-        state: "ready", workspace, workspaces, csrf,
-        page: { ...page, items: [item, ...page.items.filter(({ id }) => id !== item.id)] },
-      });
+      if (!filters.search && ["current", "all", "OPEN"].includes(filters.status)) {
+        setDirectory({
+          state: "ready", workspace, workspaces, csrf,
+          page: { ...page, items: [item, ...page.items.filter(({ id }) => id !== item.id)] },
+        });
+      }
       request.current = null;
-      setSearch("");
-      setStatus("current");
       form.reset();
       setNotice(`Created ${item.title}.`);
+    } catch (failure) {
+      setError({ value: failure });
+    } finally {
+      setAction(null);
+    }
+  }
+
+  async function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (action) return;
+    const values = new FormData(event.currentTarget);
+    const selectedStatus = values.get("status");
+    const status = selectedStatus === "all" || selectedStatus === "OPEN" || selectedStatus === "CLOSED"
+      || selectedStatus === "ARCHIVED" ? selectedStatus : "current";
+    const requested: CaseFilters = { search: String(values.get("query") ?? "").trim(), status };
+    setAction("search");
+    setError(null);
+    setNotice("");
+    try {
+      const result = await listCases(workspace.id, requested);
+      setDirectory({ state: "ready", workspace, workspaces, csrf, page: result });
+      setFilters(requested);
     } catch (failure) {
       setError({ value: failure });
     } finally {
@@ -140,7 +157,7 @@ export function CaseDirectory({ preferredWorkspace }: { preferredWorkspace?: str
     setAction("more");
     setError(null);
     try {
-      const next = await listCases(workspace.id, page.next_cursor);
+      const next = await listCases(workspace.id, filters, page.next_cursor);
       const current = new Set(page.items.map(({ id }) => id));
       setDirectory({
         state: "ready", workspace, workspaces, csrf,
@@ -172,26 +189,27 @@ export function CaseDirectory({ preferredWorkspace }: { preferredWorkspace?: str
       {notice && <p role="status">{notice}</p>}
       <section className="grid gap-4" aria-labelledby="case-list-heading">
         <h2 id="case-list-heading" className="text-xl font-semibold">{workspace.name}</h2>
-        {page.items.length > 0 && (
-          <div className="flex flex-wrap items-end gap-3">
-            <TextField label="Search loaded cases" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => void search(event)}>
+            <TextField label="Search cases" name="query" type="search" maxLength={200} autoComplete="off"
+              hint="Enter a case title or subject pseudonym." />
             <label className="grid gap-1.5 font-medium">Status
-              <select className={SELECT} value={status} onChange={(event) => setStatus(event.target.value)}>
+              <select className={SELECT} name="status" defaultValue="current">
                 <option value="current">Open and closed</option><option value="all">All statuses</option>
                 <option value="OPEN">Open</option>
                 <option value="CLOSED">Closed</option><option value="ARCHIVED">Archived</option>
               </select>
             </label>
+            <Button type="submit" disabled={action !== null}>{action === "search" ? "Searching…" : "Search"}</Button>
             <label className="grid gap-1.5 font-medium">Order
               <select className={SELECT} value={order} onChange={(event) => setOrder(event.target.value)}>
-                <option value="updated">Default</option><option value="name">Title</option>
+                <option value="updated">Newest first</option><option value="name">Title within loaded results</option>
               </select>
             </label>
-          </div>
-        )}
-        {cases.length ? <ul className="divide-y divide-line border-y border-line">{cases.map(row)}</ul>
-          : <StatePanel state="empty" title={page.items.length ? "No loaded cases match" : "No cases yet"} />}
-        {page.next_cursor && (
+          </form>
+        {action === "search" ? <StatePanel state="loading" title="Searching cases" />
+          : cases.length ? <ul className="divide-y divide-line border-y border-line">{cases.map(row)}</ul>
+            : <StatePanel state="empty" title={filters.search || filters.status !== "current" ? "No cases match" : "No cases yet"} />}
+        {action !== "search" && page.next_cursor && (
           <Button variant="secondary" className="w-fit" disabled={action !== null} onClick={() => void more()}>
             {action === "more" ? "Loading…" : "Load more cases"}
           </Button>

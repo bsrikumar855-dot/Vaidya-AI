@@ -115,6 +115,39 @@ describe("case actions", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 
+  it("searches outside the loaded page and retains the applied filters on pagination", async () => {
+    const match = { ...caseFixture, id: "match-1", title: "Synthetic target", status: "CLOSED" };
+    const next = { ...match, id: "match-2", title: "Second target" };
+    const api = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(session))
+      .mockResolvedValueOnce(Response.json({
+        items: [{ id: workspaceId, name: "Synthetic workspace", my_roles: ["viewer"] }], next_cursor: null,
+      }))
+      .mockResolvedValueOnce(Response.json({ items: [caseFixture], next_cursor: "unfiltered" }))
+      .mockResolvedValueOnce(Response.json({ items: [match], next_cursor: "filtered" }))
+      .mockResolvedValueOnce(Response.json({ items: [next], next_cursor: null }))
+      .mockResolvedValueOnce(Response.json({ items: [], next_cursor: null }));
+    vi.stubGlobal("fetch", api);
+    render(<CaseDirectory />);
+    expect(await screen.findByRole("link", { name: caseFixture.title })).toBeTruthy();
+
+    const search = screen.getByRole("searchbox", { name: "Search cases" });
+    fireEvent.change(search, { target: { value: "  target%  " } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), { target: { value: "CLOSED" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Search$/ }));
+    expect(await screen.findByRole("link", { name: match.title })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: caseFixture.title })).toBeNull();
+    expect(api.mock.calls[3]?.[0]).toBe(`/api/v1/workspaces/${workspaceId}/cases?include_archived=false&q=target%25&status=CLOSED`);
+
+    fireEvent.change(search, { target: { value: "different draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load more cases" }));
+    expect(await screen.findByRole("link", { name: next.title })).toBeTruthy();
+    expect(api.mock.calls[4]?.[0]).toBe(`/api/v1/workspaces/${workspaceId}/cases?include_archived=false&q=target%25&status=CLOSED&cursor=filtered`);
+    fireEvent.click(screen.getByRole("button", { name: /^Search$/ }));
+    expect(await screen.findByText("No cases match")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search cases" })).toBeTruthy();
+  });
+
   it("passes through the case version and refuses unknown subresources", async () => {
     vi.stubEnv("BACKEND_INTERNAL_URL", "http://backend:8000");
     const api = vi.fn<typeof fetch>().mockResolvedValueOnce(

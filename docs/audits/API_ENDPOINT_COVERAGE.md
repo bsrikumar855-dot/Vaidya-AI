@@ -54,7 +54,7 @@ The canonical table gives authentication, permissions, schema names and test ref
 | PRD operation | Canonical operation | Match and status | Requirements | Accountable task | Permission and scope |
 | --- | --- | --- | --- | --- | --- |
 | `POST /cases` | `createCase` | Equivalent, implemented | FR-0301, FR-0302, SEC-03 | `BACKEND-005` | case.create |
-| `GET /cases` | `listCases` | Partial, implemented | FR-0301, FR-0302, SEC-03 | `BACKEND-005` | case.read. Cursor-based listing supports inclusion of archived cases. Server-side search semantics still need evidence. |
+| `GET /cases` | `listCases` | Partial, implemented | FR-0301, FR-0302, SEC-03 | `BACKEND-005` | case.read. Title and pseudonym search and status filters run before cursor pagination. The server orders by creation time. Title sorting is available for loaded results. |
 | `GET /cases/{id}` | `getCase` | Equivalent, implemented | FR-0301, FR-0302, SEC-03 | `BACKEND-005` | case.read |
 | `PATCH /cases/{id}` | `updateCase` | Equivalent, implemented | FR-0301, FR-0302, SEC-03 | `BACKEND-005` | case.update |
 | `DELETE /cases/{id}` | `eraseCase` | Equivalent, implemented | FR-0301, SEC-10 | `SECURITY-005` | case.erase |

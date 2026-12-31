@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Response
@@ -25,9 +25,18 @@ def list_cases(
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     cursor: Annotated[str | None, Query(min_length=1, max_length=256)] = None,
     include_archived: bool = False,
+    q: Annotated[str | None, Query(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")] = None,
+    status: Literal["OPEN", "CLOSED", "ARCHIVED"] | None = None,
 ) -> CasePage:
     return cases.list_cases(
-        db, identity, workspace_id, limit, cursor, include_archived=include_archived
+        db,
+        identity,
+        workspace_id,
+        limit,
+        cursor,
+        include_archived=include_archived,
+        search=q,
+        status=status,
     )
 
 

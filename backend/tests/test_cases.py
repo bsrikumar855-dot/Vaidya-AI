@@ -185,3 +185,76 @@ def test_case_input_and_cursor_scope(
     second_page = api.get(root, params={"limit": 1, "cursor": page["next_cursor"]}).json()
     assert second_page["items"][0]["subject_pseudonym"] == "SYN-001"
     assert api.get("/api/v1/workspaces", params={"cursor": page["next_cursor"]}).status_code == 422
+
+
+def test_case_search_filters_before_pagination_and_preserves_visibility(
+    client_as: Callable[[UUID | None], TestClient], engine: Engine, tenants: dict[str, UUID]
+) -> None:
+    owner = client_as(tenants["user_a"])
+    reader = client_as(tenants["user_b"])
+    root = case_path(tenants["ws_a"])
+
+    def create(api: TestClient, path: str, title: str, pseudonym: str) -> str:
+        response = api.post(
+            path,
+            headers={"Idempotency-Key": f"case-search-{pseudonym}"},
+            json={**CASE_BODY, "title": title, "subject_pseudonym": pseudonym},
+        )
+        assert response.status_code == 201, response.text
+        return str(response.json()["id"])
+
+    older = create(owner, root, "Synthetic search target", "literal_01")
+    newer = create(owner, root, "Another search target", "literal-02")
+    hidden = create(owner, root, "Restricted search target", "restricted")
+    create(owner, root, "Unrelated", "unrelated")
+    create(reader, case_path(tenants["ws_b"]), "Foreign search target", "foreign")
+    with Session(engine) as db, db.begin():
+        db.add(
+            WorkspaceMember(
+                workspace_id=tenants["ws_a"],
+                user_id=tenants["user_b"],
+                roles=["viewer"],
+                status="ACTIVE",
+            )
+        )
+    detail = f"{root}/{hidden}"
+    assert (
+        owner.put(
+            f"{detail}/access",
+            headers={"If-Match": owner.get(detail).headers["etag"]},
+            json={"restricted": True, "user_ids": []},
+        ).status_code
+        == 200
+    )
+
+    filters = {"q": " SEARCH TARGET ", "limit": 1, "status": "OPEN"}
+    result = reader.get(root, params=filters).json()
+    assert [case["id"] for case in result["items"]] == [newer]
+    cursor = result["next_cursor"]
+    assert cursor
+    next_page = reader.get(root, params={**filters, "cursor": cursor}).json()
+    assert [case["id"] for case in next_page["items"]] == [older]
+    assert next_page["next_cursor"] is None
+    for overrides in ({"q": "unrelated"}, {"status": "CLOSED"}):
+        assert (
+            reader.get(root, params={**filters, **overrides, "cursor": cursor}).status_code == 422
+        )
+
+    assert [case["id"] for case in reader.get(root, params={"q": "LITERAL_"}).json()["items"]] == [
+        older
+    ]
+    assert reader.get(root, params={"q": "%"}).json()["items"] == []
+    assert reader.get(root, params={"q": "x" * 201}).status_code == 422
+    assert reader.get(root, params={"q": "\0"}).status_code == 422
+    detail = f"{root}/{older}"
+    assert (
+        owner.post(
+            f"{detail}/archive", headers={"If-Match": owner.get(detail).headers["etag"]}
+        ).status_code
+        == 200
+    )
+    assert reader.get(root, params={"q": "literal_"}).json()["items"] == []
+    archived = reader.get(root, params={"q": "literal_", "status": "ARCHIVED"}).json()
+    assert [case["id"] for case in archived["items"]] == [older]
+    assert owner.delete(detail).status_code == 202
+    assert reader.get(root, params={"q": "literal_", "status": "ARCHIVED"}).json()["items"] == []

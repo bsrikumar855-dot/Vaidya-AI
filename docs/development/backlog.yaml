@@ -356,6 +356,7 @@ tasks:
       - Stale version returns CONFLICT
       - Archived cases reject new analyses
       - An archived case can be restored as open by its case managers without changing access restrictions
+      - Title and pseudonym search and exact status filtering run before pagination within the authorized workspace
     tests:
       - case API tests
     blockers:
@@ -364,6 +365,7 @@ tasks:
       - "PostgreSQL tests cover case CRUD, optimistic concurrency, ACL edits and denials, audited overrides, and idempotent replay through migration 0005."
       - "Migration 0008 and platform tests cover queued case erasure, access revocation, role-scoped legal holds and removal of creation responses."
       - "PostgreSQL tests cover restoration, ETag preconditions, role and tenant denial, audit records and preserved restricted-case access."
+      - "PostgreSQL tests cover literal search, status filtering, cursor scope, restricted and cross-workspace isolation, and exclusion after erasure."
 
   - id: BACKEND-006
     title: Artifact upload and retrieval
@@ -638,6 +640,7 @@ tasks:
     evidence:
       - "The case page streams multipart uploads through the same-origin gateway and exposes attachments only after acceptance. Browser tests cover access revocation."
       - "The case detail component restores archived cases as open through the protected gateway and sends the current ETag."
+      - "The case directory submits search and status to the API and keeps the applied filters when loading more results."
 
   - id: FRONTEND-004
     title: Settings and administration

@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select, tuple_
+from sqlalchemy import delete, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -18,12 +18,23 @@ def list_cases(
     before: tuple[datetime, UUID] | None,
     *,
     include_archived: bool,
+    search: str | None = None,
+    status: str | None = None,
 ) -> list[CaseRecord]:
     query = select(CaseRecord).where(
         CaseRecord.workspace_id == workspace_id, CaseRecord.erasure_requested_at.is_(None)
     )
-    if not include_archived:
+    if status:
+        query = query.where(CaseRecord.status == status)
+    elif not include_archived:
         query = query.where(CaseRecord.status != "ARCHIVED")
+    if search:
+        query = query.where(
+            or_(
+                CaseRecord.title.icontains(search, autoescape=True),
+                CaseRecord.subject_pseudonym.icontains(search, autoescape=True),
+            )
+        )
     if before is not None:
         query = query.where(tuple_(CaseRecord.created_at, CaseRecord.id) < before)
     query = query.order_by(CaseRecord.created_at.desc(), CaseRecord.id.desc()).limit(limit)
