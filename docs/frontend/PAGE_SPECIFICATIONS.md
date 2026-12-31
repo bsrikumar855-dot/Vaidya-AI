@@ -189,7 +189,7 @@ Module: M05. Requirements: FR-0501 to FR-0507.
 | Required data | Artifact, ClinicalObservation, ModelRun, ModelManifest |
 | API dependencies | `/workspaces/{workspace_id}/artifacts/{artifact_id}/content`, `POST …/analyses/images`, `GET /models` (planned) |
 | User interactions | Window/level, zoom, pan, reset, compare; toggle overlay and its opacity; start analysis. |
-| Navigation | From a case; links to the observation in review. |
+| Navigation | Accepted PNG and JPEG artifacts open from a case. Observation links will open review. |
 | Loading | Image first; overlay and observations when ready. |
 | Empty | No image chosen: pick one from the case. |
 | Error | Undecodable image or failed run: reason, original image kept if possible. |

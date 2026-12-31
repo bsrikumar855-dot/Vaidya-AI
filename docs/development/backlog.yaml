@@ -1387,7 +1387,7 @@ tasks:
     title: Imaging studio
     phase: P3
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: XL
     owner: codex
@@ -1395,16 +1395,19 @@ tasks:
     covers: [/imaging]
     depends_on: [FRONTEND-003, BACKEND-012]
     modules: [frontend/src/features/imaging]
-    contracts: [ClinicalObservation]
+    contracts: [Artifact, ClinicalObservation]
     description: Cornerstone3D viewer with window/level, zoom, overlays and limitation panel.
     deliverable: Imaging route
     acceptance:
+      - Accepted case PNG and JPEG sources open with keyboard-accessible zoom and access checked at download
       - DICOM and PNG render
       - Overlay can always be hidden
     tests:
       - Playwright imaging flow
-    blockers: []
-    evidence: []
+    blockers:
+      - DICOM intake and viewing are pending. Model observations and overlays require BACKEND-012 and the durable execution path.
+    evidence:
+      - Desktop and mobile browser tests cover protected source navigation, PNG and JPEG rendering, zoom, case mismatch, revoked content access and decode errors.
 
   - id: MODEL-005
     title: Embedding and reranker selection

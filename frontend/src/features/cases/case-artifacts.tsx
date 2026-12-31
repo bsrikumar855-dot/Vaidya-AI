@@ -183,6 +183,11 @@ function ArtifactPanel({ workspace, caseId, csrf, classification, canUpload, can
               <Link className={CASE_LINK} aria-label={`View source for ${item.filename}`}
                 href={caseDocumentsLink(workspace, caseId, item.id)}>View source</Link>
             )}
+            {item.validation_status === "ACCEPTED" && item.kind === "MEDICAL_IMAGE"
+              && (item.media_type === "image/png" || item.media_type === "image/jpeg") && (
+              <Link className={CASE_LINK} aria-label={`View image for ${item.filename}`}
+                href={`/imaging?${new URLSearchParams({ workspace, case: caseId, artifact: item.id })}`}>View image</Link>
+            )}
             {item.validation_status === "ACCEPTED" && (
               <a className={CASE_LINK} href={`/api/v1${base}/artifacts/${encodeURIComponent(item.id)}/content`}
                 download={item.filename} aria-label={`Download ${item.filename}`}>Download</a>

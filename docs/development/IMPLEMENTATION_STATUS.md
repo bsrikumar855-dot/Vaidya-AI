@@ -18,10 +18,13 @@ Current phase: **Phase 1 platform core in progress, with independent Phase 2 pla
 | Durable jobs | NOT_STARTED | Documented interfaces and proposed execution schema |
 | Knowledge sources and retrieval | NOT_STARTED | Documented only |
 | Medical functionality | NOT_STARTED | None exists |
+| Imaging studio | PARTIAL | Accepted case PNG and JPEG artifacts open in a protected viewer with zoom and original download. DICOM and analysis remain pending |
 
 ## Evidence
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
+
+For the protected Imaging Studio viewer, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 169 JavaScript tests, 149 Python contract checks and the production build. The Python tests used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Playwright passed 88 desktop and mobile tests. Docker Compose, three live-provider tests and two live Keycloak tests were skipped.
 
 For the PDF page list, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 169 JavaScript workspace tests and 149 Python contract checks. The Python suite used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Three live-provider tests and Docker Compose were skipped. Playwright passed 78 desktop and mobile tests, including keyboard page selection, printed labels, range paging and physical page links. Two live Keycloak browser tests were skipped.
 

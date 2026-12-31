@@ -58,6 +58,8 @@ The bookmark panel resolves page destinations from the opened PDF. It limits the
 
 The page list navigates by physical page position in groups of 20. Optional printed labels are read from the opened PDF and serve as additional context for each page. The list remains usable with numeric positions when the PDF has no labels.
 
+Imaging Studio verifies that PNG or JPEG metadata matches the selected case and that the artifact was accepted before retrieving its bytes. The protected content route checks access again. The browser renders the original bytes from a local object URL, which is released when the viewer closes. Zoom changes the display size in a scrollable viewport.
+
 The viewer enforces the 50 MiB limit while reading the response body, including when the length header is missing or inaccurate. Failed and timed-out requests can be retried through the protected route. Password-protected files can be downloaded and opened with their password.
 
 ## Building a planned page

@@ -4,6 +4,8 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
+- **Imaging Studio:** The independent `FRONTEND-006` slice previews accepted case PNGs and JPEGs with zoom and the protected original download. DICOM, inference and overlays remain pending. Continue independent platform work while ADR-0021 and the durable job schema remain open.
+
 - **State:** Phase 0 is complete, approved by the owner and merged into `main` on 2026-12-29 (`8f90422`). `develop` was created from that commit. Results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).
 - **Intelligence division:** no Phase 1 work has started, and the owner asked not to build anything further for now. When the owner asks to continue, begin with `TEST-001` ([handoff](CLAUDE_CODE_HANDOFF.md)).
 - **Platform division:** The develop-based integration branch includes the platform checkpoint and generated API client. See the [status](../development/CODEX_IMPLEMENTATION_STATUS.md) and [audit](../audits/PLATFORM_AUDIT_REPORT.md).

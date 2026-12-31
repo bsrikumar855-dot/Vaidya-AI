@@ -910,7 +910,7 @@ Submit image analyses; serve images, overlays and results.
 
 ### FRONTEND-006 — Imaging studio
 
-**NOT_STARTED** · owner codex · priority P0 · V1 · complexity XL
+**PARTIAL** · owner codex · priority P0 · V1 · complexity XL
 
 Cornerstone3D viewer with window/level, zoom, overlays and limitation panel.
 
@@ -918,11 +918,11 @@ Cornerstone3D viewer with window/level, zoom, overlays and limitation panel.
 - Delivers: `/imaging`
 - Depends on: FRONTEND-003, BACKEND-012
 - Modules: `frontend/src/features/imaging`
-- Contracts: ClinicalObservation
+- Contracts: Artifact, ClinicalObservation
 - Deliverable: Imaging route
-- Acceptance: DICOM and PNG render; Overlay can always be hidden
+- Acceptance: Accepted case PNG and JPEG sources open with keyboard-accessible zoom and access checked at download; DICOM and PNG render; Overlay can always be hidden
 - Tests: Playwright imaging flow
-- Blockers: None
+- Blockers: DICOM intake and viewing are pending. Model observations and overlays require BACKEND-012 and the durable execution path.
 
 ### MODEL-005 — Embedding and reranker selection
 
