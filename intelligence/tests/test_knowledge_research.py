@@ -21,6 +21,7 @@ from vaidya_contracts import CONTRACT_VERSION
 from vaidya_contracts.models import (
     AgentRunStatus,
     Citation,
+    CitationStance,
     ClinicalClaim,
     EngineRequest,
     ErrorCode,
@@ -291,3 +292,28 @@ def test_agent_does_not_search_outside_without_permission() -> None:
         )
         assert outcome.run.status is AgentRunStatus.UNAVAILABLE and not outcome.evidence
     assert seen == []
+
+
+def test_fixture_advice_and_contradicted_claims_are_never_presented() -> None:
+    store = MemoryEvidenceStore()
+    services = Services(evidence=store)
+    ingest(services)
+    (chunk,) = store.chunks()
+    base = request()
+    quote = "Zorvane lowered the invented value"
+    against = claim(base, chunk, "Zorvane raised the value.", quote)
+    against = against.model_copy(
+        update={
+            "citations": [
+                c.model_copy(update={"stance": CitationStance.CONTRADICTS})
+                for c in against.citations
+            ]
+        }
+    )
+    claims = [
+        claim(base, chunk, "Zorvane lowered the value.", quote, execution_mode="FIXTURE"),
+        claim(base, chunk, "You should take 500 mg of Zorvane daily.", quote),
+        against,
+    ]
+    answer = cited_answer(base, claims, services)
+    assert answer.abstained and answer.withheld == 3

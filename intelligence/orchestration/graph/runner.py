@@ -85,6 +85,7 @@ class WorkflowRunner:
         self.step_log: list[dict[str, Any]] = []
         self.errors: list[EngineError] = []
         self.cost = 0.0
+        self.reserved = 0.0  # budget held back for calls a dead worker never reported
         self.tokens = [0, 0]
         self.context: Context = {
             "observations": [],
@@ -142,6 +143,7 @@ class WorkflowRunner:
             "inflight": self.inflight,
             "seq": self.seq,
             "lost": self.lost,
+            "reserved": self.reserved,
             "elapsed_ms": elapsed,
             "started_at": self.started_at.isoformat(),
             "cost_usd": self.cost,
@@ -195,9 +197,10 @@ class WorkflowRunner:
         # A lost call counts against the run's step budget, so a crash loop is bounded. It does
         # not count against the agent's own cap, which is sized for one uninterrupted pass.
         self.lost = saved["lost"] + bool(saved["inflight"])
+        self.reserved = saved.get("reserved", 0.0)
         if saved["inflight"]:
             # What the dead call spent is unknown: charge one step's share of the budget.
-            self.cost += self.max_cost / max(1, self.max_steps)
+            self.reserved += self.max_cost / max(1, self.max_steps)
 
     def _workflow_state(self, elapsed_ms: int) -> WorkflowState:
         """The contract view of the checkpoint: references only."""
@@ -212,7 +215,7 @@ class WorkflowRunner:
             steps=self.step_log,
             checkpoint_seq=self.seq,
             budget_remaining={
-                "cost_usd": max(0.0, self.max_cost - self.cost),
+                "cost_usd": max(0.0, self.max_cost - self.cost - self.reserved),
                 "wall_time_ms": max(0, self.max_ms - elapsed_ms),
                 "agent_steps": max(0, self.max_steps - used),
             },
@@ -247,7 +250,7 @@ class WorkflowRunner:
                 else {}
             ),
             timeout_ms=remaining_ms,
-            max_cost_usd=max(0.0, self.max_cost - self.cost),
+            max_cost_usd=max(0.0, self.max_cost - self.cost - self.reserved),
             allow_external_providers=self.allow_external,
         )
 
@@ -306,7 +309,7 @@ class WorkflowRunner:
             used = self.lost + sum(s.steps for s in self.sessions.values())
             if (
                 used >= self.max_steps
-                or self.cost > self.max_cost
+                or self.cost + self.reserved > self.max_cost
                 or (time.monotonic() - self.clock) * 1000 >= self.max_ms
             ):
                 self.context["budget_exceeded"] = True
@@ -445,7 +448,10 @@ class WorkflowRunner:
         if self.services.cancelled():
             self.stop(JobState.CANCELLED, ErrorCode.CANCELLED, "The run was cancelled.")
             return
-        over = self.cost > self.max_cost or (time.monotonic() - self.clock) * 1000 >= self.max_ms
+        over = (
+            self.cost + self.reserved > self.max_cost
+            or (time.monotonic() - self.clock) * 1000 >= self.max_ms
+        )
         if self.state is JobState.PROCESSING:
             self.move(JobState.VERIFYING)
         if over:

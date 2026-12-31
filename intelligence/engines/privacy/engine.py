@@ -13,13 +13,17 @@ from intelligence.engines.ingestion.engine import load_artifact, sniff
 from vaidya_contracts.models import Artifact, EngineRequest, ErrorCode, Limitation
 
 DATE = r"(?:[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2,8},? \d{4}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}[ \-]?[A-Z][a-z]{2,8}[ \-,]*\d{4})"
-NAME_WORD = r"[A-Z](?:[a-z'\-]+|[A-Z'\-]+|\.)"
+_UP, _LETTER = "A-Z\u00c0-\u00d6\u00d8-\u00de", "A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f"
+NAME_WORD = rf"[{_UP}](?:(?:[{_LETTER}]|['\u2019\-](?=[{_LETTER}]))+|\.)(?![{_LETTER}])"
 NAME = rf"{NAME_WORD}(?:[ \t]?{NAME_WORD}){{0,3}}"
 # A person written without a label: two or three capitalised words, none of them a common
 # clinical or organisational word ("discussed with Cardiac Surgery" is not a person).
 NOT_PERSON = r"(?:The|A|An|His|Her|Their|Patient|Family|Team|Staff|Nurse|Doctor|Department|Dept|Unit|Clinic|Hospital|Ward|Service|Services|Surgery|Medicine|Medical|Disease|Diseases|Care|Cardiac|Cardiology|Radiology|Oncology|Neurology|Nephrology|Pathology|Pharmacy|Emergency|Infectious|Intensive|Social|Physical|Internal|General|Blood|Breast|Chest|Bank|Cancer|On|Of|And)"
-PERSON_WORD = rf"(?!{NOT_PERSON}\b)[A-Z][a-z]+(?:['\-][A-Z]?[a-z]+)*"
-PERSON = rf"({PERSON_WORD}(?:[ \t]+{PERSON_WORD}){{1,2}})(?![a-z])"
+PERSON_WORD = (
+    rf"(?!{NOT_PERSON}\b)[{_UP}](?=['\u2019]?[{_LETTER}]*[a-z\u00df-\u00f6])"
+    rf"(?:[{_LETTER}]|['\u2019\-](?=[{_LETTER}]))+"
+)
+PERSON = rf"({PERSON_WORD}(?:[ \t]+{PERSON_WORD}){{1,2}})(?![{_LETTER}])"
 CONTACT = r"(?i:\b(?:spoke|spoken|talked|discussed|reviewed|met|confirmed|counsell?ed)\b[^.\n]{0,40}?\bwith|\b(?:informed|updated|phoned|telephoned|called|accompanied\s+by))"
 KIN = r"(?i:\b(?:husband|wife|spouse|partner|son|daughter|mother|father|brother|sister|friend|neighbou?r|care(?:giver|r))\b),?"
 # (type, pattern); group 1, when present, is the identifier itself.
@@ -117,7 +121,10 @@ def find_identifiers(text: str) -> list[tuple[int, int, str]]:
             group = 1 if pattern.groups else 0
             spans.append((match.start(group), match.end(group), kind))
     words = {
-        w for s, e, k in spans if k == "NAME" for w in re.findall(r"[A-Za-z'\-]{3,}", text[s:e])
+        w
+        for s, e, k in spans
+        if k == "NAME"
+        for w in re.findall(rf"[{_LETTER}'\u2019\-]{{3,}}", text[s:e])
     }
     # A name found only by a nearby phrase is repeated in full, never word by word.
     words |= {text[s:e] for s, e, k in spans if k == "NAME_CUE"}
@@ -322,6 +329,25 @@ class PrivacyEngine(BaseEngine):
 _TEXT_VRS = {"PN", "LO", "SH", "LT", "UT", "ST", "DA", "DT", "TM", "AS", "AE", "UC", "UR"}
 
 
+# Binary values that can hide anything are dropped unless needed to decode the image.
+_BINARY_VRS = {"UN", "OB", "OW", "OF", "OD", "OL", "OV", "OB or OW", "US or SS or OW"}
+_DECODING = {
+    "PixelData",
+    "FileMetaInformationVersion",
+    "RedPaletteColorLookupTableData",
+    "GreenPaletteColorLookupTableData",
+    "BluePaletteColorLookupTableData",
+}
+_FILE_META = {
+    "FileMetaInformationGroupLength",
+    "FileMetaInformationVersion",
+    "MediaStorageSOPClassUID",
+    "MediaStorageSOPInstanceUID",
+    "TransferSyntaxUID",
+    "ImplementationClassUID",
+}
+
+
 def _blank_dicom_metadata(data: bytes) -> bytes:
     import io
 
@@ -333,8 +359,11 @@ def _blank_dicom_metadata(data: bytes) -> bytes:
 
         def blank(dataset: Any) -> None:
             for element in list(dataset):
-                if 0x6000 <= element.tag.group <= 0x60FF or element.keyword == (
-                    "EncapsulatedDocument"
+                if (
+                    0x6000 <= element.tag.group <= 0x60FF
+                    or element.tag.group == 0xFFFC
+                    or element.keyword == "EncapsulatedDocument"
+                    or (element.VR in _BINARY_VRS and element.keyword not in _DECODING)
                 ):
                     del dataset[element.tag]
                 elif element.VR == "SQ":
@@ -345,7 +374,9 @@ def _blank_dicom_metadata(data: bytes) -> bytes:
 
         blank(image)
         if getattr(image, "file_meta", None) is not None:
-            blank(image.file_meta)
+            for element in list(image.file_meta):
+                if element.keyword not in _FILE_META:
+                    del image.file_meta[element.tag]
         image.preamble = b"\0" * 128
         out = io.BytesIO()
         image.save_as(out)

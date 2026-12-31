@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from intelligence.contracts.build import dump, record
 from intelligence.contracts.engine import run_engine
 from intelligence.contracts.services import Services
+from intelligence.engines.safety.inputs import ADVICE
 from vaidya_contracts.models import Citation, ClinicalClaim, EngineRequest, EngineRunStatus
 
 # Errs towards splitting: an abbreviation costs a withheld sentence, never a smuggled one.
@@ -49,6 +50,8 @@ def cited_answer(
         text = claim.text.strip()
         if (
             not claim.citations
+            or claim.execution_mode.value != "LIVE"
+            or ADVICE.search(text)
             or claim.verification_status.value in ("REFUTED", "INSUFFICIENT_EVIDENCE")
             or _SENTENCE_BREAK.search(text)  # one citation list cannot be split between sentences
         ):
@@ -70,6 +73,12 @@ def cited_answer(
         if result.status not in (EngineRunStatus.SUCCEEDED, EngineRunStatus.PARTIAL):
             continue
         valid = tuple(c for c in result.citations if c.integrity_status.value == "VALID")
-        if valid:
+        stances = {c.stance.value for c in valid}
+        lost_support = any(c.stance.value == "SUPPORTS" for c in claim.citations) and (
+            "SUPPORTS" not in stances
+        )
+        disputed = claim.verification_status.value == "CONFLICTING"
+        one_sided = disputed and not {"SUPPORTS", "CONTRADICTS"} <= stances
+        if valid and stances != {"CONTRADICTS"} and not lost_support and not one_sided:
             kept.append(CitedSentence(text, str(claim.id), claim.verification_status.value, valid))
     return CitedAnswer(tuple(kept), len(claims) - len(kept), abstained=not kept)

@@ -32,6 +32,8 @@ class EvaluationEngine(BaseEngine):
             raise InputValidationError(
                 "truth and predictions must be equal non-empty lists of labels"
             )
+        if len(truth) > 20_000 or len({str(x) for x in [*truth, *predicted]}) > 100:
+            raise InputValidationError("at most 20000 samples and 100 distinct labels")
         meta = (
             "subject_type",
             "subject_id",

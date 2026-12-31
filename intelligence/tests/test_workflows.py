@@ -827,5 +827,6 @@ def test_a_call_lost_in_a_crash_is_charged_an_estimate() -> None:
     store, request = MemoryCheckpointStore(), analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
     run_id = crashed(store, request)
     done = Intelligence(durable(store, two_claims(), verifier("SUPPORTS"))).resume(request, run_id)
-    budget = request.budget
-    assert done.run.usage.cost_usd >= budget.max_cost_usd / budget.max_agent_steps
+    assert done.run.usage.cost_usd == 0  # scripted calls are free; the estimate is not spend
+    saved = list(store.load(request.workspace_id, run_id)["body"].items())
+    assert dict(saved)["reserved"] > 0
