@@ -15,6 +15,10 @@ Owner: Codex. Look here before adding a component. Paths are relative to `fronte
 | `PlatformSummary` | `ui/platform-summary.tsx` | Readiness checks, or "Backend unreachable" |
 | `DevelopmentPage` | `ui/development-page.tsx` | Body of a route that is not built |
 | `EvidencePath` | `visualization/evidence-path.tsx` | The 13-stage flow with real availability |
+| `Button` | `ui/button.tsx` | Native action button with primary and secondary styles and a safe default type |
+| `TextField` | `ui/text-field.tsx` | Labelled text input with associated instructions and validation errors |
+| `StatePanel` | `ui/state-panel.tsx` | Loading, empty, unavailable, failure and readiness messages |
+| `FindingProvenance` | `clinical/finding-provenance.tsx` | Execution mode, review status, producer version, source artifacts and limitations from shared contracts |
 
 ## Planned
 

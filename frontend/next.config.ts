@@ -15,6 +15,13 @@ const securityHeaders = [
 const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: repoRoot,
+  outputFileTracingIncludes: {
+    "/pdf-resources/**": [
+      "../node_modules/pdfjs-dist/package.json",
+      "../node_modules/pdfjs-dist/cmaps/*",
+      "../node_modules/pdfjs-dist/standard_fonts/*",
+    ],
+  },
   turbopack: { root: repoRoot },
   transpilePackages: ["@vaidya/api-client", "@vaidya/shared-contracts"],
   poweredByHeader: false,

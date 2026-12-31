@@ -119,10 +119,11 @@ paths:
       summary: Redirect to the identity provider
       description: Authorization Code flow with PKCE. State and nonce are bound to
         a short-lived cookie.
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0101
       - SEC-01
+      - SEC-05
       security: []
       parameters:
       - $ref: '#/components/parameters/CorrelationId'
@@ -136,6 +137,8 @@ paths:
               schema:
                 type: string
                 format: uri
+        '429':
+          $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
         '503':
@@ -146,23 +149,27 @@ paths:
       tags:
       - Authentication
       summary: Exchange the authorization code and start a session
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0101
       - SEC-01
+      - SEC-05
       security: []
       parameters:
       - $ref: '#/components/parameters/CorrelationId'
       - name: code
         in: query
-        required: true
+        required: false
         schema:
           type: string
+          minLength: 1
+          maxLength: 4096
       - name: state
         in: query
-        required: true
+        required: false
         schema:
           type: string
+          maxLength: 128
       responses:
         '303':
           description: Redirect
@@ -179,6 +186,10 @@ paths:
           $ref: '#/components/responses/E400'
         '401':
           $ref: '#/components/responses/E401'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
         '503':
@@ -189,7 +200,7 @@ paths:
       tags:
       - Authentication
       summary: Current user, memberships and CSRF token
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0101
       security:
@@ -219,7 +230,7 @@ paths:
       tags:
       - Authentication
       summary: Sign out and revoke the session
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0101
       security:
@@ -241,13 +252,84 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+  /api/v1/auth/invitations:
+    get:
+      operationId: listWorkspaceInvitations
+      tags:
+      - Workspaces
+      summary: List pending invitations for the signed-in verified identity
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FR-0102
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Pending invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkspaceInvitation'
+                  next_cursor:
+                    type: [string, 'null']
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /api/v1/auth/invitations/{invitation_id}/accept:
+    post:
+      operationId: acceptWorkspaceInvitation
+      tags:
+      - Workspaces
+      summary: Accept a pending workspace invitation for the signed-in verified identity
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FR-0102
+      security:
+      - oidc: []
+      parameters:
+      - name: invitation_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Membership activated
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
   /api/v1/workspaces:
     get:
       operationId: listWorkspaces
       tags:
       - Workspaces
       summary: Workspaces the user belongs to
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0102
       security:
@@ -284,6 +366,8 @@ paths:
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -293,7 +377,7 @@ paths:
       tags:
       - Workspaces
       summary: Create a workspace; the caller becomes owner
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0102
       security:
@@ -338,7 +422,7 @@ paths:
       tags:
       - Workspaces
       summary: Read a workspace
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0102
       - FR-0103
@@ -363,6 +447,10 @@ paths:
           headers:
             X-Correlation-ID:
               $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+              description: Current workspace version.
           content:
             application/json:
               schema:
@@ -382,7 +470,7 @@ paths:
       tags:
       - Workspaces
       summary: Rename a workspace
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0102
       x-roles:
@@ -481,8 +569,8 @@ paths:
       operationId: listMembers
       tags:
       - Workspaces
-      summary: List members
-      x-implementation-status: PLANNED
+      summary: List active members and pending invitations visible to managers
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0104
       x-roles:
@@ -531,6 +619,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -540,7 +630,8 @@ paths:
       tags:
       - Workspaces
       summary: Invite a member with roles
-      x-implementation-status: PLANNED
+      description: The recipient accepts in the application after signing in with the exact verified mailbox and provider. Invitations expire after seven days.
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0102
       - FR-0104
@@ -596,8 +687,8 @@ paths:
       tags:
       - Workspaces
       summary: Replace the roles of a member
-      description: The last owner cannot be demoted; an admin cannot change an owner.
-      x-implementation-status: PLANNED
+      description: The last owner cannot be demoted. Administrators cannot grant ownership or change an owner. Pending invitations use their invitation ID as the member handle.
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0104
       x-roles:
@@ -655,7 +746,7 @@ paths:
       tags:
       - Workspaces
       summary: Remove a member
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0104
       x-roles:
@@ -700,7 +791,7 @@ paths:
       tags:
       - Cases
       summary: List cases
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0301
       - FR-0201
@@ -715,6 +806,25 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
+      - name: include_archived
+        in: query
+        description: Include archived cases in the list.
+        schema:
+          type: boolean
+          default: false
+      - name: q
+        in: query
+        description: Case-insensitive literal substring of the case title or subject pseudonym.
+        schema:
+          type: string
+          maxLength: 200
+          pattern: '^[^\x00-\x1f\x7f]*$'
+      - name: status
+        in: query
+        description: Select an exact status. When supplied, this takes precedence over include_archived.
+        schema:
+          type: string
+          enum: [OPEN, CLOSED, ARCHIVED]
       - name: workspace_id
         in: path
         required: true
@@ -751,6 +861,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -760,7 +872,7 @@ paths:
       tags:
       - Cases
       summary: Create a case with a pseudonymous subject
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0301
       x-roles:
@@ -791,6 +903,10 @@ paths:
           headers:
             X-Correlation-ID:
               $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+              description: Current case version.
           content:
             application/json:
               schema:
@@ -817,7 +933,7 @@ paths:
       tags:
       - Cases
       summary: Read a case
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0301
       x-roles:
@@ -869,7 +985,7 @@ paths:
       tags:
       - Cases
       summary: Update or close a case
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0301
       x-roles:
@@ -919,6 +1035,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
         '412':
           $ref: '#/components/responses/E412'
         '413':
@@ -931,13 +1049,195 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+    delete:
+      operationId: eraseCase
+      tags:
+      - Cases
+      summary: Request case erasure
+      description: Immediately hides a case and its artifacts. An operator processes queued erasures. An active legal hold blocks new requests.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '202':
+          description: Erasure queued. Backups expire on their configured schedule.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            X-Retention-Notice:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/legal-hold:
+    get:
+      operationId: getCaseLegalHold
+      tags:
+      - Cases
+      summary: Read the legal hold flag
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      - admin
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Whether the hold is active
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: boolean
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    put:
+      operationId: setCaseLegalHold
+      tags:
+      - Cases
+      summary: Set a legal hold
+      description: Suspend deletion for this case, including any queued erasures.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Legal hold updated
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    delete:
+      operationId: releaseCaseLegalHold
+      tags:
+      - Cases
+      summary: Release a legal hold
+      description: Allow pending requests and applicable retention rules to resume.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-10
+      x-roles:
+      - owner
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Legal hold updated
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/artifacts:
     get:
       operationId: listArtifacts
       tags:
       - Artifacts
       summary: List case artifacts
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       x-roles:
@@ -992,6 +1292,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -1001,9 +1303,10 @@ paths:
       tags:
       - Artifacts
       summary: Upload one file into quarantine
-      description: Returns validation_status PENDING. The file cannot be analysed
-        until validation and malware scanning accept it.
-      x-implementation-status: PLANNED
+      description: Stores one PDF, PNG or JPEG in private quarantine. A clean scan and eligible
+        classification permit acceptance. Missing scanner service leaves the artifact pending.
+        Retrying the same body and idempotency key resumes a pending upload.
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       - SEC-04
@@ -1070,7 +1373,7 @@ paths:
       tags:
       - Artifacts
       summary: Read artifact metadata
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       x-roles:
@@ -1118,7 +1421,7 @@ paths:
       tags:
       - Artifacts
       summary: Delete an artifact
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0302
       - SEC-10
@@ -1142,11 +1445,14 @@ paths:
       - $ref: '#/components/parameters/CorrelationId'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
-        '204':
-          description: Done, no body
+        '202':
+          description: Erasure queued. Backups expire on their configured schedule.
           headers:
             X-Correlation-ID:
               $ref: '#/components/headers/CorrelationId'
+            X-Retention-Notice:
+              schema:
+                type: string
         '401':
           $ref: '#/components/responses/E401'
         '403':
@@ -1159,7 +1465,7 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
-      description: Researchers may delete only their own artifacts, before analysis.
+      description: Immediately hides the artifact and queues storage erasure. Researchers may delete only their own artifacts, before analysis. An active legal hold blocks new requests.
   /api/v1/workspaces/{workspace_id}/artifacts/{artifact_id}/content:
     get:
       operationId: downloadArtifact
@@ -1169,7 +1475,7 @@ paths:
       description: Streamed through the API after authorization, sent as an attachment
         with nosniff. Storage URLs are never exposed. 409 while the artifact is not
         ACCEPTED.
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0405
       - FR-0504
@@ -1199,6 +1505,12 @@ paths:
           headers:
             X-Correlation-ID:
               $ref: '#/components/headers/CorrelationId'
+            Content-Disposition:
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
           content:
             application/octet-stream:
               schema:
@@ -1216,6 +1528,8 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/documents:
     post:
       operationId: analyzeDocuments
@@ -2669,7 +2983,7 @@ paths:
       tags:
       - Administration
       summary: Read the audit log
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - SEC-09
       x-roles:
@@ -2716,6 +3030,8 @@ paths:
           $ref: '#/components/responses/E403'
         '404':
           $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
         '500':
@@ -3054,12 +3370,58 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/access:
+    get:
+      operationId: getCaseAccess
+      tags:
+      - Cases
+      summary: Read the case access list
+      description: Researchers may manage only their own visible cases.
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - SEC-03
+      x-roles:
+      - owner
+      - admin
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Current case restrictions
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseAccess'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
     put:
       operationId: replaceCaseAccess
       tags:
       - Cases
-      summary: Restrict a case to named members
-      x-implementation-status: PLANNED
+      summary: Set or clear case restrictions
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - SEC-03
       x-roles:
@@ -3120,14 +3482,14 @@ paths:
           $ref: '#/components/responses/E429'
         '500':
           $ref: '#/components/responses/E500'
-      description: Researchers may manage only their own cases.
+      description: Researchers may manage their own visible cases and must retain their access when setting restrictions.
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/archive:
     post:
       operationId: archiveCase
       tags:
       - Cases
       summary: Archive a case
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements:
       - FR-0301
       x-roles:
@@ -3179,6 +3541,66 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
       description: Researchers may archive only their own cases.
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/restore:
+    post:
+      operationId: restoreCase
+      tags:
+      - Cases
+      summary: Restore an archived case as open
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FR-0301
+      x-roles:
+      - owner
+      - admin
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+              description: Current case version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalCase'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '412':
+          $ref: '#/components/responses/E412'
+        '428':
+          $ref: '#/components/responses/E428'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+      description: Restores an archived case as open with its existing access restrictions. Researchers may restore only their own cases.
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/timeline:
     post:
       operationId: analyzeTimeline
@@ -3332,7 +3754,7 @@ components:
       in: cookie
       name: vaidya_session
       description: Opaque server-side session created by the OIDC login flow. State-changing
-        requests also need X-CSRF-Token. PLANNED.
+        requests also need X-CSRF-Token.
   headers:
     CorrelationId:
       description: Correlation id of this request.
@@ -3825,6 +4247,17 @@ components:
           enum:
           - INVITED
           - ACTIVE
+    WorkspaceInvitation:
+      type: object
+      additionalProperties: false
+      required: [id, workspace_name, roles]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        workspace_name:
+          type: string
+        roles:
+          $ref: '#/components/schemas/Roles'
     MemberInvite:
       type: object
       additionalProperties: false
@@ -3857,6 +4290,7 @@ components:
           $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/title
         subject_pseudonym:
           $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/subject_pseudonym
+          pattern: '^[a-zA-Z0-9_-]+$'
         data_classification:
           $ref: ../../packages/shared-contracts/schemas/v1/clinical-case.schema.json#/properties/data_classification
     CaseUpdate:
@@ -4130,6 +4564,9 @@ components:
           type: boolean
         user_ids:
           type: array
+          description: Active workspace members. Clear the list when unrestricted.
+          uniqueItems: true
+          maxItems: 80
           items:
             $ref: '#/components/schemas/Uuid'
     CaseAnalysis:

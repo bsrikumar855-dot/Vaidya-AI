@@ -1,6 +1,6 @@
 # Data Lifecycle
 
-How stored data is created, retained and removed. Retention policy and legal wording belong to [DATA_RETENTION.md](../security/DATA_RETENTION.md); this document covers mechanics. Except for the append-only audit log, **nothing here is implemented yet**; periods are proposals for the owner to confirm (SEC-10).
+How stored data is created, retained and removed. Retention policy and legal wording belong to [DATA_RETENTION.md](../security/DATA_RETENTION.md). Platform case and artifact erasure, historical object-version deletion and offline restore replay cover the current PostgreSQL and object storage data. Intelligence, backup generation and rotation, and audit-log retention remain planned (SEC-10).
 
 ## Where data lives
 
@@ -17,14 +17,32 @@ Periods and erasure order are defined only in [DATA_RETENTION.md](../security/DA
 
 ## Case erasure
 
-Archiving hides a case and is reversible. Erasure is permanent, needs role `owner` or `admin`, and runs as an idempotent job:
+Archiving removes a case from the default list. Erasure is permanent and needs the `owner` or `admin` role. Artifact erasure is also available to the uploading researcher before analysis. The platform process is idempotent.
 
-1. Cancel running jobs and tombstone the case in PostgreSQL, which hides it at once.
-2. Delete objects by `storage_key`, then confirm they are absent.
-3. Delete case rows children first. Review records and report versions stay for the life of the workspace, as the retention policy requires.
-4. Write `case.erased` to `audit_events`, with counts and identifiers only.
+1. Record the request in PostgreSQL and hide the case, its artifacts and its cached creation response immediately.
+2. Under a case lock, recheck the hold, erase the artifact from both storage prefixes and verify the keys are absent.
+3. Clear the filename and retain the artifact tombstone. After every artifact is erased, clear the case title, replace its pseudonym and remove its access list and cached creation responses. Retain the case tombstone.
+4. Record completion in the append-only audit trail with identifiers only.
 
-If step 2 fails the rows stay, so no object is orphaned without a record. Append-only tables need a dedicated erasure role for step 3; the application role cannot delete. Backups expire on their own schedule, so erased content remains in backups until then and restores must replay erasures from the audit log.
+If storage fails, the tombstones remain queued. The maintenance login completes the database changes after verifying storage. Backups expire on their own schedule. Restore automation must replay erasures before opening the service.
+
+### Run platform erasure
+
+Apply the platform migrations. Provision a separate login with membership in the `vaidya_erasure` NOLOGIN group. If migrations lack permission to create roles, create the group before migration. Export `DATABASE_URL` for the maintenance login and the S3 settings for the bucket paired with the database. The credential needs to read the bucket's versioning status, read and delete keys in both artifact prefixes, and distinguish missing keys from denied access. For enabled or suspended versioning, it also needs `s3:ListBucketVersions` and `s3:DeleteObjectVersion`. Versioned deletes name exact version IDs and verify that data versions and delete markers are gone. [S3 version listing](https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectVersions.html) · [S3 deletion](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObject.html)
+
+Run `python -m app.services.retention --workspace WORKSPACE_UUID` to preview a batch. Pass `--apply --sweep` for bounded processing across batches. An interrupted or failed batch remains eligible. Add `--quarantine-days 7` to include expired pending or rejected uploads after the period is approved. Provider object locks or denied operations leave erasure queued. Keep other writers away from the two artifact prefixes during maintenance. [Scheduling instructions](../../infrastructure/retention/README.md)
+
+### Replay erasure after restore
+
+Keep the restored API, workers and timers offline. Restore a matching PostgreSQL and object-storage pair, run migrations, and freeze writes to the newer source or use an authoritative snapshot taken after the last possible hold or erasure request. Keep this source available independently of the backup being restored. A restore without a trustworthy newer source cannot recover changes made after the backup.
+
+Set `RETENTION_SOURCE_DATABASE_URL` to the newer PostgreSQL database using a login that can assume `vaidya_erasure`. Replay reads it in a repeatable, read-only transaction. Set `DATABASE_URL` to the isolated restored database using an offline login with `vaidya_restore` and `vaidya_erasure` memberships. The API and scheduled login use no restore privileges. Set the S3 credential and bucket to the **restored** object store.
+
+For every restored workspace, run `python -m app.services.retention_replay --workspace WORKSPACE_UUID` to preview. Review the counts, then add `--apply` to stage authoritative tombstones and legal holds and drain eligible work. If staging succeeds and the sweep needs another pass, continue with `python -m app.services.retention --workspace WORKSPACE_UUID --apply --sweep` against the restore target. Replaying again requeues completed records to catch reintroduced bytes.
+
+Keep the environment offline if validation or deletion fails. Examples include target records the authoritative source does not recognize, and restored historical bytes for an erased artifact whose row is missing. Verify the PostgreSQL and object recovery points before retrying. An active hold leaves the request suspended and hidden. Restore replay covers platform rows and known artifact keys. Backup generation, rotation, lost-source recovery, and intelligence stores require separate controls.
+
+The platform has no analysis records yet. Before introducing those records, coordinate cancellation, artifact dependencies, review and report preservation, and vector deletion with the intelligence division. Disable the corresponding erasure workflow until it covers those stores.
 
 ## Audit partitioning
 

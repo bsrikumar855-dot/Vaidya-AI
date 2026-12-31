@@ -50,7 +50,17 @@ Rules for feature work:
 
 ## Security headers
 
-`next.config.ts` sets the static headers. `src/proxy.ts` sets the CSP: scripts need the request nonce, framing is refused, connections are limited to the same origin. `style-src` still allows inline styles because React `style` attributes need them. PDF.js and Cornerstone3D use workers and WebAssembly and will need a reviewed CSP change.
+`next.config.ts` sets the static headers. `src/proxy.ts` requires a request nonce for scripts, refuses framing and limits connections and browser workers to the same origin. `style-src` allows React inline styles.
+
+Document Studio fetches accepted PDF bytes through the private artifact download gateway. PDF.js renders a single page to a bounded canvas in the browser with a same-origin parser worker. The keyboard-accessible reading view streams a bounded amount of embedded text for the current page and presents it as selectable plain text. It uses the same PDF bytes and cancels the read when the page changes or the reading view closes. The preview excludes interactive annotations, XFA and WebAssembly. Its only auxiliary resources are the character maps and fonts from the installed PDF.js package. Access to the PDF is checked again when retrieving its bytes. The protected download delivers the original PDF.
+
+The bookmark panel resolves page destinations from the opened PDF. It limits the displayed outline, renders bookmark titles as plain text and follows only destinations that resolve to a page in the same document.
+
+The page list navigates by physical page position in groups of 20. Optional printed labels are read from the opened PDF and serve as additional context for each page. The list remains usable with numeric positions when the PDF has no labels.
+
+Imaging Studio verifies that PNG or JPEG metadata matches the selected case and that the artifact was accepted before retrieving its bytes. The protected content route checks access again. The browser renders the original bytes from a local object URL, which is released when the viewer closes. Zoom changes the display size in a scrollable viewport.
+
+The viewer enforces the 50 MiB limit while reading the response body, including when the length header is missing or inaccurate. Failed and timed-out requests can be retried through the protected route. Password-protected files can be downloaded and opened with their password.
 
 ## Building a planned page
 

@@ -48,12 +48,19 @@ def test_readiness_failure_hides_connection_details() -> None:
     assert "hunter2" not in response.text and "127.0.0.1" not in response.text
 
 
-def test_capabilities_claim_nothing() -> None:
+def test_capabilities_report_readiness_without_enabling_execution() -> None:
     body = client().get("/api/v1/capabilities").json()
     kinds = [c["kind"] for c in body["capabilities"]]
     assert (kinds.count("module"), kinds.count("engine"), kinds.count("agent")) == (12, 24, 8)
     assert not any(c["available"] for c in body["capabilities"])
-    assert all(c["status"] != "WORKING" and c["reason"] for c in body["capabilities"])
+    assert all(c["reason"] for c in body["capabilities"])
+    by_id = {c["id"]: c for c in body["capabilities"]}
+    assert by_id["E01"]["status"] == "PARTIAL"
+    assert by_id["E01"]["reason"].startswith("0 of ")
+    assert "Platform execution is not enabled." in by_id["E01"]["reason"]
+    assert not by_id["E22"]["reason"].startswith("0 of ")
+    assert "operations ready" in by_id["E22"]["reason"]
+    assert "Platform execution is not enabled." in by_id["E22"]["reason"]
     assert "not a validated diagnostic system" in body["disclaimer"]
 
 

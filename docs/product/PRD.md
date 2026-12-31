@@ -1,6 +1,6 @@
 # Product Requirements Document
 
-**Status:** Provisional repository baseline, version 0.1. This document organizes the [Phase 0 master brief](source/PHASE_0_MASTER_BRIEF.md). Reconciliation with the [Vaidya AI Master PRD v2.0](source/Vaidya_AI_Master_PRD.pdf) is pending.
+The [Vaidya AI Master PRD v2.0](source/Vaidya_AI_Master_PRD.pdf) is the product reference. The [PRD backlog map](../development/PRD_BACKLOG_MAP.md) connects it to repository requirements and tasks, including gaps that still need acceptance criteria. This page summarizes the repository scope first established in the [Phase 0 master brief](source/PHASE_0_MASTER_BRIEF.md).
 
 The binding requirement texts are in [requirements.yaml](requirements.yaml). This page explains scope; the pages below add detail.
 
