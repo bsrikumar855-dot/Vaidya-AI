@@ -23,7 +23,7 @@ For everything not installed, only registry metadata (version, Python requiremen
 | --- | --- |
 | Backend | FastAPI 0.170.1, Pydantic 2.14.4, pydantic-settings 2.16.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.11, redis 8.2.1, HTTPX 0.29.0, Uvicorn 0.58.0 |
 | OIDC token validation | PyJWT (MIT), with cryptography (Apache-2.0 or BSD-3-Clause) |
-| Intelligence | pypdfium2 5.16.1 (BSD-3-Clause, Apache-2.0), rapidocr-onnxruntime 1.4.4 (Apache-2.0; bundled model weights not reviewed), ONNX Runtime 1.32.0 (MIT), Pillow 13.0.0 (MIT-CMU), NumPy 2.4.6 (BSD), pydicom 3.0.2 (MIT), HTTPX (BSD-3-Clause), LangGraph 1.3.6 (MIT), defusedxml 0.7.1 (PSF-2.0), FastEmbed 0.10.0 (Apache-2.0; no model downloaded), ReportLab 4.5.1 (BSD, tests and synthetic data only) |
+| Intelligence | pypdfium2 5.16.1 (BSD-3-Clause, Apache-2.0), rapidocr-onnxruntime 1.4.4 (Apache-2.0; bundled model weights not reviewed), ONNX Runtime 1.32.0 (MIT), Pillow 13.0.0 (MIT-CMU), NumPy 2.4.6 (BSD), pydicom 3.0.2 (MIT), HTTPX (BSD-3-Clause), LangGraph 1.3.6 (MIT), defusedxml 0.7.1 (PSF-2.0), FastEmbed 0.10.0 (Apache-2.0; no model downloaded), qdrant-client 1.21.0 (Apache-2.0; in-memory mode tested, no server), ReportLab 4.5.1 (BSD, tests and synthetic data only) |
 | Contracts and registry | jsonschema 4.26.0, PyYAML 6.0.5, datamodel-code-generator 0.118.0, json-schema-to-typescript 17.0.2, Ajv 8.21.0, ajv-formats 3.0.1 |
 | Platform API client | openapi-typescript 7.13.0 and openapi-fetch 0.15.0 (MIT), TypeScript 5.9.3 for generation only (Apache-2.0), and oasdiff 1.18.6 for CI compatibility checks (Apache-2.0) |
 | Quality | pytest 9.2.0, Ruff 0.17.8, mypy 2.5.0, Bandit 1.9.4, pip-audit 2.10.1, detect-secrets, Vitest 5.1.2, TypeScript 6.0.3 |
@@ -32,12 +32,13 @@ For everything not installed, only registry metadata (version, Python requiremen
 | Artifact transport | boto3 1.45.9, Apache-2.0. python-multipart 0.0.37, Apache-2.0 |
 | Containers | See `docker-compose.yml`: PostgreSQL 17, Redis 8, Qdrant, SeaweedFS, optional Keycloak |
 
+The Qdrant server and qdrant-client minor versions should match.
+
 ## Selected, not installed
 
 | Package | Metadata | For |
 | --- | --- | --- |
 | Celery 5.7.0 | Python ≥3.10, BSD-3-Clause | Jobs ([ADR-0008](../decisions/ADR-0008-asynchronous-jobs.md)) |
-| qdrant-client 1.21.0 | Python ≥3.11, Apache-2.0 | E09. Client and server minor versions should match |
 | OpenTelemetry SDK 1.46.2 | Python ≥3.10, Apache-2.0 | E24 |
 | prometheus-client 0.27.0 | Python ≥3.10, Apache-2.0 and BSD-2-Clause | Metrics |
 | TanStack Query 5.109.0, Zustand 5.1.1 | MIT | Client data and UI state |

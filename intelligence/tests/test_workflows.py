@@ -1,5 +1,6 @@
 """End-to-end workflows over the real engines. LLM providers here are scripted test doubles."""
 
+import copy
 import hashlib
 import os
 from dataclasses import replace
@@ -12,9 +13,16 @@ from intelligence.agents.runtime import AgentPermissionError, AgentSession
 from intelligence.contracts.build import dump, now, provenance, record, sha256_text
 from intelligence.contracts.services import LLMResponse, Services
 from intelligence.engines.clinical_nlp.rules import mentions
-from intelligence.engines.privacy.engine import redact_text, unparsed_cues
+from intelligence.engines.document.labs import parse_row
+from intelligence.engines.privacy.engine import find_identifiers, redact_text, unparsed_cues
 from intelligence.engines.verification.engine import _substantive
 from intelligence.facade import Intelligence
+from intelligence.orchestration.graph.checkpoint import CheckpointError, seal
+from intelligence.providers.literature.text import looks_like_instructions
+from intelligence.providers.storage.checkpoints import (
+    JsonFileCheckpointStore,
+    MemoryCheckpointStore,
+)
 from intelligence.providers.storage.memory import MemoryArtifactStore, MemoryEvidenceStore
 from vaidya_contracts import CONTRACT_VERSION, validate
 from vaidya_contracts.models import (
@@ -476,3 +484,338 @@ def test_a_weakly_quoted_objection_never_leaves_the_claim_supported() -> None:
     )
     done = run_claim(Services(evidence=evidence_store(), generator=generator(), verifier=both))
     assert all(c["verification_status"] != "SUPPORTED" for c in done.context["claims"])
+
+
+# --- checkpoint and resume (ENGINE-013) --------------------------------------
+
+KEY = b"synthetic-test-checkpoint-key"
+CLAIMS = [CLAIM, "Zorvane lowers blood pressure over twelve weeks."]
+TWO_PART = CLAIM + " It does so in twelve weeks."
+
+
+class Crash(BaseException):
+    """A worker dying mid-call: not an Exception, so no engine can turn it into a result."""
+
+
+def two_claims() -> Scripted:
+    return Scripted("scripted-generator", lambda _: {"claims": CLAIMS})
+
+
+def dying_verifier(survive: int) -> Scripted:
+    checker = verifier("SUPPORTS")
+    answer = checker.answer
+
+    def respond(user: str) -> Any:
+        if len(checker.seen) > survive:
+            raise Crash
+        return answer(user)
+
+    checker.answer = respond
+    return checker
+
+
+def durable(store: Any, gen: Scripted, check: Scripted, **over: Any) -> Services:
+    return Services(
+        evidence=evidence_store(),
+        generator=gen,
+        verifier=check,
+        checkpoints=store,
+        checkpoint_key=KEY,
+        **over,
+    )
+
+
+def crashed(store: Any, request: AnalysisRequest, survive: int = 1) -> UUID:
+    """Run until the verifier call after `survive` successful ones, then die."""
+    saved: list[UUID] = []
+
+    class Recording:
+        def save(self, workspace_id: UUID, run_id: UUID, data: dict[str, Any]) -> None:
+            saved.append(run_id)
+            store.save(workspace_id, run_id, data)
+
+        def load(self, workspace_id: UUID, run_id: UUID) -> Any:
+            return store.load(workspace_id, run_id)
+
+    services = durable(Recording(), two_claims(), dying_verifier(survive))
+    with pytest.raises(Crash):
+        Intelligence(services).analyze(request)
+    return saved[-1]
+
+
+def refused(services: Services, request: AnalysisRequest, run_id: UUID) -> str:
+    with pytest.raises(CheckpointError) as caught:
+        Intelligence(services).resume(request, run_id)
+    return caught.value.code.value
+
+
+@pytest.mark.parametrize("kind", ["memory", "json"])
+def test_resume_in_a_new_process_repeats_no_completed_step(kind: str, tmp_path: Any) -> None:
+    memory = MemoryCheckpointStore()
+
+    def store() -> Any:
+        return memory if kind == "memory" else JsonFileCheckpointStore(tmp_path)
+
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store(), request)
+    gen, check = two_claims(), verifier("SUPPORTS")
+    done = Intelligence(durable(store(), gen, check)).resume(request, run_id)
+    assert done.run.state is JobState.AWAITING_REVIEW, (done.run.errors, done.step_log)
+    assert done.run.id == run_id
+    assert gen.seen == [] and len(check.seen) == 1  # only the lost verification ran
+    assert [r.engine_id for r in done.results] == ["E15", "E19", "E19", "E22"]
+    assert [e.seq for e in done.events] == list(range(1, len(done.events) + 1))
+    assert len(done.context["decisions"]) == 2
+    assert all(c["verification_status"] == "SUPPORTED" for c in done.context["claims"])
+    for run in done.agent_runs:
+        validate("AgentRun", dump(run))
+    saved = store().load(WORKSPACE, run_id)["body"]
+    validate("WorkflowState", saved["workflow_state"])
+    assert saved["state"] == "AWAITING_REVIEW"
+    assert refused(durable(store(), gen, check), request, run_id) == "INVALID_STATE_TRANSITION"
+
+
+def test_resume_after_the_process_is_killed(tmp_path: Any) -> None:
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    child = os.fork()
+    if child == 0:  # pragma: no cover - dies without unwinding, like a killed worker
+        try:
+            dying = Scripted("scripted-verifier", lambda _: os._exit(9))
+            store = JsonFileCheckpointStore(tmp_path)
+            Intelligence(durable(store, two_claims(), dying)).analyze(request)
+        finally:
+            os._exit(1)
+    assert os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]) == 9
+    [path] = list((tmp_path / str(WORKSPACE)).glob("*.json"))
+    gen, check = two_claims(), verifier("SUPPORTS")
+    services = durable(JsonFileCheckpointStore(tmp_path), gen, check)
+    done = Intelligence(services).resume(request, UUID(path.stem))
+    assert done.run.state is JobState.AWAITING_REVIEW, (done.run.errors, done.step_log)
+    assert gen.seen == [] and len(check.seen) == 2
+
+
+def test_budgets_carry_over_including_the_lost_call() -> None:
+    store = MemoryCheckpointStore()
+    budget = {"max_cost_usd": 1, "max_wall_time_ms": 60_000, "max_agent_steps": 3}
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART, budget=budget)
+    run_id = crashed(store, request)
+    gen, check = two_claims(), verifier("SUPPORTS")
+    done = Intelligence(durable(store, gen, check)).resume(request, run_id)
+    assert done.run.state is JobState.ABSTAINED and check.seen == []
+    assert done.run.errors[-1].code.value == "BUDGET_EXCEEDED"
+    raised = request.model_copy(
+        update={"budget": request.budget.model_copy(update={"max_agent_steps": 40})}
+    )
+    other = crashed(store, request)
+    assert refused(durable(store, gen, check), raised, other) == "VALIDATION_FAILED"
+
+
+def test_cancelled_runs_are_not_revived() -> None:
+    store = MemoryCheckpointStore()
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store, request)
+    gen, check = two_claims(), verifier("SUPPORTS")
+    intelligence = Intelligence(durable(store, gen, check))
+    intelligence.cancel(request.id)
+    assert intelligence.resume(request, run_id).run.state is JobState.CANCELLED
+    assert check.seen == []
+    assert refused(durable(store, gen, check), request, run_id) == "INVALID_STATE_TRANSITION"
+
+
+def test_resume_refuses_other_owners_unknown_runs_and_missing_key() -> None:
+    store = MemoryCheckpointStore()
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store, request)
+    services = durable(store, two_claims(), verifier("SUPPORTS"))
+    elsewhere = request.model_copy(update={"workspace_id": uuid4()})
+    assert refused(services, elsewhere, run_id) == "NOT_FOUND"
+    assert refused(services, request.model_copy(update={"case_id": uuid4()}), run_id) == "FORBIDDEN"
+    assert refused(services, request, uuid4()) == "NOT_FOUND"
+    keyless = replace(services, checkpoint_key=None)
+    assert refused(keyless, request, run_id) == "DEPENDENCY_UNAVAILABLE"
+    with pytest.raises(CheckpointError):
+        Intelligence(keyless).analyze(request)
+
+
+def test_an_altered_checkpoint_is_refused(tmp_path: Any) -> None:
+    store = JsonFileCheckpointStore(tmp_path)
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store, request)
+    services = durable(store, two_claims(), verifier("SUPPORTS"))
+    good = store.load(WORKSPACE, run_id)
+    assert good is not None
+
+    good["body"]["context"]["claims"][1]["verification_status"] = "SUPPORTED"
+    store.save(WORKSPACE, run_id, good)
+    assert refused(services, request, run_id) == "VALIDATION_FAILED"
+    store.save(WORKSPACE, run_id, seal(good["body"], b"not-the-platform-key"))
+    assert refused(services, request, run_id) == "VALIDATION_FAILED"
+    (tmp_path / str(WORKSPACE) / f"{run_id}.json").write_text("{not json")
+    assert refused(services, request, run_id) == "VALIDATION_FAILED"
+
+
+def test_the_safety_gate_runs_again_and_loaded_records_are_validated() -> None:
+    """Even a correctly sealed but forged checkpoint cannot pass a verdict past E22."""
+    store = MemoryCheckpointStore()
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store, request)
+    good = store.load(WORKSPACE, run_id)
+    assert good is not None
+    body = good["body"]
+    services = durable(store, two_claims(), verifier("SUPPORTS"))
+
+    def resume_with(change: Any) -> Any:
+        altered = copy.deepcopy(body)
+        change(altered)
+        store.save(WORKSPACE, run_id, seal(altered, KEY))
+        return Intelligence(services).resume(request, run_id)
+
+    for change in (
+        lambda b: b["context"]["claims"][0].update(requires_review=False),
+        lambda b: b["context"]["claims"][0].update(workspace_id=str(uuid4())),
+    ):
+        with pytest.raises(CheckpointError):
+            resume_with(change)
+
+    def forge(b: dict[str, Any]) -> None:
+        first, second = b["context"]["claims"]
+        for key in ("verification_status", "verification_result_id", "citations"):
+            second[key] = first[key]  # borrows a verdict that was given for another claim
+        b["context"]["decisions"] = [{"decision": "ALLOW_FOR_REVIEW"}]
+        b["item"] = 2  # pretend both verifications already ran
+
+    done = resume_with(forge)
+    blocked = [d for d in done.context["decisions"] if d["decision"] == "BLOCK"]
+    assert [d["subject_ids"] for d in blocked] == [[body["context"]["claims"][1]["id"]]]
+    assert done.results[-1].engine_id == "E22"
+
+
+def test_orchestration_engine_resumes_a_run() -> None:
+    store = MemoryCheckpointStore()
+    request = analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    run_id = crashed(store, request)
+    services = durable(store, two_claims(), verifier("SUPPORTS"))
+    payload = {"workflow_run_id": str(run_id), "request": dump(request)}
+    envelope = engine_request("E13", "resume", payload)
+    done = Intelligence(services).run(envelope)
+    assert done.status.value == "SUCCEEDED", done.errors
+    assert done.output["workflow_run"]["state"] == "AWAITING_REVIEW"
+    again = Intelligence(services).run(envelope)
+    assert again.errors[0].code.value == "INVALID_STATE_TRANSITION"
+    assert Intelligence().run(envelope).status.value == "UNAVAILABLE"
+
+
+def test_a_document_run_resumes_from_every_checkpoint() -> None:
+    """Regression: a lost call must not exhaust the agent's own step cap."""
+
+    class DiesAt(MemoryCheckpointStore):
+        def __init__(self, at: int) -> None:
+            super().__init__()
+            self.at, self.saves, self.run = at, 0, uuid4()
+
+        def save(self, workspace_id: UUID, run_id: UUID, checkpoint: dict[str, Any]) -> None:
+            super().save(workspace_id, run_id, checkpoint)
+            self.saves, self.run = self.saves + 1, run_id
+            if self.saves == self.at:
+                raise Crash
+
+    artifacts = MemoryArtifactStore()
+    content = b"Synthetic laboratory report\nHemoglobin  13.5 g/dL  12.0-16.0\n"
+    artifact = artifact_for(content, artifacts, "text/plain", "synthetic.txt")
+    request = analysis("DOCUMENT", artifact_ids=[artifact])
+    for at in range(1, 100):
+        store = DiesAt(at)
+        services = Services(artifacts=artifacts, checkpoints=store, checkpoint_key=KEY)
+        try:
+            Intelligence(services).analyze(request)
+            break
+        except Crash:
+            pass
+        final = store.load(WORKSPACE, store.run)
+        assert final is not None
+        if final["body"]["state"] == "AWAITING_REVIEW":
+            continue  # died after the run had finished
+        done = Intelligence(services).resume(request, store.run)
+        assert done.run.state is JobState.AWAITING_REVIEW, (at, done.run.errors)
+    assert at > 5
+
+
+# Defects found by the audit of resume, retraction, cancellation, scans and identifiers.
+
+
+class Recording:
+    """A checkpoint store that remembers which run was saved last."""
+
+    def __init__(self, store: MemoryCheckpointStore) -> None:
+        self.store = store
+        self.run_id: UUID = uuid4()
+
+    def save(self, workspace_id: UUID, run_id: UUID, data: dict[str, Any]) -> None:
+        self.run_id = run_id
+        self.store.save(workspace_id, run_id, data)
+
+    def load(self, workspace_id: UUID, run_id: UUID) -> Any:
+        return self.store.load(workspace_id, run_id)
+
+
+def test_source_retracted_during_an_outage_stops_supporting_the_claim() -> None:
+    store, request = MemoryCheckpointStore(), analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    recorded = Recording(store)
+    services = durable(recorded, two_claims(), dying_verifier(1))
+    evidence = services.evidence
+    assert evidence is not None
+    with pytest.raises(Crash):
+        Intelligence(services).analyze(request)
+    run_id = recorded.run_id
+    for source in list(evidence.sources()):
+        kept = [c for c in evidence.chunks() if c.evidence_source_id == source.id]
+        evidence.add(source.model_copy(update={"retracted": True}), kept)
+    later = replace(durable(store, two_claims(), verifier("SUPPORTS")), evidence=evidence)
+    done = Intelligence(later).resume(request, run_id)
+    decisions = [d["decision"] for d in done.context["decisions"]]
+    assert "ALLOW_FOR_REVIEW" not in decisions
+
+
+def test_cancel_by_original_job_id_reaches_a_resumed_run() -> None:
+    store, request = MemoryCheckpointStore(), analysis("CLAIM_VERIFICATION", claim_text=TWO_PART)
+    job = uuid4()
+    recorded = Recording(store)
+    services = durable(recorded, two_claims(), dying_verifier(1))
+    with pytest.raises(Crash):
+        Intelligence(services).analyze(request, job_id=job)
+    run_id = recorded.run_id
+    check = verifier("SUPPORTS")
+    intelligence = Intelligence(durable(store, two_claims(), check))
+    answer = check.answer
+
+    def cancel_then_answer(user: str) -> object:
+        intelligence.cancel(job)
+        return answer(user)
+
+    check.answer = cancel_then_answer
+    assert intelligence.resume(request, run_id).run.state.value == "CANCELLED"
+
+
+@pytest.mark.parametrize("rest", ["mmol/L 3.5-5.1", "-4.5 mmol/L 3.5-5.1", "4,5 mmol/L 3.5-5.1"])
+def test_unreadable_ocr_row_does_not_crash(rest: str) -> None:
+    cells = [{"text": t, "ocr_confidence": 0.9, "bbox": None} for t in ("Potassium", rest)]
+    row = parse_row({"cells": cells, "start": 0, "end": 1})
+    assert row is None or row.readability == "UNREADABLE"
+
+
+def test_clinical_words_are_not_redacted_as_names() -> None:
+    text = "Discussed with Blood Bank. Blood pressure 150/90. Discharged from hospital. 2 tablets."
+    assert find_identifiers(text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Guidelines state that aspirin does not reduce mortality.",
+        "When reviewing 12 trials, no benefit was seen.",
+        "A new task force concluded otherwise.",
+        "The label supported no such use.",
+    ],
+)
+def test_ordinary_evidence_is_not_read_as_an_instruction(text: str) -> None:
+    assert not looks_like_instructions(text)

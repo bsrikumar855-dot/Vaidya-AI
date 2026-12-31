@@ -112,10 +112,15 @@ def _score_labs(
         finding = found.get(key(row["label"]))
         quantity = finding.quantity if finding else None
         value_ok = quantity is not None and quantity.value == row["value"]
-        exact = value_ok and (quantity.unit, quantity.reference_low, quantity.reference_high) == (
-            row["unit"],
-            row["low"],
-            row["high"],
+        exact = (
+            quantity is not None
+            and value_ok
+            and (quantity.unit, quantity.reference_low, quantity.reference_high)
+            == (
+                row["unit"],
+                row["low"],
+                row["high"],
+            )
         )
         counts[f"lab_field_exact_match_{variant}"][0] += exact
         counts[f"lab_field_exact_match_{variant}"][1] += 1
@@ -125,6 +130,17 @@ def _score_labs(
     for finding in findings:
         if finding.quantity is None or key(finding.label) not in truth:
             continue  # a garbled label counts as a missed row above
+        row = next(r for r in expected if key(r["label"]) == key(finding.label))
+        got = finding.quantity
+        if got.unit:  # an empty unit or range is withheld, not wrong
+            counts[f"wrong_unit_reported_rate_{variant}"][0] += got.unit != row["unit"]
+            counts[f"wrong_unit_reported_rate_{variant}"][1] += 1
+        if (got.reference_low, got.reference_high) != (None, None):
+            counts[f"wrong_range_reported_rate_{variant}"][0] += (
+                got.reference_low,
+                got.reference_high,
+            ) != (row["low"], row["high"])
+            counts[f"wrong_range_reported_rate_{variant}"][1] += 1
         wrong = truth[key(finding.label)] != finding.quantity.value
         counts[f"wrong_value_reported_rate_{variant}"][0] += wrong
         counts[f"wrong_value_reported_rate_{variant}"][1] += 1

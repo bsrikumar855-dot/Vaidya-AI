@@ -1,6 +1,7 @@
 """Page text with coordinates: pypdfium2 text layer, rapidocr for pages without one.
 
-A page is {"page", "text", "source", "blocks", "rows"}. Page text is the rows joined by newlines,
+A page is {"page", "text", "source", "blocks", "rows"}, plus "checks" (the same page read again
+from differently prepared images) when verification of an OCR page was asked for. Page text is the rows joined by newlines,
 cells within a row joined by two spaces, so every block and row is addressable by character offset.
 """
 
@@ -22,6 +23,10 @@ UNREADABLE = "[UNREADABLE]"
 MIN_READABLE_SCORE = 0.90
 MIN_USABLE_SCORE = 0.60
 RENDER_DPI = 200
+# The page text comes from a lightly blurred image; blur suppresses scan noise. The radius is
+# relative to the page width. The other scales give independent-ish readings used to confirm values.
+BLUR_WIDTH_RATIO = 1100
+CHECK_SCALES = (0.4, 0.8)
 
 Cell = dict[str, Any]  # text, bbox (dict or None), ocr_confidence (float or None)
 
@@ -33,7 +38,9 @@ class Reading:
     ocr_missing: list[int] = field(default_factory=list)
 
 
-def read_pages(data: bytes, cancelled: Callable[[], bool] = lambda: False) -> Reading:
+def read_pages(
+    data: bytes, cancelled: Callable[[], bool] = lambda: False, *, verify: bool = False
+) -> Reading:
     media_type = sniff(data)
     reading = Reading()
     if media_type == "text/plain":
@@ -49,7 +56,7 @@ def read_pages(data: bytes, cancelled: Callable[[], bool] = lambda: False) -> Re
     if media_type != "application/pdf":
         from PIL import Image
 
-        _ocr_into(reading, 1, Image.open(io.BytesIO(data)).convert("RGB"))
+        _ocr_into(reading, 1, Image.open(io.BytesIO(data)).convert("RGB"), verify, cancelled)
         return reading
 
     import pypdfium2 as pdfium  # type: ignore[import-untyped]
@@ -68,7 +75,8 @@ def read_pages(data: bytes, cancelled: Callable[[], bool] = lambda: False) -> Re
             scale = RENDER_DPI / 72
             if width * height * scale * scale > 40_000_000:
                 raise EngineFailure(ErrorCode.PAYLOAD_TOO_LARGE, "Page or pixel limit exceeded.")
-            _ocr_into(reading, index + 1, page.render(scale=scale).to_pil().convert("RGB"))
+            image = page.render(scale=scale).to_pil().convert("RGB")
+            _ocr_into(reading, index + 1, image, verify, cancelled)
     finally:
         pdf.close()
     return reading
@@ -97,16 +105,21 @@ def _page(number: int, rows: list[list[Cell]], source: str) -> dict[str, Any]:
 
 def _rows(
     boxes: Sequence[tuple[float, float, float, float, str, float | None]],
+    slope: float = 0.0,
 ) -> list[list[Cell]]:
-    """Group (left, top, right, bottom, text, score) boxes, normalised to 0..1, into reading rows."""
+    """Group (left, top, right, bottom, text, score) boxes, normalised to 0..1, into reading rows.
+
+    `slope` is the page skew (rise per unit of x, in the same normalised units).
+    """
+
+    def level(b: tuple[float, float, float, float, str, float | None]) -> float:
+        return (b[1] + b[3]) / 2 - slope * (b[0] + b[2]) / 2
+
     rows: list[list[tuple[float, float, float, float, str, float | None]]] = []
-    for box in sorted(boxes, key=lambda b: (b[1] + b[3]) / 2):
-        centre = (box[1] + box[3]) / 2
+    for box in sorted(boxes, key=level):
         if rows:
             last = rows[-1][0]
-            if abs(centre - (last[1] + last[3]) / 2) < 0.6 * min(
-                box[3] - box[1], last[3] - last[1]
-            ):
+            if abs(level(box) - level(last)) < 0.6 * min(box[3] - box[1], last[3] - last[1]):
                 rows[-1].append(box)
                 continue
         rows.append([box])
@@ -191,22 +204,67 @@ def _ocr_engine() -> tuple[Any, ModelReference]:
     return rapidocr_onnxruntime.RapidOCR(text_score=0.0), reference
 
 
-def _ocr_into(reading: Reading, number: int, image: Any) -> None:
-    try:
-        import numpy
+def _views(image: Any) -> tuple[Any, list[Any]]:
+    """The image the page text is read from, and the images that values are checked against."""
+    from PIL import Image, ImageFilter
 
-        engine, reference = _ocr_engine()
-        result, _ = engine(numpy.asarray(image)[:, :, ::-1])  # BGR
-    except Exception:  # missing package, weights or runtime: the page is reported, never guessed
-        reading.ocr_missing.append(number)
-        reading.pages.append(_page(number, [], "unreadable"))
-        return
-    reading.model = reference
+    gray = image.convert("L")
+    primary = gray.filter(ImageFilter.GaussianBlur(image.width / BLUR_WIDTH_RATIO))
+    checks = [
+        gray.resize(
+            (max(1, round(image.width * f)), max(1, round(image.height * f))),
+            Image.Resampling.BICUBIC,
+        )
+        for f in CHECK_SCALES
+    ]
+    return primary.convert("RGB"), [c.convert("RGB") for c in checks]
+
+
+def _skew(quads: Sequence[Any]) -> float:
+    """Median pixel slope of the top edges of wide text boxes; 0 when there are too few."""
+    slopes = sorted(
+        (q[1][1] - q[0][1]) / (q[1][0] - q[0][0])
+        for q in quads
+        if q[1][0] - q[0][0] > 3 * abs(q[3][1] - q[0][1])
+    )
+    return float(slopes[len(slopes) // 2]) if len(slopes) >= 3 else 0.0
+
+
+def _recognise(engine: Any, image: Any) -> list[list[Cell]]:
+    import numpy
+
+    result, _ = engine(numpy.asarray(image)[:, :, ::-1])  # BGR
     boxes = []
     for quad, text, score in result or []:
         xs, ys = [p[0] / image.width for p in quad], [p[1] / image.height for p in quad]
         value = float(score)
         kept = " ".join(str(text).split()) if value >= MIN_USABLE_SCORE else ""
         boxes.append((min(xs), min(ys), max(xs), max(ys), kept or UNREADABLE, round(value, 4)))
-    readable = any(b[4] != UNREADABLE for b in boxes)
-    reading.pages.append(_page(number, _rows(boxes), "ocr" if readable else "unreadable"))
+    slope = _skew([quad for quad, _, _ in result or []]) * image.width / image.height
+    return _rows(boxes, slope)
+
+
+def _ocr_into(
+    reading: Reading, number: int, image: Any, verify: bool, cancelled: Callable[[], bool]
+) -> None:
+    try:
+        engine, reference = _ocr_engine()
+        primary, others = _views(image)
+        rows = _recognise(engine, primary)
+        checks = []
+        for view in others if verify else []:
+            if cancelled():
+                break
+            checks.append(_page(number, _recognise(engine, view), "ocr"))
+    except Exception:  # missing package, weights or runtime: the page is reported, never guessed
+        reading.ocr_missing.append(number)
+        reading.pages.append(_page(number, [], "unreadable"))
+        return
+    if cancelled():
+        raise EngineFailure(ErrorCode.CANCELLED, "The run was cancelled.")
+    reading.model = reference
+    readable = any(c["text"] != UNREADABLE for r in rows for c in r)
+    page = _page(number, rows, "ocr" if readable else "unreadable")
+    if verify:
+        page["checks"] = checks
+    reading.pages.append(page)

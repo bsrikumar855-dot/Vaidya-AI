@@ -15,9 +15,10 @@ from intelligence.engines.knowledge_ingestion.sources import (
     may_store_text,
     quality_tier,
 )
-from intelligence.providers.embeddings import index as vectors
 from intelligence.providers.literature import ConnectorError
 from intelligence.providers.literature.text import looks_like_instructions, sanitize
+from intelligence.providers.storage import vectors
+from intelligence.providers.storage.vectors import MemoryVectorIndex
 from vaidya_contracts.models import EngineRequest, ErrorCode, EvidenceChunk
 
 _TIER_NAMES = (
@@ -54,18 +55,29 @@ class KnowledgeIngestionEngine(BaseEngine):
     def _index(self, request: EngineRequest, chunks: list[EvidenceChunk], out: Outcome) -> None:
         """Persisted chunks stay unindexed, and say so, when no embedder can be used."""
         embedder = self.services.embedder
-        why = "No embedding model is configured."
+        why, code = "No embedding model is configured.", ErrorCode.MODEL_UNAVAILABLE
         if embedder is not None and embedder.external and not request.allow_external_providers:
             why = "The embedder is external and this request does not allow external providers."
         elif embedder is not None:
             try:
-                vectors.index(embedder, chunks)
+                vectors.sync(self.services.vector_index, embedder, chunks)
                 return
             except Exception as exc:  # provider boundary
-                why = f"Embedding failed ({type(exc).__name__})."
+                why = f"Embedding or the vector index failed ({type(exc).__name__})."
+                code = ErrorCode.DEPENDENCY_UNAVAILABLE
         out.partial = True
         out.limitations.append(limitation("NOT_INDEXED", f"{why} Chunks are stored, not indexed."))
-        out.errors.append((ErrorCode.MODEL_UNAVAILABLE, why))
+        out.errors.append((code, why))
+
+    def _unindex(self, chunks: list[EvidenceChunk], out: Outcome) -> None:
+        """Retracted passages leave the index. Retrieval excludes them even if this fails."""
+        try:
+            self.services.vector_index.delete([c.id for c in chunks])
+        except Exception as exc:  # provider boundary
+            message = f"The vector index could not be purged ({type(exc).__name__})."
+            out.partial = True
+            out.limitations.append(limitation("INDEX_NOT_PURGED", message))
+            out.errors.append((ErrorCode.DEPENDENCY_UNAVAILABLE, message))
 
     def _ingest(self, request: EngineRequest) -> Outcome:
         store = self._store()
@@ -99,15 +111,13 @@ class KnowledgeIngestionEngine(BaseEngine):
         earlier = store.source(source.id)
         others = self._versions(store, source)
         if source.retracted is True:
-            for old in others:
-                store.add(
-                    old.model_copy(update={"retracted": True}),
-                    [c for c in store.chunks() if c.evidence_source_id == old.id],
-                )
+            self._retract(store, others, out)
         elif any(o.retracted is True for o in [*others, *([earlier] if earlier else [])]):
             source = source.model_copy(update={"retracted": True})
         store.add(source, chunks)
-        if chunks:
+        if chunks and source.retracted is True:
+            self._unindex(chunks, out)
+        elif chunks:
             self._index(request, chunks, out)
         if looks_like_instructions(text):
             out.limitations.append(
@@ -121,15 +131,19 @@ class KnowledgeIngestionEngine(BaseEngine):
         out.output = {"source": dump(source), "chunk_ids": [str(c.id) for c in chunks]}
         return out
 
+    def _retract(self, store: Any, sources: list[Any], out: Outcome) -> None:
+        for source in sources:
+            chunks = [c for c in store.chunks() if c.evidence_source_id == source.id]
+            store.add(source.model_copy(update={"retracted": True}), chunks)
+            self._unindex(chunks, out)
+
     @staticmethod
     def _versions(store: Any, source: Any) -> list[Any]:
         """Other stored versions of the same publication."""
-        found = [store.source(i) for i in {c.evidence_source_id for c in store.chunks()}]
         return [
             s
-            for s in found
-            if s is not None
-            and s.id != source.id
+            for s in store.sources()
+            if s.id != source.id
             and (s.source_system, s.external_id) == (source.source_system, source.external_id)
         ]
 
@@ -159,18 +173,20 @@ class KnowledgeIngestionEngine(BaseEngine):
 
         newly_retracted = found.retracted is True and old.retracted is not True
         old_chunks = [c for c in store.chunks() if c.evidence_source_id == old.id]
+        out = Outcome()
         if newly_retracted:
             store.add(old.model_copy(update={"retracted": True}), old_chunks)
+            self._unindex(old_chunks, out)
+            self._retract(store, self._versions(store, old), out)
             self.services.emit("knowledge.retraction_detected", {"source_id": str(old.id)})
 
         text = sanitize(found.text or "")
         permitted = may_store_text(found.source_system, found.license)
         data: dict[str, Any] = asdict(found)
-        if old.retracted is True:
+        if old.retracted is True or any(s.retracted is True for s in self._versions(store, old)):
             data["retracted"] = True
         new = build_source(request, self.engine_id, self.version, data, text if permitted else "")
         changed = new.content_sha256 != old.content_sha256
-        out = Outcome()
         if changed:
             chunks = []
             if permitted and text:
@@ -178,7 +194,7 @@ class KnowledgeIngestionEngine(BaseEngine):
                 tier = quality_tier(types, found.source_system)
                 chunks = build_chunks(request, self.engine_id, self.version, new, text, tier, types)
             store.add(new, chunks)
-            if chunks:
+            if chunks and new.retracted is not True:
                 self._index(request, chunks, out)
             out.evidence = chunks
         current = new if changed else store.source(old.id)
@@ -195,15 +211,27 @@ class KnowledgeIngestionEngine(BaseEngine):
             raise unavailable(ErrorCode.MODEL_UNAVAILABLE, "No embedding model is configured.")
         if embedder.external and not request.allow_external_providers:
             raise unavailable(ErrorCode.FORBIDDEN, "The embedder is external and not allowed here.")
-        chunks = list(store.chunks())
-        vectors.clear(embedder)
+        index = self.services.vector_index
+        everything = list(store.chunks())
+        sources = {i: store.source(i) for i in {c.evidence_source_id for c in everything}}
+        chunks = [
+            c
+            for c in everything
+            if (source := sources[c.evidence_source_id]) is not None
+            and source.retracted is not True
+        ]
         try:
-            vectors.index(embedder, chunks)
+            index.clear(embedder.name)
+            vectors.sync(index, embedder, chunks)
         except Exception as exc:  # provider boundary
             raise unavailable(
-                ErrorCode.MODEL_UNAVAILABLE, f"Embedding failed ({type(exc).__name__})."
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                f"The index was not rebuilt ({type(exc).__name__}).",
             ) from exc
+        notes = []
+        if isinstance(index, MemoryVectorIndex):
+            notes.append(limitation("IN_MEMORY_INDEX", "The index is in memory; no Qdrant."))
         return Outcome(
             output={"chunk_count": len(chunks), "chunk_ids": sorted(str(c.id) for c in chunks)},
-            limitations=[limitation("IN_MEMORY_INDEX", "The index is in memory; no Qdrant.")],
+            limitations=notes,
         )

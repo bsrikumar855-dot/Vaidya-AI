@@ -1604,7 +1604,7 @@ Enforce retention per data class across all stores.
 
 ### SECURITY-006 — Prompt injection evaluation
 
-**NOT_STARTED** · owner claude-code · priority P0 · V1 · complexity M
+**PARTIAL** · owner claude-code · priority P0 · V1 · complexity M
 
 Adversarial corpus across documents and literature.
 

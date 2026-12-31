@@ -6,7 +6,7 @@ from typing import Any
 from intelligence.contracts.base import BaseEngine, EngineFailure, Operation, Outcome, unavailable
 from intelligence.contracts.build import limitation, record, stable_id
 from intelligence.contracts.engine import Readiness
-from intelligence.engines.document.labs import LabRow, parse_row
+from intelligence.engines.document.labs import LabRow, confirm, parse_row
 from intelligence.engines.document.reading import UNREADABLE, Reading, read_pages
 from intelligence.engines.ingestion.engine import load_artifact
 from vaidya_contracts.models import ClinicalObservation, EngineRequest, ErrorCode, Limitation
@@ -36,9 +36,9 @@ class DocumentEngine(BaseEngine):
             return Readiness(ready=False, reasons=("no artifact store is configured",))
         return Readiness(ready=True)
 
-    def _read(self, request: EngineRequest) -> tuple[Reading, Outcome]:
+    def _read(self, request: EngineRequest, *, verify: bool = False) -> tuple[Reading, Outcome]:
         _, data = load_artifact(self.services, request)
-        reading = read_pages(data, self.services.cancelled)
+        reading = read_pages(data, self.services.cancelled, verify=verify)
         if reading.ocr_missing and len(reading.ocr_missing) == len(reading.pages):
             raise unavailable(
                 ErrorCode.MODEL_UNAVAILABLE, "OCR is unavailable and no page has a text layer."
@@ -107,15 +107,19 @@ class DocumentEngine(BaseEngine):
         return outcome
 
     def _labs(self, request: EngineRequest) -> Outcome:
-        reading, outcome = self._read(request)
+        reading, outcome = self._read(request, verify=True)
         artifact_id = request.artifact_ids[0]
         dates = {d for p in reading.pages for d in COLLECTED.findall(p["text"])}
         observed_at = f"{dates.pop()}T00:00:00Z" if len(dates) == 1 else None
         for page in reading.pages:
+            checks = page.get("checks")
+            others = [[r for raw in c["rows"] if (r := parse_row(raw))] for c in checks or []]
             for raw in page["rows"]:
                 row = parse_row(raw)
                 if row is None:
                     continue
+                if checks is not None:
+                    row = confirm(row, others)
                 try:
                     finding = self._observation(request, page, row, observed_at)
                 except ValueError:  # for example an impossible printed date
@@ -148,6 +152,12 @@ class DocumentEngine(BaseEngine):
                 limitation(
                     "OCR_SOURCE",
                     "Read by OCR; verify against the image. Decimal points can be lost.",
+                )
+            )
+            notes.append(
+                limitation(
+                    "OCR_CROSS_CHECKED",
+                    "A value is reported only when a second reading of the image agrees. Readings share one OCR model, so both can be wrong. An unagreed unit or range is left empty.",
                 )
             )
         if observed_at:

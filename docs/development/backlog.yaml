@@ -1770,7 +1770,8 @@ tasks:
       - checkpoint resume test
       - budget test
     blockers: []
-    evidence: []
+    evidence:
+      - "checkpoint resume and budget tests in intelligence/tests/test_workflows.py passed (2026-12-29); no database store"
 
   - id: AGENT-001
     title: A01 Supervisor Agent
@@ -2341,7 +2342,7 @@ tasks:
     title: Prompt injection evaluation
     phase: P5
     release: V1
-    status: NOT_STARTED
+    status: PARTIAL
     priority: P0
     complexity: M
     owner: claude-code
@@ -2357,7 +2358,8 @@ tasks:
     tests:
       - injection suite
     blockers: []
-    evidence: []
+    evidence:
+      - "evaluation/safety/injection.py held 10/10 with an obedient verifier (2026-12-29); unseen wordings evade the phrase filter"
 
   - id: SECURITY-007
     title: Independent security review

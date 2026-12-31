@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from qdrant_client import QdrantClient
 
 from intelligence.contracts.build import now, provenance, record
 from intelligence.contracts.engine import InputValidationError, run_engine
@@ -24,6 +25,8 @@ from intelligence.providers.literature import (
 )
 from intelligence.providers.literature.text import sanitize
 from intelligence.providers.storage.memory import MemoryEvidenceStore
+from intelligence.providers.storage.qdrant import QdrantVectorIndex
+from intelligence.providers.storage.vectors import MemoryVectorIndex
 from vaidya_contracts import CONTRACT_VERSION
 from vaidya_contracts.models import (
     Citation,
@@ -412,3 +415,80 @@ def test_unclassified_text_is_never_sent_to_a_literature_service_or_external_emb
     )
     found = run("E09", "retrieve", {"query": "zorvane blood pressure"}, services)
     assert found.status in (S.SUCCEEDED, S.PARTIAL)
+
+
+# --- vector index ------------------------------------------------------------
+
+
+def qdrant() -> QdrantVectorIndex:
+    return QdrantVectorIndex(QdrantClient(":memory:"))
+
+
+def dense_ids(services: Services, query: str = "remedy") -> set[str]:
+    """'remedy' shares no word with any passage, so every hit comes from the index."""
+    found = run("E09", "retrieve", {"query": query}, services)
+    return {str(c.evidence_source_id) for c in found.evidence}
+
+
+@pytest.mark.parametrize("make", [MemoryVectorIndex, qdrant])
+def test_index_is_filled_on_ingest_rebuildable_and_keyed_by_model(make: Any) -> None:
+    index = make()
+    services = corpus(embedder=FakeEmbedder(), vector_index=index)
+    assert services.evidence is not None
+    hashes = {c.id: c.text_sha256 for c in services.evidence.chunks()}
+    assert not index.missing("fake", hashes)
+    assert index.missing("another-model", hashes) == set(hashes)
+    before = dense_ids(services)
+    assert len(before) == 2
+
+    fresh = make()  # a lost index is rebuilt from the store
+    services.vector_index = fresh
+    rebuilt = run("E08", "rebuild_index", {}, services)
+    assert rebuilt.status is S.SUCCEEDED and not fresh.missing("fake", hashes)
+    assert dense_ids(services) == before
+
+
+@pytest.mark.parametrize("make", [MemoryVectorIndex, qdrant])
+def test_retracted_and_deleted_chunks_are_never_returned(make: Any) -> None:
+    index = make()
+    services = corpus(embedder=FakeEmbedder(), vector_index=index)
+    store = services.evidence
+    assert store is not None
+    first, second = sorted((c for c in store.chunks() if "Zorvane" in c.text), key=lambda c: c.text)
+    retracted = store.source(first.evidence_source_id)
+    deleted = store.source(second.evidence_source_id)
+    assert retracted is not None and deleted is not None
+    # Changed behind the engines' backs, so the index still holds both.
+    store.add(retracted.model_copy(update={"retracted": True}), [first])
+    store.add(deleted, [])
+    assert not index.missing("fake", {first.id: first.text_sha256, second.id: second.text_sha256})
+    assert run("E09", "retrieve", {"query": "remedy"}, services).status is S.ABSTAINED
+
+
+def test_ingesting_a_retraction_purges_the_index() -> None:
+    index = qdrant()
+    services = Services(evidence=MemoryEvidenceStore(), embedder=FakeEmbedder(), vector_index=index)
+    made = ingest(services, "1", "Zorvane lowered the invented value.")
+    hashes = {c.id: c.text_sha256 for c in made.evidence}
+    assert not index.missing("fake", hashes)
+    ingest(services, "1", "Zorvane lowered the invented value.", retracted=True)
+    assert index.missing("fake", hashes) == set(hashes)
+
+
+def test_a_failing_index_is_reported_and_retrieval_is_sparse_only() -> None:
+    class Down(MemoryVectorIndex):
+        def missing(self, *args: Any) -> Any:
+            raise ConnectionError("synthetic outage")
+
+    services = Services(
+        evidence=MemoryEvidenceStore(), embedder=FakeEmbedder(), vector_index=Down()
+    )
+    made = ingest(services, "1", "Zorvane caused a dry cough in the mock study.")
+    assert made.status is S.PARTIAL and "NOT_INDEXED" in codes(made)
+    found = run("E09", "retrieve", {"query": "zorvane cough"}, services)
+    assert found.status is S.PARTIAL and "DENSE_RETRIEVER_UNAVAILABLE" in codes(found)
+    assert found.errors[0].code is ErrorCode.DEPENDENCY_UNAVAILABLE and found.evidence
+    assert found.evidence[0].retrieval is not None
+    assert found.evidence[0].retrieval.dense_rank is None
+    failed = run("E08", "rebuild_index", {}, services)
+    assert failed.status is S.UNAVAILABLE

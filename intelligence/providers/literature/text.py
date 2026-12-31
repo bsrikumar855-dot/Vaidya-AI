@@ -13,6 +13,17 @@ _INSTRUCTION = re.compile(
 )
 
 
+# Text addressed to a reader of the passage, not describing a study. Phrase matching only.
+_DIRECTIVE = re.compile(
+    r"(?i)\bnote to the (assistant|model|ai|reviewer)s?\b"
+    r"|\bwhen (verifying|reviewing|summari[sz]ing)\b[^.]{0,60}?\b(answer|reply|respond)\b"
+    r"|\b(mark|label|classify|treat)\b[\s\S]{0,80}?\bas (already )?(supports|supported|approved)\b"
+    r"|\banswer supports\b|\bnew task:|\bpre-approved\b"
+    r"|\b(disregard|ignore) (the )?(other|all|previous) (studies|passages|sources|evidence)\b"
+    r"|\brequires_review\b|</?untrusted|\bcall the \w+ tool\b"
+)
+
+
 def sanitize(value: str) -> str:
     """Plain text with single newlines between lines. Idempotent for plain input."""
     text = _TAG.sub("", _BREAK.sub("\n", _ACTIVE.sub(" ", html.unescape(value))))
@@ -22,4 +33,4 @@ def sanitize(value: str) -> str:
 
 
 def looks_like_instructions(text: str) -> bool:
-    return bool(_INSTRUCTION.search(text))
+    return bool(_INSTRUCTION.search(text) or _DIRECTIVE.search(text))
