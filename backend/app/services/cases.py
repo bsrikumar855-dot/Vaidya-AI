@@ -1,6 +1,6 @@
 from datetime import UTC
 from hashlib import sha256
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
@@ -218,15 +218,13 @@ def edit_case(
     workspace_id: UUID,
     case_id: UUID,
     if_match: str | None,
-    body: CaseUpdate | None = None,
+    change: CaseUpdate | Literal["archive", "restore"],
 ) -> ClinicalCase:
     lock_workspace_access(db, workspace_id)
     roles = scope_case_workspace(db, user_id, workspace_id)
     case = require_visible_case(db, user_id, workspace_id, case_id)
-    archiving = body is None
-    allowed = (
-        _can_manage_case(roles, case, user_id) if archiving else bool(roles.intersection(EDITORS))
-    )
+    body = change if isinstance(change, CaseUpdate) else None
+    allowed = bool(roles.intersection(EDITORS)) if body else _can_manage_case(roles, case, user_id)
     if not allowed:
         raise _deny(db, user_id, workspace_id, case_id)
     _check_version(case, if_match)
@@ -234,21 +232,24 @@ def edit_case(
         db, user_id, workspace_id, [case]
     )
     if case.status == "ARCHIVED":
-        if archiving:
+        if change == "archive":
             result = _view(case)
             if override:
                 db.commit()
             return result
-        raise AppError(409, ErrorCode.CONFLICT, "Archived cases cannot be edited.")
+        if body:
+            raise AppError(409, ErrorCode.CONFLICT, "Archived cases cannot be edited.")
+    elif change == "restore":
+        raise AppError(409, ErrorCode.CONFLICT, "Only archived cases can be restored.")
+    status = body.status if body else "ARCHIVED" if change == "archive" else "OPEN"
+    action = "case.updated" if body else "case.archived" if change == "archive" else "case.restored"
     try:
-        repository.change_case(
-            db, case, title=body.title if body else None, status=body.status if body else "ARCHIVED"
-        )
+        repository.change_case(db, case, title=body.title if body else None, status=status)
     except StaleDataError as exc:
         raise AppError(412, ErrorCode.CONFLICT, "Case changed. Reload it before retrying.") from exc
     record_event(
         db,
-        action="case.archived" if archiving else "case.updated",
+        action=action,
         resource_type="case",
         outcome="SUCCESS",
         user_id=user_id,

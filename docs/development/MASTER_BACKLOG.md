@@ -242,7 +242,7 @@ Case CRUD, status changes and optimistic concurrency with pseudonymous subjects.
 - Modules: `backend/app/api/v1`, `backend/app/domain`
 - Contracts: ClinicalCase
 - Deliverable: Case endpoints
-- Acceptance: Stale version returns CONFLICT; Archived cases reject new analyses
+- Acceptance: Stale version returns CONFLICT; Archived cases reject new analyses; An archived case can be restored as open by its case managers without changing access restrictions
 - Tests: case API tests
 - Blockers: Cross-store case erasure and archived-case analysis refusal require the analysis schema and workers.
 

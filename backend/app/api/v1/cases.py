@@ -105,7 +105,23 @@ def archive_case(
     identity: WriteIdentity,
     if_match: IfMatch = None,
 ) -> ClinicalCase:
-    return _etag(response, cases.edit_case(db, identity.user_id, workspace_id, case_id, if_match))
+    return _etag(
+        response, cases.edit_case(db, identity.user_id, workspace_id, case_id, if_match, "archive")
+    )
+
+
+@router.post("/{case_id}/restore", operation_id="restoreCase")
+def restore_case(
+    workspace_id: UUID,
+    case_id: UUID,
+    response: Response,
+    db: Database,
+    identity: WriteIdentity,
+    if_match: IfMatch = None,
+) -> ClinicalCase:
+    return _etag(
+        response, cases.edit_case(db, identity.user_id, workspace_id, case_id, if_match, "restore")
+    )
 
 
 @router.get("/{case_id}/access", operation_id="getCaseAccess")

@@ -4,6 +4,8 @@ Short, current and overwritten at the end of each session. History belongs in [I
 
 ## Now
 
+- **Platform completion checkpoint:** `feature/codex-phase2` incorporates the latest verified `develop` baseline. [Audit and integration checkpoint](../audits/PLATFORM_COMPLETION_CHECKPOINT.md) · [Endpoint coverage](../audits/API_ENDPOINT_COVERAGE.md) · [ADR-0021 review](../audits/DURABLE_EXECUTION_REVIEW.md). Archived cases can be restored as open through the case detail and authenticated API. Continue with independent case search and administration while durable execution awaits approval.
+
 - **Imaging Studio:** The independent `FRONTEND-006` slice previews accepted case PNGs and JPEGs with zoom and the protected original download. DICOM, inference and overlays remain pending. Continue independent platform work while ADR-0021 and the durable job schema remain open.
 
 - **State:** Phase 0 is complete, approved by the owner and merged into `main` on 2026-12-29 (`8f90422`). `develop` was created from that commit. Results: [FOUNDATION_COMPLETION_REPORT.md](FOUNDATION_COMPLETION_REPORT.md).

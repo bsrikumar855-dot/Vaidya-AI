@@ -3528,6 +3528,66 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
       description: Researchers may archive only their own cases.
+  /api/v1/workspaces/{workspace_id}/cases/{case_id}/restore:
+    post:
+      operationId: restoreCase
+      tags:
+      - Cases
+      summary: Restore an archived case as open
+      x-implementation-status: IMPLEMENTED
+      x-requirements:
+      - FR-0301
+      x-roles:
+      - owner
+      - admin
+      - researcher
+      security:
+      - oidc: []
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationId'
+            ETag:
+              schema:
+                type: string
+              description: Current case version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalCase'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '412':
+          $ref: '#/components/responses/E412'
+        '428':
+          $ref: '#/components/responses/E428'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+      description: Restores an archived case as open with its existing access restrictions. Researchers may restore only their own cases.
   /api/v1/workspaces/{workspace_id}/cases/{case_id}/analyses/timeline:
     post:
       operationId: analyzeTimeline

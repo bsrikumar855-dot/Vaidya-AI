@@ -77,3 +77,10 @@ export async function archiveCase(workspace: string, id: string, csrf: string, e
     headers: { "x-csrf-token": csrf, "if-match": etag },
   }));
 }
+
+export async function restoreCase(workspace: string, id: string, csrf: string, etag: string): Promise<VersionedCase> {
+  return versioned(await callWorkspaceApi(`${path(workspace, id)}/restore`, {
+    method: "POST",
+    headers: { "x-csrf-token": csrf, "if-match": etag },
+  }));
+}

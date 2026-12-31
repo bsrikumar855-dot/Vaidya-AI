@@ -62,6 +62,17 @@ def test_case_lifecycle_and_audit(
         == 409
     )
 
+    restore = f"{detail}/restore"
+    assert api.post(restore).status_code == 428
+    assert api.post(restore, headers={"If-Match": updated.headers["etag"]}).status_code == 412
+    restored = api.post(restore, headers={"If-Match": archived.headers["etag"]})
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["status"] == "OPEN"
+    assert restored.json()["id"] == case["id"]
+    assert restored.headers["etag"] != archived.headers["etag"]
+    assert api.get(root).json()["items"] == [restored.json()]
+    assert api.post(restore, headers={"If-Match": restored.headers["etag"]}).status_code == 409
+
     with Session(engine) as db:
         events = db.scalars(
             select(AuditEvent)
@@ -72,6 +83,7 @@ def test_case_lifecycle_and_audit(
             "case.created",
             "case.updated",
             "case.archived",
+            "case.restored",
         ]
         assert all(not event.event_metadata for event in events)
 
@@ -118,6 +130,33 @@ def test_case_isolation_and_role_boundaries(
             headers={"If-Match": own_case.headers["etag"]},
         ).status_code
         == 200
+    )
+    archived = owner.post(f"{detail}/archive", headers={"If-Match": created.headers["etag"]})
+    assert archived.status_code == 200, archived.text
+    headers = {"If-Match": archived.headers["etag"]}
+    assert outsider.post(f"{detail}/restore", headers=headers).status_code == 403
+    assert (
+        outsider.post(
+            f"{case_path(tenants['ws_b'])}/{created.json()['id']}/restore", headers=headers
+        ).status_code
+        == 404
+    )
+
+    restricted = owner.put(
+        f"{detail}/access", json={"restricted": True, "user_ids": []}, headers=headers
+    )
+    assert restricted.status_code == 200, restricted.text
+    restricted_headers = {"If-Match": restricted.headers["etag"]}
+    assert outsider.post(f"{detail}/restore", headers=restricted_headers).status_code == 404
+    assert owner.post(f"{detail}/restore", headers=restricted_headers).status_code == 200
+    assert outsider.get(detail).status_code == 404
+    version = owner.get(detail).headers["etag"]
+    archived = owner.post(f"{detail}/archive", headers={"If-Match": version})
+    assert archived.status_code == 200
+    assert owner.delete(detail).status_code == 202
+    assert (
+        owner.post(f"{detail}/restore", headers={"If-Match": archived.headers["etag"]}).status_code
+        == 404
     )
 
 

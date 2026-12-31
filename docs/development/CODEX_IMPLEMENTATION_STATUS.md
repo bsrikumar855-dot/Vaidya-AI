@@ -4,13 +4,15 @@ Phase 1 checkpoint on `feature/codex-platform`, based on owner-approved foundati
 
 The independent Phase 2 capabilities fix is on `feature/codex-phase2`. The API reports registry status and operation readiness with its current dependencies. Engine and agent execution remain unavailable through the API. All 92 platform API and OpenAPI contract tests passed locally. Worker integration follows ADR-0021 approval and the durable jobs and execution migrations.
 
+The [platform completion checkpoint](../audits/PLATFORM_COMPLETION_CHECKPOINT.md) records the branch and release baseline. The [endpoint matrix](../audits/API_ENDPOINT_COVERAGE.md) reconciles the Master PRD with the combined candidate, including the new case restoration route. The [ADR-0021 review](../audits/DURABLE_EXECUTION_REVIEW.md) records pending transaction and recovery decisions.
+
 | Task | Status | Delivered | Remaining |
 | --- | --- | --- | --- |
 | BACKEND-001 · FR-0101, SEC-01 | PARTIAL | OIDC code flow with PKCE, verified ID tokens, revocable opaque sessions, CSRF checks, audit events and local Keycloak realm | Run the real provider browser flow and complete operational rate limiting |
 | BACKEND-002 · FR-0102, FR-0104, SEC-02 | PARTIAL | Workspace creation and management, in-app invitations tied to a verified OIDC identity, role updates and revocation. Concurrent owner changes preserve an active owner | Retention-aware workspace deletion and permission tests for upcoming endpoints |
 | BACKEND-003 · FR-0103, SEC-03, SAFE-09 | PARTIAL | Workspace and restricted-case row-level security, scoped retry responses, audited overrides and denials, a non-owner runtime login | Full-stack Compose verification and isolation tests for upcoming resources |
 | BACKEND-004 · SEC-09, SAFE-09 | WORKING | Contract-validated write path for authentication, workspace and case events, append-only enforcement, and a tenant-scoped query API for owners and admins | Retention and operator access depend on later data-lifecycle work |
-| BACKEND-005 · FR-0301 | PARTIAL | Pseudonymous case management with restricted access, owner-managed holds and queued platform case erasure | Erasure and archived-case refusal in future analysis workflows |
+| BACKEND-005 · FR-0301 | PARTIAL | Pseudonymous case management with restricted access, owner-managed holds, queued erasure and audited restoration of archived cases as open | Erasure and archived-case refusal in future analysis workflows |
 | BACKEND-006 · FR-0302, SEC-04 | PARTIAL | Private intake, quarantine, downloads, duplicate staging cleanup and verified erasure of registered artifacts | DICOM, untracked object reconciliation and full deployment evidence |
 | SECURITY-002 · SEC-04 | PARTIAL | Private ClamAV streaming scan and fail-closed status. Opt-in expiry of pending or rejected uploads | Production signatures, scheduled expiry and background scanning |
 | SECURITY-001 · SEC-05 | PARTIAL | Ordinary API body limits, per-peer login and callback limits, and Redis budgets for authenticated users and workspaces | Production proxy trust, anonymous edge limits, real Redis deployment checks and future job submission limits |

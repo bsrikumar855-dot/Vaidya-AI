@@ -47,6 +47,8 @@ Invitation creation returns a member-shaped response with status `INVITED`. In t
 
 The case access endpoints use the case ETag. A restricted case is visible to named active workspace members with the required role permission. Owners and administrators can override the access list, with an audit event on access. Researchers can manage access to their own visible cases and must retain their access when restricting them. Removal from a workspace also removes its case grants. The 404 behavior applies to reads, edits, archive attempts and retried case creations.
 
+`POST /workspaces/{workspace_id}/cases/{case_id}/restore` reopens an archived case. It requires a valid session, CSRF token, current case ETag and the same case management permission as archive. Restoration preserves the access list, returns the new ETag, and writes a `case.restored` audit event. Active cases return 409 and cases pending erasure remain inaccessible.
+
 ## Asynchronous work
 
 1. `POST …/analyses/{type}` or `POST …/reports` validates input, authorization and capability availability.

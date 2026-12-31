@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { TextField } from "@/components/ui/text-field";
 import { CaseAccessEditor } from "@/features/access/case-access-editor";
-import { archiveCase, readCase, updateCase, type CaseUpdate, type VersionedCase } from "@/lib/cases-api";
+import { archiveCase, readCase, restoreCase, updateCase, type CaseUpdate, type VersionedCase } from "@/lib/cases-api";
 import { loadSession } from "@/lib/workspace-session";
 import { CaseArtifacts } from "./case-artifacts";
 import { BACKUP_NOTICE, CaseRetention } from "./case-retention";
@@ -22,7 +22,7 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
   const statusId = useId();
   const [detail, setDetail] = useState<Detail>({ state: "loading" });
   const [revision, setRevision] = useState(0);
-  const [action, setAction] = useState<"save" | "archive" | null>(null);
+  const [action, setAction] = useState<"save" | "archive" | "restore" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<{ value: unknown } | null>(null);
 
@@ -65,14 +65,14 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
   const disabled = action !== null;
   const canManageRetention = roles.includes("owner") || roles.includes("admin");
 
-  async function applyMutation(kind: "save" | "archive", mutation: () => Promise<VersionedCase>) {
+  async function applyMutation(kind: "save" | "archive" | "restore", mutation: () => Promise<VersionedCase>) {
     if (disabled) return;
     setAction(kind);
     setNotice("");
     setError(null);
     try {
       setDetail({ state: "ready", roles, csrf, record: await mutation() });
-      setNotice(kind === "archive" ? "Case archived." : "Changes saved.");
+      setNotice({ save: "Changes saved.", archive: "Case archived.", restore: "Case restored as open." }[kind]);
     } catch (failure) {
       setError({ value: failure });
     } finally {
@@ -145,6 +145,16 @@ export function CaseDetail({ id, workspace }: { id: string; workspace: string })
           setDetail((current) => current.state === "ready"
             ? { ...current, record: { ...current.record, etag: next } } : current);
         }} />
+      )}
+      {data.status === "ARCHIVED" && roles.some((role) => ["owner", "admin", "researcher"].includes(role)) && (
+        <details className="border-t border-line pt-4">
+          <summary className="w-fit cursor-pointer font-medium">Restore case</summary>
+          <p className="mt-2 text-muted">The case returns to the active list with its existing access restrictions.</p>
+          <Button variant="secondary" className="mt-3" disabled={disabled}
+            onClick={() => void applyMutation("restore", () => restoreCase(workspace, id, csrf, etag))}>
+            {action === "restore" ? "Restoring…" : "Restore as open"}
+          </Button>
+        </details>
       )}
       <CaseArtifacts workspace={workspace} caseId={id} csrf={csrf} classification={data.data_classification}
         canUpload={canEditCases(roles) && data.status !== "ARCHIVED"} canErase={canManageRetention} />

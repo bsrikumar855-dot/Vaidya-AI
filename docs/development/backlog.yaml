@@ -355,6 +355,7 @@ tasks:
     acceptance:
       - Stale version returns CONFLICT
       - Archived cases reject new analyses
+      - An archived case can be restored as open by its case managers without changing access restrictions
     tests:
       - case API tests
     blockers:
@@ -362,6 +363,7 @@ tasks:
     evidence:
       - "PostgreSQL tests cover case CRUD, optimistic concurrency, ACL edits and denials, audited overrides, and idempotent replay through migration 0005."
       - "Migration 0008 and platform tests cover queued case erasure, access revocation, role-scoped legal holds and removal of creation responses."
+      - "PostgreSQL tests cover restoration, ETag preconditions, role and tenant denial, audit records and preserved restricted-case access."
 
   - id: BACKEND-006
     title: Artifact upload and retrieval
@@ -463,6 +465,7 @@ tasks:
       - "ADR-0021 requires owner and intelligence division review before schema adoption."
     evidence:
       - "Proposed persistence and authorization rules in docs/decisions/ADR-0021-durable-execution-records.md."
+      - "Platform review reconciles the current facade resume port with fenced storage, atomic publication and recovery acceptance in docs/audits/DURABLE_EXECUTION_REVIEW.md."
 
   - id: BACKEND-009
     title: Intelligence schema migrations
@@ -634,6 +637,7 @@ tasks:
       - "Asynchronous processing events and job status remain."
     evidence:
       - "The case page streams multipart uploads through the same-origin gateway and exposes attachments only after acceptance. Browser tests cover access revocation."
+      - "The case detail component restores archived cases as open through the protected gateway and sends the current ETag."
 
   - id: FRONTEND-004
     title: Settings and administration

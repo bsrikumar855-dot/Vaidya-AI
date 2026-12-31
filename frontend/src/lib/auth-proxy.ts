@@ -30,7 +30,7 @@ const SCOPED_ROUTES = [
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/access$`, "i"), methods: ["GET", "PUT"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}$`, "i"), methods: ["GET", "PATCH", "DELETE"] },
   { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/legal-hold$`, "i"), methods: ["GET", "PUT", "DELETE"] },
-  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/archive$`, "i"), methods: ["POST"] },
+  { path: new RegExp(`^${WORKSPACES}/${ID_PATTERN}/cases/${ID_PATTERN}/(?:archive|restore)$`, "i"), methods: ["POST"] },
 ];
 
 class PayloadTooLarge extends Error {}

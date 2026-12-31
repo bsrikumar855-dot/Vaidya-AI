@@ -24,6 +24,10 @@ Current phase: **Phase 1 platform core in progress, with independent Phase 2 pla
 
 Record command, exit status, result and environment. Use passed, failed, skipped, blocked or not run.
 
+The combined platform checkpoint adds archived-case restoration through the protected gateway and the versioned API. PostgreSQL tests verify the authorization, audit, version and erasure boundaries. The pinned OpenAPI compatibility check passed against the published Phase 2 API snapshot. The [completion checkpoint](../audits/PLATFORM_COMPLETION_CHECKPOINT.md), [endpoint coverage](../audits/API_ENDPOINT_COVERAGE.md) and [durable execution review](../audits/DURABLE_EXECUTION_REVIEW.md) record the current evidence and gates.
+
+The combined Windows check ran with local PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Its Python suite reported 553 passed, 3 live-provider skips and one failure in the intelligence process-kill test because Windows lacks `os.fork()`. The separate Python contract run passed 150 tests, JavaScript passed 169 and Playwright passed 88 with two live Keycloak skips. Lint, type checks, production build and repository validation passed. Docker Compose was skipped because Docker was unavailable.
+
 For the protected Imaging Studio viewer, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 169 JavaScript tests, 149 Python contract checks and the production build. The Python tests used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Playwright passed 88 desktop and mobile tests. Docker Compose, three live-provider tests and two live Keycloak tests were skipped.
 
 For the PDF page list, `scripts/dev.py check --skip-compose` passed with 499 Python tests, 169 JavaScript workspace tests and 149 Python contract checks. The Python suite used PostgreSQL, SeaweedFS, ClamAV and Redis-compatible fixtures. Three live-provider tests and Docker Compose were skipped. Playwright passed 78 desktop and mobile tests, including keyboard page selection, printed labels, range paging and physical page links. Two live Keycloak browser tests were skipped.

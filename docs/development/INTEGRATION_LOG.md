@@ -73,4 +73,7 @@ Newest first. Record contract changes, cross-division requests, approvals and in
 
 ## Open requests
 
+- Review the [ADR-0021 engineering proposal](../audits/DURABLE_EXECUTION_REVIEW.md) against the combined platform and intelligence revision. Resolve checkpoint storage and erasure policy, lease fencing, and the event and result commit boundaries before adopting durable persistence or wiring workers.
+- Claude Code handoff for `ENGINE-013` and `INTEGRATION-002` (local verification blocker). On Windows, `pytest intelligence/tests/test_workflows.py -k test_resume_after_the_process_is_killed` fails at `os.fork()` with `AttributeError`. The test came from the merged intelligence baseline. Verify it in Ubuntu CI and consider a portable child-process fixture that preserves a real forced exit and restart. [Crash-recovery test](../../intelligence/tests/test_workflows.py)
+
 See the platform checkpoint above and [blockers](BLOCKERS.md).

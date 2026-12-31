@@ -105,6 +105,14 @@ describe("case actions", () => {
     expect(api.mock.calls[3]?.[0]).toBe(`${path}/archive`);
     expect(new Headers(api.mock.calls[3]?.[1]?.headers).get("if-match")).toBe('"2"');
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    api.mockResolvedValueOnce(Response.json({ ...caseFixture, version: 4 }, { headers: { ETag: '"4"' } }));
+    fireEvent.click(screen.getByText("Restore case"));
+    fireEvent.click(screen.getByRole("button", { name: "Restore as open" }));
+    expect(await screen.findByText("Case restored as open.")).toBeTruthy();
+    expect(api.mock.calls[4]?.[0]).toBe(`${path}/restore`);
+    expect(api.mock.calls[4]?.[1]?.method).toBe("POST");
+    expect(new Headers(api.mock.calls[4]?.[1]?.headers).get("if-match")).toBe('"3"');
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 
   it("passes through the case version and refuses unknown subresources", async () => {
