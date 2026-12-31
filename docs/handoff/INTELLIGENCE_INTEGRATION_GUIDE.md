@@ -47,6 +47,10 @@ External providers additionally need `allow_external_providers=True` and `data_c
 
 Errors are `EngineError` objects with codes from the contract; unimplemented operations answer `NOT_IMPLEMENTED`.
 
+## Changes on 2026-12-31
+
+E23 needs `execution_mode: "LIVE"`. E02 `redact` returns a DICOM derivative with metadata cleared (pixels and UIDs unchanged; treat it as `UNCLASSIFIED`). `knowledge.pipelines.refresh` needs a persistent result store from the platform.
+
 ## Synthetic example and tests
 
 `intelligence/tests/test_workflows.py` shows each call with synthetic inputs and scripted model doubles (not inference). Run:

@@ -186,7 +186,10 @@ class KnowledgeIngestionEngine(BaseEngine):
         if old.retracted is True or any(s.retracted is True for s in self._versions(store, old)):
             data["retracted"] = True
         new = build_source(request, self.engine_id, self.version, data, text if permitted else "")
-        changed = new.content_sha256 != old.content_sha256
+        changed = (new.content_sha256, new.source_version) != (
+            old.content_sha256,
+            old.source_version,
+        )
         if changed:
             chunks = []
             if permitted and text:

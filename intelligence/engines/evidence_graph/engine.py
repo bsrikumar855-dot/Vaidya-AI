@@ -1,9 +1,11 @@
 """E11: a deterministic graph built only from explicit references between records.
 
 Edges point from a record towards what it rests on. A missing reference fails the build.
+Each edge names the record or records that state the reference.
 """
 
 from typing import Any
+from uuid import UUID
 
 from intelligence.contracts.base import BaseEngine, EngineFailure, Operation, Outcome
 from intelligence.contracts.engine import InputValidationError
@@ -48,7 +50,12 @@ class EvidenceGraphEngine(BaseEngine):
         sources = records(request, "sources", EvidenceSource)
         contradictions = records(request, "contradictions", Contradiction)
         nodes: dict[str, tuple[str, str]] = {}
-        edges: set[tuple[str, str, str]] = set()
+        edges: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
+
+        def link(source: UUID, target: UUID, kind: str, stated_by: Any) -> None:
+            made = stated_by.provenance
+            origin = (str(stated_by.id), made.produced_by, made.producer_version)
+            edges.setdefault((str(source), str(target), kind), set()).add(origin)
 
         for source in sources:
             nodes[str(source.id)] = ("source", source.title)
@@ -56,40 +63,51 @@ class EvidenceGraphEngine(BaseEngine):
             if str(chunk.evidence_source_id) not in nodes:
                 raise _missing("source", chunk.evidence_source_id)
             nodes[str(chunk.id)] = ("evidence", chunk.section or "passage")
-            edges.add((str(chunk.id), str(chunk.evidence_source_id), "PART_OF"))
+            link(chunk.id, chunk.evidence_source_id, "PART_OF", chunk)
         for obs in observations:
             nodes[str(obs.id)] = ("observation", obs.label)
             for span in obs.source_spans:
                 self._artifact(request, span.artifact_id)
                 nodes[str(span.artifact_id)] = ("artifact", "artifact")
-                edges.add((str(obs.id), str(span.artifact_id), "DERIVED_FROM"))
+                link(obs.id, span.artifact_id, "DERIVED_FROM", obs)
             if obs.model_run_id:
                 nodes[str(obs.model_run_id)] = ("model_run", "model run")
-                edges.add((str(obs.id), str(obs.model_run_id), "PRODUCED_BY"))
+                link(obs.id, obs.model_run_id, "PRODUCED_BY", obs)
         for claim in claims:
             nodes[str(claim.id)] = ("claim", claim.text[:120])
             for obs_id in claim.observation_ids:
                 if nodes.get(str(obs_id), ("",))[0] != "observation":
                     raise _missing("observation", obs_id)
-                edges.add((str(claim.id), str(obs_id), "BASED_ON"))
+                link(claim.id, obs_id, "BASED_ON", claim)
             for cite in claim.citations:
                 if nodes.get(str(cite.evidence_chunk_id), ("",))[0] != "evidence":
                     raise _missing("evidence chunk", cite.evidence_chunk_id)
                 nodes[str(cite.id)] = ("citation", cite.integrity_status.value)
                 kind = _STANCE_EDGE.get(cite.stance.value, "CITES")
-                edges.add((str(claim.id), str(cite.id), kind))
-                edges.add((str(cite.id), str(cite.evidence_chunk_id), "QUOTES"))
+                link(claim.id, cite.id, kind, cite)
+                link(cite.id, cite.evidence_chunk_id, "QUOTES", cite)
         for item in contradictions:
             nodes[str(item.id)] = ("contradiction", item.contradiction_type.value)
             for member in item.member_ids:
                 if str(member) not in nodes:
                     raise _missing("contradiction member", member)
-                edges.add((str(item.id), str(member), "INVOLVES"))
+                link(item.id, member, "INVOLVES", item)
 
         return Outcome(
             output={
                 "nodes": [{"id": k, "type": t, "label": v} for k, (t, v) in sorted(nodes.items())],
-                "edges": [{"source": s, "target": t, "type": k} for s, t, k in sorted(edges)],
+                "edges": [
+                    {
+                        "source": s,
+                        "target": t,
+                        "type": k,
+                        "provenance": [
+                            {"record_id": r, "produced_by": by, "producer_version": v}
+                            for r, by, v in sorted(origins)
+                        ],
+                    }
+                    for (s, t, k), origins in sorted(edges.items())
+                ],
             },
             requires_review=False,
         )

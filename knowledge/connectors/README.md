@@ -1,6 +1,6 @@
 # Connectors
 
-Status: NOT_STARTED. One module per `source_system`, for example `pubmed.py`.
+Status: PARTIAL. The code is in [intelligence/providers/literature](../../intelligence/providers/literature), one module per `source_system`. Tested with synthetic responses only; every source is disabled.
 
 Each connector must:
 

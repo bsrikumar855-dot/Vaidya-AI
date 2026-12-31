@@ -18,6 +18,10 @@ class EvaluationEngine(BaseEngine):
 
     def run_evaluation(self, request: EngineRequest) -> Outcome:
         p = request.payload
+        # The stored result says LIVE, so predictions declared otherwise are never accepted.
+        mode = p.get("execution_mode")
+        if mode != "LIVE":
+            raise InputValidationError("only predictions declared from a LIVE run can be stored")
         truth, predicted = p.get("truth"), p.get("predictions")
         if (
             not isinstance(truth, list)
@@ -28,6 +32,8 @@ class EvaluationEngine(BaseEngine):
             raise InputValidationError(
                 "truth and predictions must be equal non-empty lists of labels"
             )
+        if len(truth) > 20_000 or len({str(x) for x in [*truth, *predicted]}) > 100:
+            raise InputValidationError("at most 20000 samples and 100 distinct labels")
         meta = (
             "subject_type",
             "subject_id",

@@ -6,6 +6,7 @@ from typing import Any
 from intelligence.contracts.base import BaseEngine, Operation, Outcome
 from intelligence.contracts.build import dump, limitation, record, stable_id
 from intelligence.contracts.engine import InputValidationError
+from intelligence.engines.multimodal_fusion.engine import concept_groups
 from intelligence.engines.safety.inputs import many, one
 from vaidya_contracts.models import (
     Citation,
@@ -37,6 +38,8 @@ class ContradictionEngine(BaseEngine):
         observations = many(request, "observations", ClinicalObservation)
         notes: dict[str, str] = {}
         found: list[Contradiction] = []
+        # The same grouping as E16, so a disagreement it links is never lost here.
+        concept = {o.id: key for key, _, group in concept_groups(observations) for o in group}
         for a, b in combinations(observations, 2):
             if a.id == b.id:
                 continue
@@ -45,7 +48,7 @@ class ContradictionEngine(BaseEngine):
             if temporal := _after_death(a, b):
                 found.append(self._make(request, "TEMPORAL", [a, b], temporal, "HIGH"))
                 continue
-            if _concept(a) != _concept(b):
+            if concept[a.id] != concept[b.id]:
                 continue
             if a.observed_at and b.observed_at:
                 if a.observed_at != b.observed_at:
@@ -178,12 +181,6 @@ class ContradictionEngine(BaseEngine):
 
 def _norm(text: str) -> str:
     return " ".join(text.casefold().split())
-
-
-def _concept(o: ClinicalObservation) -> tuple[str, str]:
-    if o.code and o.code_system:
-        return o.code_system.value, o.code
-    return "label", _norm(o.label)
 
 
 def _after_death(a: ClinicalObservation, b: ClinicalObservation) -> str | None:

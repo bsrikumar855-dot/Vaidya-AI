@@ -21,3 +21,19 @@
 | 15 | Medium | Fixture records could become live output | Rejected | Fixed |
 
 The auditor found no leak across cases, and found the citation checks, external-model gate, unit factors and model manifest gating sound (the last four by reading only).
+
+## Re-audit of 2026-12-31
+
+An agent that wrote none of the code audited the changes since `develop`. Seven findings, fixed in `a51505d`; the fixes were tested but not audited again.
+
+| Severity | Finding | Fix |
+| --- | --- | --- |
+| High | Names survived DICOM redaction in unknown-type, file-meta and padding elements | Unneeded binary and file-meta elements are removed |
+| High | Surnames such as `McDonald` were half redacted | Name patterns accept inner capitals, apostrophes and accents |
+| High | A cited answer could present a contradicting passage as support | Sentence withheld |
+| Medium | A cited answer accepted fixture and advice claims | Both withheld; the function still does not call the E22 gate |
+| Medium | The DICOM test called only a helper | Now runs E02 end to end |
+| Low | An estimated cost for a lost call was reported as spend | Held as a budget reservation |
+| Low | Evaluation cost grew without bound with label count | Inputs capped |
+
+The retraction recheck, resumed-run cancellation and host and licence gates were read with no defect reproduced, which is not proof of soundness.
